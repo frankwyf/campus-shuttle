@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    environment:
+      MYSQL_DATABASE: shuttle
+      MYSQL_USER: shuttle
+      MYSQL_PASSWORD: ${SHUTTLE_DB_PASSWORD:?Run make setup first}
+      MYSQL_ROOT_PASSWORD: ${SHUTTLE_DB_ROOT_PASSWORD:?Run make setup first}
+    volumes:
+      - shuttle-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  server:
+    build: ./server
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      SHUTTLE_DB_URL: jdbc:mysql://db:3306/shuttle?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SHUTTLE_DB_USER: shuttle
+      SHUTTLE_DB_PASSWORD: ${SHUTTLE_DB_PASSWORD:?Run make setup first}
+      SHUTTLE_DEMO_PASSWORD: ${SHUTTLE_DEMO_PASSWORD:?Run make setup first}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      - server
+volumes:
+  shuttle-db:

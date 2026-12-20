@@ -1,0 +1,243 @@
+package app.shuttle;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.*;
+
+@Service
+class TransitService {
+    record Stop(String id, String name, Double latitude, Double longitude) {}
+    record Trip(String id, String originId, String destinationId, long departure, long arrival, int capacity, String vehicle) {}
+    record Booking(String id, String tripId, int seat, String state) {}
+    record Ticket(String code, long expiresAt) {}
+    record Notice(String id, String body, long createdAt) {}
+    record Grant(String observerId, String observerName, long expiresAt) {}
+    record TripStatus(String tripId, long scheduledArrival, long predictedArrival, Long observedAt, boolean stale,
+                      int delaySeconds, Double latitude, Double longitude) {}
+    record Observation(String passengerId, String tripId, String state, Long observedAt) {}
+
+    private final JdbcTemplate db;
+    private final AuthService auth;
+
+    TransitService(JdbcTemplate db, AuthService auth) {
+        this.db = db;
+        this.auth = auth;
+    }
+
+    static long now() { return Instant.now().getEpochSecond(); }
+    static String id() { return UUID.randomUUID().toString(); }
+    static ResponseStatusException missing() { return new ResponseStatusException(NOT_FOUND); }
+    static ResponseStatusException conflict() { return new ResponseStatusException(CONFLICT); }
+
+    List<Stop> stops() {
+        return db.query("SELECT id, name, latitude, longitude FROM stops ORDER BY name",
+            (r, n) -> new Stop(r.getString(1), r.getString(2),
+                r.getObject(3) == null ? null : r.getDouble(3), r.getObject(4) == null ? null : r.getDouble(4)));
+    }
+
+    List<Trip> trips(long from, long until) {
+        return db.query("SELECT id, origin_id, destination_id, departure, arrival, capacity, vehicle FROM trips WHERE departure >= ? AND departure <= ? ORDER BY departure, id",
+            (r, n) -> new Trip(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getLong(5), r.getInt(6), r.getString(7)), from, until);
+    }
+
+    @Transactional
+    public Booking book(String account, String trip, int seat, String key) {
+        var tripRows = db.query("SELECT capacity, departure FROM trips WHERE id=? FOR UPDATE",
+            (r, n) -> new long[] { r.getInt(1), r.getLong(2) }, trip);
+        if (tripRows.isEmpty()) throw missing();
+        var previous = db.query("SELECT id, trip_id, seat_number, booking_state FROM bookings WHERE account_id=? AND request_key=?",
+            (r, n) -> new Booking(r.getString(1), r.getString(2), r.getInt(3), r.getString(4)), account, key);
+        if (!previous.isEmpty()) {
+            Booking booking = previous.getFirst();
+            if (!booking.tripId().equals(trip) || booking.seat() != seat) throw conflict();
+            return booking;
+        }
+        long[] limits = tripRows.getFirst();
+        if (limits[1] <= now() || seat < 1 || seat > limits[0]) throw conflict();
+        Integer occupied = db.queryForObject("SELECT COUNT(*) FROM seat_claims WHERE trip_id=? AND seat_number=?", Integer.class, trip, seat);
+        if (occupied != null && occupied > 0) throw conflict();
+        String bookingId = id();
+        try {
+            db.update("INSERT INTO bookings(id, account_id, trip_id, seat_number, booking_state, request_key) VALUES (?, ?, ?, ?, 'CONFIRMED', ?)",
+                bookingId, account, trip, seat, key);
+            db.update("INSERT INTO seat_claims(trip_id, seat_number, booking_id) VALUES (?, ?, ?)", trip, seat, bookingId);
+        } catch (DataIntegrityViolationException e) {
+            throw conflict();
+        }
+        audit(account, "BOOKED", bookingId);
+        return new Booking(bookingId, trip, seat, "CONFIRMED");
+    }
+
+    List<Booking> bookings(String account) {
+        return db.query("SELECT id, trip_id, seat_number, booking_state FROM bookings WHERE account_id=? ORDER BY id",
+            (r, n) -> new Booking(r.getString(1), r.getString(2), r.getInt(3), r.getString(4)), account);
+    }
+
+    private String lockBooking(String booking, String account) {
+        return db.query("SELECT booking_state FROM bookings WHERE id=? AND account_id=? FOR UPDATE",
+            (r, n) -> r.getString(1), booking, account).stream().findFirst().orElseThrow(TransitService::missing);
+    }
+
+    @Transactional
+    public void cancel(String account, String booking) {
+        String state = lockBooking(booking, account);
+        if (state.equals("CANCELLED")) return;
+        if (!state.equals("CONFIRMED")) throw conflict();
+        db.update("UPDATE bookings SET booking_state='CANCELLED', ticket_hash=NULL, ticket_expires=NULL WHERE id=?", booking);
+        db.update("DELETE FROM seat_claims WHERE booking_id=?", booking);
+        audit(account, "CANCELLED", booking);
+    }
+
+    @Transactional
+    public Ticket ticket(String account, String booking) {
+        if (!lockBooking(booking, account).equals("CONFIRMED")) throw conflict();
+        Long departure = db.queryForObject("SELECT t.departure FROM trips t JOIN bookings b ON b.trip_id=t.id WHERE b.id=?", Long.class, booking);
+        long expiry = Math.min(now() + 300, departure == null ? 0 : departure);
+        if (expiry <= now()) throw conflict();
+        String code = auth.randomToken();
+        db.update("UPDATE bookings SET ticket_hash=?, ticket_expires=? WHERE id=?", AuthService.hash(code), expiry, booking);
+        audit(account, "TICKET_ISSUED", booking);
+        return new Ticket(code, expiry);
+    }
+
+    @Transactional
+    public void board(String inspector, String trip, String code) {
+        Integer assigned = db.queryForObject("SELECT COUNT(*) FROM inspector_assignments WHERE inspector_id=? AND trip_id=?",
+            Integer.class, inspector, trip);
+        if (assigned == null || assigned == 0) throw new ResponseStatusException(FORBIDDEN);
+        var rows = db.query("SELECT id, trip_id, booking_state, ticket_expires FROM bookings WHERE ticket_hash=? FOR UPDATE",
+            (r, n) -> new Object[] {r.getString(1), r.getString(2), r.getString(3), r.getLong(4)}, AuthService.hash(code));
+        if (rows.isEmpty()) throw missing();
+        Object[] row = rows.getFirst();
+        if (!trip.equals(row[1]) || !row[2].equals("CONFIRMED") || (long) row[3] <= now()) throw conflict();
+        db.update("UPDATE bookings SET booking_state='BOARDED', ticket_hash=NULL, ticket_expires=NULL WHERE id=?", row[0]);
+        audit(inspector, "BOARDED", (String) row[0]);
+    }
+
+    @Transactional
+    public void addStop(String name, Double latitude, Double longitude, String actor) {
+        if ((latitude == null) != (longitude == null) ||
+            (latitude != null && (!Double.isFinite(latitude) || Math.abs(latitude) > 90 ||
+                                  !Double.isFinite(longitude) || Math.abs(longitude) > 180)))
+            throw new ResponseStatusException(BAD_REQUEST);
+        String stop = id();
+        db.update("INSERT INTO stops(id, name, latitude, longitude) VALUES (?, ?, ?, ?)", stop, name, latitude, longitude);
+        audit(actor, "STOP_CREATED", stop);
+    }
+
+    @Transactional
+    public void addTrip(String origin, String destination, long departure, long arrival, int capacity, String vehicle, String actor) {
+        if (origin.equals(destination) || departure <= now() || arrival <= departure || capacity < 1 || capacity > 100) throw conflict();
+        Integer count = db.queryForObject("SELECT COUNT(*) FROM stops WHERE id IN (?, ?)", Integer.class, origin, destination);
+        if (count == null || count != 2) throw missing();
+        String trip = id();
+        db.update("INSERT INTO trips(id, origin_id, destination_id, departure, arrival, capacity, vehicle) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            trip, origin, destination, departure, arrival, capacity, vehicle);
+        audit(actor, "TRIP_CREATED", trip);
+    }
+
+    @Transactional
+    public void notice(String body, String actor) {
+        String notice = id();
+        db.update("INSERT INTO notices(id, body, created_at) VALUES (?, ?, ?)", notice, body, now());
+        audit(actor, "NOTICE_CREATED", notice);
+    }
+
+    List<Notice> notices() {
+        return db.query("SELECT id, body, created_at FROM notices ORDER BY created_at DESC LIMIT 100",
+            (r, n) -> new Notice(r.getString(1), r.getString(2), r.getLong(3)));
+    }
+
+    @Transactional
+    public void grant(String passenger, String observerName, long expires) {
+        if (expires <= now() || expires > now() + 86400) throw conflict();
+        String observer = db.query("SELECT id FROM accounts WHERE username=? AND account_role='OBSERVER'",
+            (r, n) -> r.getString(1), observerName).stream().findFirst().orElseThrow(TransitService::missing);
+        db.update("DELETE FROM observer_grants WHERE observer_id=? AND passenger_id=?", observer, passenger);
+        db.update("INSERT INTO observer_grants(observer_id, passenger_id, expires_at, revoked) VALUES (?, ?, ?, 0)", observer, passenger, expires);
+        audit(passenger, "GRANT_CREATED", observer);
+    }
+
+    @Transactional
+    public void revoke(String passenger, String observer) {
+        db.update("UPDATE observer_grants SET revoked=1 WHERE passenger_id=? AND observer_id=?", passenger, observer);
+        audit(passenger, "GRANT_REVOKED", observer);
+    }
+
+    List<Grant> grants(String passenger) {
+        return db.query("SELECT a.id, a.username, g.expires_at FROM observer_grants g JOIN accounts a ON a.id=g.observer_id WHERE g.passenger_id=? AND g.revoked=0 AND g.expires_at>?",
+            (r, n) -> new Grant(r.getString(1), r.getString(2), r.getLong(3)), passenger, now());
+    }
+
+    TripStatus status(String trip) {
+        return db.query("SELECT t.arrival,v.observed_at,v.delay_seconds,v.progress,o.latitude,o.longitude,d.latitude,d.longitude " +
+                "FROM trips t JOIN stops o ON o.id=t.origin_id JOIN stops d ON d.id=t.destination_id " +
+                "LEFT JOIN telemetry v ON v.trip_id=t.id WHERE t.id=?",
+            (r, n) -> {
+                long arrival = r.getLong(1);
+                Long observed = r.getObject(2) == null ? null : r.getLong(2);
+                int delay = r.getInt(3);
+                boolean stale = observed == null || now() - observed > 120 || observed > now();
+                Double latitude = null, longitude = null;
+                if (!stale && r.getObject(4) != null && r.getObject(5) != null && r.getObject(6) != null &&
+                    r.getObject(7) != null && r.getObject(8) != null) {
+                    double progress = Math.max(0, Math.min(1, r.getDouble(4)));
+                    latitude = r.getDouble(5) + progress * (r.getDouble(7) - r.getDouble(5));
+                    longitude = r.getDouble(6) + progress * (r.getDouble(8) - r.getDouble(6));
+                }
+                return new TripStatus(trip, arrival, arrival + (stale ? 0 : delay), observed, stale,
+                    stale ? 0 : delay, latitude, longitude);
+            }, trip).stream().findFirst().orElseThrow(TransitService::missing);
+    }
+
+    List<Observation> observations(String observer) {
+        return db.query("SELECT b.account_id, b.trip_id, b.booking_state, t.observed_at FROM observer_grants g JOIN bookings b ON b.account_id=g.passenger_id LEFT JOIN telemetry t ON t.trip_id=b.trip_id WHERE g.observer_id=? AND g.revoked=0 AND g.expires_at>? AND b.booking_state IN ('CONFIRMED','BOARDED')",
+            (r, n) -> new Observation(r.getString(1), r.getString(2), r.getString(3), (Long) r.getObject(4)), observer, now());
+    }
+
+    @Transactional
+    public void simulate(String trip, int delay, Double progress, String actor) {
+        if (delay < 0 || delay > 3600 || (progress != null && (!Double.isFinite(progress) || progress < 0 || progress > 1))) throw conflict();
+        Integer count = db.queryForObject("SELECT COUNT(*) FROM trips WHERE id=?", Integer.class, trip);
+        if (count == null || count == 0) throw missing();
+        db.update("DELETE FROM telemetry WHERE trip_id=?", trip);
+        db.update("INSERT INTO telemetry(trip_id, observed_at, delay_seconds, progress) VALUES (?, ?, ?, ?)", trip, now(), delay, progress);
+        audit(actor, "TELEMETRY_SIMULATED", trip);
+    }
+
+    @Transactional
+    public void reroute(String trip, String destination, long arrival, String actor) {
+        var rows = db.query("SELECT origin_id,departure FROM trips WHERE id=? FOR UPDATE",
+            (r,n) -> new Object[]{r.getString(1),r.getLong(2)}, trip);
+        if (rows.isEmpty()) throw missing();
+        Object[] row = rows.getFirst();
+        if ((long)row[1] <= now() || arrival <= (long)row[1] || destination.equals(row[0])) throw conflict();
+        if (db.queryForObject("SELECT COUNT(*) FROM stops WHERE id=?", Integer.class, destination) != 1) throw missing();
+        if (db.queryForObject("SELECT COUNT(*) FROM bookings WHERE trip_id=? AND booking_state IN ('CONFIRMED','BOARDED')",
+                Integer.class, trip) != 0) throw conflict();
+        db.update("UPDATE trips SET destination_id=?,arrival=? WHERE id=?", destination, arrival, trip);
+        db.update("DELETE FROM telemetry WHERE trip_id=?", trip);
+        audit(actor, "TRIP_REROUTED", trip);
+    }
+
+    @Transactional
+    public void assign(String inspector, String trip, String actor) {
+        Integer count = db.queryForObject("SELECT COUNT(*) FROM accounts WHERE id=? AND account_role='INSPECTOR'", Integer.class, inspector);
+        Integer tripCount = db.queryForObject("SELECT COUNT(*) FROM trips WHERE id=?", Integer.class, trip);
+        if (count == null || count != 1 || tripCount == null || tripCount != 1) throw missing();
+        db.update("DELETE FROM inspector_assignments WHERE inspector_id=? AND trip_id=?", inspector, trip);
+        db.update("INSERT INTO inspector_assignments(inspector_id, trip_id) VALUES (?, ?)", inspector, trip);
+        audit(actor, "INSPECTOR_ASSIGNED", trip);
+    }
+
+    private void audit(String actor, String event, String resource) {
+        db.update("INSERT INTO audit_events(id, actor_id, event_type, resource_id, created_at) VALUES (?, ?, ?, ?, ?)",
+            id(), actor, event, resource, now());
+    }
+}

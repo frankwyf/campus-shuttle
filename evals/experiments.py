@@ -1,0 +1,104 @@
+"""Reproducible synthetic ETA and capacity experiments. No external services."""
+import argparse
+import itertools
+import json
+import math
+import random
+from statistics import mean
+
+
+def percentile(values, fraction):
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(fraction * len(ordered)) - 1)]
+
+
+def samples(seed=42):
+    rng = random.Random(seed)
+    rows = []
+    for day in range(60):
+        for trip in range(24):
+            traffic = rng.random()
+            recent = max(0, rng.gauss(100 + 300 * traffic, 90))
+            age = rng.randint(0, 240)
+            actual = max(0, 30 + .72 * recent + 120 * traffic + rng.gauss(0, 65))
+            rows.append(dict(day=day, trip=trip, traffic=traffic, recent=recent, age=age, actual=actual))
+    return rows
+
+
+def features(row):
+    return [1.0, row["recent"], row["traffic"]]
+
+
+def fit(rows):
+    # Ordinary least squares with a small, fixed feature set.
+    xs = [features(row) for row in rows if row["age"] <= 120]
+    ys = [row["actual"] for row in rows if row["age"] <= 120]
+    matrix = [[sum(x[i] * x[j] for x in xs) for j in range(3)] +
+              [sum(x[i] * y for x, y in zip(xs, ys))] for i in range(3)]
+    for i in range(3):
+        pivot = max(range(i, 3), key=lambda j: abs(matrix[j][i]))
+        matrix[i], matrix[pivot] = matrix[pivot], matrix[i]
+        scale = matrix[i][i]
+        if abs(scale) < 1e-10:
+            raise ValueError("Singular training data")
+        matrix[i] = [v / scale for v in matrix[i]]
+        for j in range(3):
+            if j != i:
+                factor = matrix[j][i]
+                matrix[j] = [a - factor * b for a, b in zip(matrix[j], matrix[i])]
+    return [row[-1] for row in matrix]
+
+
+def predict(row, coefficients):
+    if row["age"] > 120:
+        return 0.0
+    return max(0, sum(a * b for a, b in zip(features(row), coefficients)))
+
+
+def capacity_plan(demand, vehicles):
+    """Choose the least-cost feasible subset of a small reserve fleet."""
+    if demand < 0 or len(vehicles) > 16:
+        raise ValueError("Invalid scenario")
+    options = []
+    for count in range(len(vehicles) + 1):
+        for subset in itertools.combinations(vehicles, count):
+            capacity = sum(v["capacity"] for v in subset)
+            if capacity >= demand:
+                options.append((sum(v["cost"] for v in subset), capacity, tuple(v["id"] for v in subset)))
+    if not options:
+        return {"feasible": False, "demand": demand}
+    cost, capacity, ids = min(options)
+    return {"feasible": True, "demand": demand, "vehicles": list(ids), "capacity": capacity, "cost": cost}
+
+
+def evaluate():
+    rows = samples()
+    train = [r for r in rows if r["day"] < 36]
+    calibration = [r for r in rows if 36 <= r["day"] < 48]
+    test = [r for r in rows if r["day"] >= 48]
+    coefficients = fit(train)
+    radius = percentile([abs(r["actual"] - predict(r, coefficients)) for r in calibration], .9)
+    result = {"dataset": "synthetic-seed-42-v1", "split": "days 0-35 train, 36-47 calibrate, 48-59 test",
+              "testSamples": len(test), "staleFraction": round(mean(r["age"] > 120 for r in test), 4)}
+    for name, fn in [("scheduled", lambda r: 0), ("recentDelay", lambda r: r["recent"] if r["age"] <= 120 else 0),
+                     ("linearExperiment", lambda r: predict(r, coefficients))]:
+        errors = [abs(r["actual"] - fn(r)) for r in test]
+        result[name] = {"maeSeconds": round(mean(errors), 2), "p90AbsoluteErrorSeconds": round(percentile(errors, .9), 2)}
+    result["linearExperiment"]["intervalRadiusSeconds"] = round(radius, 2)
+    result["linearExperiment"]["intervalCoverage"] = round(mean(
+        abs(r["actual"] - predict(r, coefficients)) <= radius for r in test), 4)
+    result["capacityScenario"] = capacity_plan(32, [{"id": "A", "capacity": 20, "cost": 10},
+        {"id": "B", "capacity": 18, "cost": 9}, {"id": "C", "capacity": 40, "cost": 17}])
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    report = json.dumps(evaluate(), indent=2) + "\n"
+    if args.output:
+        from pathlib import Path
+        Path(args.output).write_text(report)
+    else:
+        print(report, end="")

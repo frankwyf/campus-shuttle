@@ -1,0 +1,28 @@
+# Security and privacy
+
+## Trust boundaries
+
+Clients are untrusted. The API authenticates bearer tokens, checks roles and verifies object ownership or assignment. The database stores password hashes, token hashes and ticket hashes. The model provider is an optional external boundary.
+
+## Controls
+
+- Passwords use BCrypt with a 12-round work factor. Sessions expire after one hour and can be revoked by logout.
+- Login attempts are limited per remote address in process memory. A multi-instance deployment needs a shared rate limiter and trusted proxy configuration.
+- Browser tokens stay in memory. Clients never use authentication cookies. The mobile client also keeps tokens in memory.
+- Reservation, cancellation and boarding use database transactions and uniqueness constraints.
+- Observer grants expire within 24 hours and can be revoked by the passenger.
+- Audit events record actor and resource identifiers without passwords, tokens or ticket codes.
+- Model calls are disabled by default. Explicit client opt-in and server configuration are required. The original question, account details, bookings and vehicle labels are excluded from the model payload.
+- Local Compose credentials are generated into a mode-0600 file excluded from Git. Demo services bind to loopback.
+
+## Deployment review
+
+Use TLS at the edge, restrict database access, rotate credentials, configure trusted proxies and apply resource limits. Use a secret manager for runtime configuration. Establish backup encryption, retention and restoration tests. Review access logs and operational monitoring for personal data. Set up shared rate limits and session controls before scaling horizontally.
+
+The demo has no real location ingestion or payment data. A production feed needs authentication, data minimization, retention rules and consent review. The current audit table is not tamper-evident. Define retention and access policies before handling real users.
+
+## Reporting
+
+Use GitHub private vulnerability reporting when enabled. Include a minimal synthetic reproduction and impact. Avoid posting credentials, personal data or exploit details in public issues.
+
+The security workflow queries OSV using public dependency names and versions. It also runs dependency review and CodeQL where the repository supports those features. The inventory excludes native platform transitive dependencies.

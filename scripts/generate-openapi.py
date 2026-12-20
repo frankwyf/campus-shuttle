@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Generate the checked-in HTTP contract without external dependencies."""
+import json
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+ref = lambda name: {"$ref": "#/components/schemas/" + name}
+string = {"type": "string"}
+integer = {"type": "integer", "format": "int64"}
+boolean = {"type": "boolean"}
+def obj(**fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+def array(item):
+    return {"type": "array", "items": item}
+def nullable(item):
+    return {"anyOf": [item, {"type": "null"}]}
+
+schemas = {
+    "Account": obj(id=string, username=string, role=string),
+    "LoginRequest": obj(username=string, password=string),
+    "Login": obj(token=string, account=ref("Account"), expiresAt=integer),
+    "AccountRequest": obj(username=string, password=string, role={"type": "string", "enum": ["PASSENGER", "OBSERVER", "INSPECTOR"]}),
+    "Stop": obj(id=string, name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
+    "StopRequest": obj(name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
+    "Trip": obj(id=string, originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
+    "TripRequest": obj(originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
+    "Booking": obj(id=string, tripId=string, seat=integer, state=string),
+    "BookingRequest": obj(tripId=string, seat=integer, requestKey=string),
+    "Ticket": obj(code=string, expiresAt=integer),
+    "BoardRequest": obj(tripId=string, code=string),
+    "Notice": obj(id=string, body=string, createdAt=integer),
+    "NoticeRequest": obj(body=string),
+    "Grant": obj(observerId=string, observerName=string, expiresAt=integer),
+    "GrantRequest": obj(observerName=string, expiresAt=integer),
+    "Observation": obj(passengerId=string, tripId=string, state=string, observedAt=nullable(integer)),
+    "Leg": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer),
+    "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
+    "Question": obj(question=string, allowExternal=boolean),
+    "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice"))),
+    "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
+    "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
+    "RerouteRequest": obj(destinationId=string, arrival=integer),
+    "AssignmentRequest": obj(inspectorId=string, tripId=string),
+}
+schemas.update({
+    "Incident": obj(id=string, tripId=string, category=string, state=string, createdAt=integer, acknowledgedAt=nullable(integer)),
+    "IncidentRequest": obj(tripId=string, category=string, requestKey=string),
+    "CapacitySignal": obj(tripId=string, reserved=integer, capacity=integer, utilization={"type": "number"}, suggestion=string),
+    "Route": obj(id=string, name=string, originId=string, destinationId=string),
+    "RouteRequest": obj(name=string, originId=string, destinationId=string),
+    "Vehicle": obj(id=string, name=string, capacity=integer),
+    "VehicleRequest": obj(name=string, capacity=integer),
+    "Calendar": obj(id=string, name=string, zone=string, startDate=string, endDate=string, weekdayMask=integer),
+    "CalendarRequest": obj(name=string, zone=string, startDate=string, endDate=string, weekdayMask=integer),
+    "ExceptionRequest": obj(date=string, enabled=boolean),
+    "Template": obj(id=string, routeId=string, vehicleId=string, calendarId=string, localDeparture=string, durationSeconds=integer),
+    "TemplateRequest": obj(routeId=string, vehicleId=string, calendarId=string, localDeparture=string, durationSeconds=integer),
+    "PublishRequest": obj(date=string),
+    "FootpathRequest": obj(originId=string, destinationId=string, seconds=integer),
+})
+schemas["StopRequest"]["required"] = ["name"]
+schemas["DelayRequest"]["required"] = ["seconds"]
+paths = {}
+def endpoint(path, method, result=None, body=None, query=(), public=False, role=None):
+    params = [{"name": p, "in": "path", "required": True, "schema": string}
+              for p in __import__("re").findall(r"\{([^}]+)\}", path)]
+    params += [{"name": name, "in": "query", "required": True, "schema": schema} for name, schema in query]
+    op = {"operationId": method + "_" + path.strip("/").replace("/", "_").replace("{", "").replace("}", ""),
+          "responses": {"200": {"description": "Success"}}}
+    if result is not None:
+        op["responses"]["200"]["content"] = {"application/json": {"schema": result}}
+    if body:
+        op["requestBody"] = {"required": True, "content": {"application/json": {"schema": ref(body)}}}
+    if params: op["parameters"] = params
+    if public: op["security"] = []
+    if role: op["description"] = "Requires the " + role + " role."
+    for code in ["400", "401", "403", "404", "409", "429"]:
+        op["responses"][code] = {"description": "Request rejected"}
+    paths.setdefault("/api" + path, {})[method] = op
+
+endpoint("/health", "get", obj(status=string), public=True)
+endpoint("/login", "post", ref("Login"), "LoginRequest", public=True)
+endpoint("/logout", "post")
+endpoint("/me", "get", ref("Account"))
+endpoint("/accounts", "post", ref("Account"), "AccountRequest", role="DISPATCHER")
+endpoint("/inspectors", "get", array(ref("Account")), role="DISPATCHER")
+endpoint("/stops", "get", array(ref("Stop")))
+endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
+endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
+endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")
+endpoint("/trips/{id}/status", "get", ref("TripStatus"))
+endpoint("/trips/{id}/simulate", "post", body="DelayRequest", role="DISPATCHER")
+endpoint("/trips/{id}/reroute", "post", body="RerouteRequest", role="DISPATCHER")
+endpoint("/journeys", "get", ref("Journey"), query=(("origin", string), ("destination", string), ("departure", integer)))
+endpoint("/bookings", "get", array(ref("Booking")), role="PASSENGER")
+endpoint("/bookings", "post", ref("Booking"), "BookingRequest", role="PASSENGER")
+endpoint("/bookings/{id}", "delete", role="PASSENGER")
+endpoint("/bookings/{id}/ticket", "post", ref("Ticket"), role="PASSENGER")
+endpoint("/board", "post", body="BoardRequest", role="INSPECTOR")
+endpoint("/notices", "get", array(ref("Notice")))
+endpoint("/notices", "post", body="NoticeRequest", role="DISPATCHER")
+endpoint("/grants", "get", array(ref("Grant")), role="PASSENGER")
+endpoint("/grants", "post", body="GrantRequest", role="PASSENGER")
+endpoint("/grants/{observerId}", "delete", role="PASSENGER")
+endpoint("/observations", "get", array(ref("Observation")), role="OBSERVER")
+endpoint("/assignments", "post", body="AssignmentRequest", role="DISPATCHER")
+endpoint("/assistant", "post", ref("Answer"), "Question")
+endpoint("/incidents", "get", array(ref("Incident")))
+endpoint("/incidents", "post", ref("Incident"), "IncidentRequest", role="PASSENGER")
+endpoint("/incidents/{id}/acknowledge", "post", role="DISPATCHER")
+endpoint("/insights/capacity", "get", array(ref("CapacitySignal")), role="DISPATCHER")
+for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars", "Calendar"), ("/templates", "Template")]:
+    endpoint(path, "get", array(ref(name)), role="DISPATCHER")
+    endpoint(path, "post", ref(name), name + "Request", role="DISPATCHER")
+endpoint("/calendars/{id}/exceptions", "post", body="ExceptionRequest", role="DISPATCHER")
+endpoint("/templates/{id}/publish", "post", obj(published=integer), "PublishRequest", role="DISPATCHER")
+endpoint("/footpaths", "post", body="FootpathRequest", role="DISPATCHER")
+spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.1.0"},
+        "security": [{"bearerAuth": []}], "paths": paths,
+        "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
+                       "schemas": schemas}}
+out = root / "server/src/main/resources/static/openapi.json"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")

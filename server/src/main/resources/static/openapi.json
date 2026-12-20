@@ -1,0 +1,2784 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Campus Shuttle API",
+    "version": "0.1.0"
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/login": {
+      "post": {
+        "operationId": "post_login",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Login"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "operationId": "post_logout",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      }
+    },
+    "/api/accounts": {
+      "post": {
+        "operationId": "post_accounts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/inspectors": {
+      "get": {
+        "operationId": "get_inspectors",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/stops": {
+      "get": {
+        "operationId": "get_stops",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Stop"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_stops",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/trips": {
+      "get": {
+        "operationId": "get_trips",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Trip"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post_trips",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/trips/{id}/status": {
+      "get": {
+        "operationId": "get_trips_id_status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/trips/{id}/simulate": {
+      "post": {
+        "operationId": "post_trips_id_simulate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/trips/{id}/reroute": {
+      "post": {
+        "operationId": "post_trips_id_reroute",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerouteRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/journeys": {
+      "get": {
+        "operationId": "get_journeys",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Journey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "departure",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/bookings": {
+      "get": {
+        "operationId": "get_bookings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Booking"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      },
+      "post": {
+        "operationId": "post_bookings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/bookings/{id}": {
+      "delete": {
+        "operationId": "delete_bookings_id",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/bookings/{id}/ticket": {
+      "post": {
+        "operationId": "post_bookings_id_ticket",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/board": {
+      "post": {
+        "operationId": "post_board",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the INSPECTOR role."
+      }
+    },
+    "/api/notices": {
+      "get": {
+        "operationId": "get_notices",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notice"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_notices",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/grants": {
+      "get": {
+        "operationId": "get_grants",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Grant"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      },
+      "post": {
+        "operationId": "post_grants",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/grants/{observerId}": {
+      "delete": {
+        "operationId": "delete_grants_observerId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "observerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/observations": {
+      "get": {
+        "operationId": "get_observations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Observation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the OBSERVER role."
+      }
+    },
+    "/api/assignments": {
+      "post": {
+        "operationId": "post_assignments",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/assistant": {
+      "post": {
+        "operationId": "post_assistant",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "operationId": "get_incidents",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Incident"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_incidents",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/incidents/{id}/acknowledge": {
+      "post": {
+        "operationId": "post_incidents_id_acknowledge",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/insights/capacity": {
+      "get": {
+        "operationId": "get_insights_capacity",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapacitySignal"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/routes": {
+      "get": {
+        "operationId": "get_routes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Route"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      },
+      "post": {
+        "operationId": "post_routes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/vehicles": {
+      "get": {
+        "operationId": "get_vehicles",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vehicle"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      },
+      "post": {
+        "operationId": "post_vehicles",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vehicle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/calendars": {
+      "get": {
+        "operationId": "get_calendars",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Calendar"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      },
+      "post": {
+        "operationId": "post_calendars",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calendar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/templates": {
+      "get": {
+        "operationId": "get_templates",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      },
+      "post": {
+        "operationId": "post_templates",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/calendars/{id}/exceptions": {
+      "post": {
+        "operationId": "post_calendars_id_exceptions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExceptionRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/templates/{id}/publish": {
+      "post": {
+        "operationId": "post_templates_id_publish",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "published": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  },
+                  "required": [
+                    "published"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/footpaths": {
+      "post": {
+        "operationId": "post_footpaths",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FootpathRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Account": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "token",
+          "account",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "AccountRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PASSENGER",
+              "OBSERVER",
+              "INSPECTOR"
+            ]
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "Stop": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      },
+      "StopRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Trip": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vehicle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "originId",
+          "destinationId",
+          "departure",
+          "arrival",
+          "capacity",
+          "vehicle"
+        ],
+        "additionalProperties": false
+      },
+      "TripRequest": {
+        "type": "object",
+        "properties": {
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vehicle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "originId",
+          "destinationId",
+          "departure",
+          "arrival",
+          "capacity",
+          "vehicle"
+        ],
+        "additionalProperties": false
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "seat": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "seat",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "BookingRequest": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "seat": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tripId",
+          "seat",
+          "requestKey"
+        ],
+        "additionalProperties": false
+      },
+      "Ticket": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "BoardRequest": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tripId",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "Notice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "NoticeRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "Grant": {
+        "type": "object",
+        "properties": {
+          "observerId": {
+            "type": "string"
+          },
+          "observerName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "observerId",
+          "observerName",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "GrantRequest": {
+        "type": "object",
+        "properties": {
+          "observerName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "observerName",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "Observation": {
+        "type": "object",
+        "properties": {
+          "passengerId": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "observedAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "passengerId",
+          "tripId",
+          "state",
+          "observedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Leg": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "tripId",
+          "origin",
+          "destination",
+          "departure",
+          "arrival"
+        ],
+        "additionalProperties": false
+      },
+      "Journey": {
+        "type": "object",
+        "properties": {
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Leg"
+            }
+          }
+        },
+        "required": [
+          "arrival",
+          "legs"
+        ],
+        "additionalProperties": false
+      },
+      "Question": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "allowExternal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "question",
+          "allowExternal"
+        ],
+        "additionalProperties": false
+      },
+      "Answer": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trip"
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "journey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Journey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "sources",
+          "provider",
+          "journey",
+          "notices"
+        ],
+        "additionalProperties": false
+      },
+      "TripStatus": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "scheduledArrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "predictedArrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "observedAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "delaySeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "scheduledArrival",
+          "predictedArrival",
+          "observedAt",
+          "stale",
+          "delaySeconds",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      },
+      "DelayRequest": {
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "additionalProperties": false
+      },
+      "RerouteRequest": {
+        "type": "object",
+        "properties": {
+          "destinationId": {
+            "type": "string"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "destinationId",
+          "arrival"
+        ],
+        "additionalProperties": false
+      },
+      "AssignmentRequest": {
+        "type": "object",
+        "properties": {
+          "inspectorId": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "inspectorId",
+          "tripId"
+        ],
+        "additionalProperties": false
+      },
+      "Incident": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "acknowledgedAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "category",
+          "state",
+          "createdAt",
+          "acknowledgedAt"
+        ],
+        "additionalProperties": false
+      },
+      "IncidentRequest": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tripId",
+          "category",
+          "requestKey"
+        ],
+        "additionalProperties": false
+      },
+      "CapacitySignal": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "reserved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "utilization": {
+            "type": "number"
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tripId",
+          "reserved",
+          "capacity",
+          "utilization",
+          "suggestion"
+        ],
+        "additionalProperties": false
+      },
+      "Route": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "originId",
+          "destinationId"
+        ],
+        "additionalProperties": false
+      },
+      "RouteRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "originId",
+          "destinationId"
+        ],
+        "additionalProperties": false
+      },
+      "Vehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capacity"
+        ],
+        "additionalProperties": false
+      },
+      "VehicleRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "name",
+          "capacity"
+        ],
+        "additionalProperties": false
+      },
+      "Calendar": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "weekdayMask": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "zone",
+          "startDate",
+          "endDate",
+          "weekdayMask"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "weekdayMask": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "name",
+          "zone",
+          "startDate",
+          "endDate",
+          "weekdayMask"
+        ],
+        "additionalProperties": false
+      },
+      "ExceptionRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "routeId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "localDeparture": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "vehicleId",
+          "calendarId",
+          "localDeparture",
+          "durationSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateRequest": {
+        "type": "object",
+        "properties": {
+          "routeId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "localDeparture": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "routeId",
+          "vehicleId",
+          "calendarId",
+          "localDeparture",
+          "durationSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "PublishRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "additionalProperties": false
+      },
+      "FootpathRequest": {
+        "type": "object",
+        "properties": {
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "originId",
+          "destinationId",
+          "seconds"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

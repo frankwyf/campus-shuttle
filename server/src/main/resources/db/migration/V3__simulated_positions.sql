@@ -1,0 +1,3 @@
+ALTER TABLE stops ADD COLUMN latitude DOUBLE;
+ALTER TABLE stops ADD COLUMN longitude DOUBLE;
+ALTER TABLE telemetry ADD COLUMN progress DOUBLE;

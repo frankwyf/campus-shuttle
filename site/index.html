@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore the Campus Shuttle product and its synthetic journey planner.">
+  <title>Campus Shuttle</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><strong>Campus Shuttle</strong><span>Product showcase</span></header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Self-hosted transit workspace</p>
+      <h1>Plan the next campus journey.</h1>
+      <p>Timetable-aware routing, secure reservations and a shared operations workspace across web and mobile.</p>
+    </section>
+    <section class="panel">
+      <h2>Try the journey planner</h2>
+      <p>This offline demonstration uses a fixed synthetic timetable.</p>
+      <form id="planner">
+        <label>From <select id="origin"></select></label>
+        <label>To <select id="destination"></select></label>
+        <label>Departure <input id="departure" type="time" value="09:00" required></label>
+        <button>Find earliest arrival</button>
+      </form>
+      <div id="result" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <h2>Operations workspace</h2>
+      <img src="./overview.png" alt="Synthetic Campus Shuttle timetable workspace">
+    </section>
+    <section class="panel">
+      <h2>Run locally</h2>
+      <p>The full workspace includes reservations, ticket validation, sharing, service planning and an optional read-only assistant.</p>
+      <pre>make demo</pre>
+      <p>Run this command from a project checkout with Docker Compose installed.</p>
+    </section>
+  </main>
+  <script type="module" src="./demo.mjs"></script>
+</body>
+</html>

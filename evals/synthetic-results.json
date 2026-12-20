@@ -1,0 +1,29 @@
+{
+  "dataset": "synthetic-seed-42-v1",
+  "split": "days 0-35 train, 36-47 calibrate, 48-59 test",
+  "testSamples": 288,
+  "staleFraction": 0.4792,
+  "scheduled": {
+    "maeSeconds": 271.91,
+    "p90AbsoluteErrorSeconds": 425.83
+  },
+  "recentDelay": {
+    "maeSeconds": 161.53,
+    "p90AbsoluteErrorSeconds": 388.12
+  },
+  "linearExperiment": {
+    "maeSeconds": 156.91,
+    "p90AbsoluteErrorSeconds": 388.12,
+    "intervalRadiusSeconds": 363.44,
+    "intervalCoverage": 0.8854
+  },
+  "capacityScenario": {
+    "feasible": true,
+    "demand": 32,
+    "vehicles": [
+      "C"
+    ],
+    "capacity": 40,
+    "cost": 17
+  }
+}
