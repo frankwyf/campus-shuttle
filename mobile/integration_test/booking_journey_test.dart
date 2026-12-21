@@ -22,20 +22,22 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
+Future<void> fillField(WidgetTester tester, String label, String value) async {
+  final field = find.byWidgetPredicate(
+    (widget) => widget is TextField && widget.decoration?.labelText == label,
+  );
+  await waitFor(tester, field);
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  expect(tester.widget<TextField>(field).controller?.text, value);
+}
+
 Future<void> signIn(WidgetTester tester, String username) async {
   await waitFor(tester, find.text('Continue'));
-  await tester.enterText(find.byType(TextField).first, username);
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
-  final fields = find.byType(TextField);
-  for (var i = 0; i < 50 && fields.evaluate().length < 2; i++) {
-    await tester.pump(const Duration(milliseconds: 200));
-  }
-  expect(fields.evaluate().length, greaterThanOrEqualTo(2));
-  await tester.ensureVisible(fields.last);
-  await tester.enterText(fields.last, demoPassword);
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
+  await fillField(tester, 'Username', username);
+  await fillField(tester, 'Password', demoPassword);
   await tapVisible(tester, find.text('Continue'));
   await waitFor(tester, find.text('$username · $username'));
 }
@@ -89,12 +91,8 @@ void main() {
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'inspector');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Check in'));
-      await tester.ensureVisible(find.byType(TextField).at(0));
-      await tester.enterText(find.byType(TextField).at(0), tripId);
-      await tester.ensureVisible(find.byType(TextField).at(1));
-      await tester.enterText(find.byType(TextField).at(1), code);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
+      await fillField(tester, 'Trip ID', tripId);
+      await fillField(tester, 'Ticket code', code);
       await tapVisible(tester, find.widgetWithText(FilledButton, 'Check in'));
       await waitFor(tester, find.text('Ticket accepted'));
       await tapVisible(tester, find.byTooltip('Sign out'));
