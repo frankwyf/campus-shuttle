@@ -66,3 +66,5 @@ make demo
 ## プロジェクト
 
 [ロードマップ](docs/roadmap.md) · [貢献ガイド](CONTRIBUTING.md) · [行動規範](CODE_OF_CONDUCT.md) · [変更履歴](CHANGELOG.md) · [MIT ライセンス](LICENSE) · [第三者ライセンス](THIRD_PARTY.md)
+
+[v0.3.0 評価ガイド](docs/releases/v0.3.0-guide-ja.md)

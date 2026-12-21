@@ -27,7 +27,9 @@ accounts with `POST /api/accounts/{id}/disable`, and reset passwords with
 `POST /api/accounts/{id}/reset-password` and a JSON `password` field. Passwords
 must be 12–72 UTF-8 bytes. Use TLS and never log request bodies. A reset revokes
 all sessions, including the operator's own sessions if resetting their account.
-Disabling is permanent through the API. It preserves historical bookings,
+Disabling is permanent through the API. The password hash is invalidated for
+compatibility with older servers that do not check account state. Resetting a
+disabled account is rejected. It preserves historical bookings,
 inspections and audit records. Dispatcher accounts cannot be disabled through
 the API, so the recovery operator cannot accidentally be locked out. Restore
 access to a disabled account through a separately reviewed database recovery
@@ -76,3 +78,8 @@ After downloading a release, verify `SHA256SUMS` with
 `shasum -a 256 -c SHA256SUMS`. Verify each asset's provenance with
 `gh attestation verify api.jar --repo frankwyf/campus-shuttle` and compare the
 reported source digest with the release tag. Repeat for each downloaded asset.
+
+When rolling back to a server older than v0.3.0, stop all API instances
+first, revoke all sessions in the database, and verify disabled accounts have
+invalid password hashes before accepting traffic. Older servers do not enforce
+the enabled flag. Retain the upgraded database and its migration history.

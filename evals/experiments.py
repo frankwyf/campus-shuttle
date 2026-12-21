@@ -92,11 +92,60 @@ def evaluate():
     return result
 
 
+def route_scenarios(seed=42):
+    """Independent synthetic routes and service days for a held-out evaluation."""
+    rng = random.Random(seed)
+    rows = []
+    for route in range(4):
+        for day in range(60):
+            for trip in range(16):
+                traffic = rng.random()
+                age = rng.randint(0, 240)
+                recent = max(0, rng.gauss(80 + 250 * traffic + 20 * route, 70))
+                for scenario in ("stable", "drift", "sparse"):
+                    if scenario == "sparse" and rng.random() < .65:
+                        continue
+                    shift = 180 if scenario == "drift" and day >= 48 else 0
+                    actual = max(0, 25 + .75 * recent + 110 * traffic + shift + rng.gauss(0, 65))
+                    rows.append(dict(route=route, day=day, trip=trip, scenario=scenario,
+                                     traffic=traffic, age=age, recent=recent, actual=actual))
+    return rows
+
+
+def evaluate_routes():
+    rows = route_scenarios()
+    result = {"dataset": "synthetic-route-scenarios-seed-42-v1",
+              "split": "routes 0-2 days 0-35 train, 36-47 calibrate; all routes days 48-59 test; route 3 unseen",
+              "deployment": "experimental"}
+    for scenario in ("stable", "drift", "sparse"):
+        selected = [r for r in rows if r["scenario"] == scenario]
+        train = [r for r in selected if r["route"] < 3 and r["day"] < 36]
+        calibration = [r for r in selected if r["route"] < 3 and 36 <= r["day"] < 48]
+        test = [r for r in selected if r["day"] >= 48]
+        coefficients = fit(train)
+        radius = percentile([abs(r["actual"] - predict(r, coefficients)) for r in calibration], .9)
+        groups = {}
+        for route in range(4):
+            subset = [r for r in test if r["route"] == route]
+            scores = {}
+            for name, fn in (("scheduled", lambda r: 0), ("recent", lambda r: r["recent"] if r["age"] <= 120 else 0),
+                             ("linear", lambda r: predict(r, coefficients))):
+                errors = [abs(r["actual"] - fn(r)) for r in subset]
+                scores[name] = {"maeSeconds": round(mean(errors), 2),
+                                "p90Seconds": round(percentile(errors, .9), 2)}
+            scores["linear"]["coverage"] = round(mean(abs(r["actual"] - predict(r, coefficients)) <= radius for r in subset), 4)
+            scores["samples"] = len(subset)
+            groups[str(route)] = scores
+        result[scenario] = {"intervalRadiusSeconds": round(radius, 2), "routes": groups}
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output")
+    parser.add_argument("--routes", action="store_true")
     args = parser.parse_args()
-    report = json.dumps(evaluate(), indent=2) + "\n"
+    report = json.dumps(evaluate_routes() if args.routes else evaluate(), indent=2) + "\n"
     if args.output:
         from pathlib import Path
         Path(args.output).write_text(report)

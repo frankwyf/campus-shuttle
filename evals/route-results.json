@@ -1,0 +1,212 @@
+{
+  "dataset": "synthetic-route-scenarios-seed-42-v1",
+  "split": "routes 0-2 days 0-35 train, 36-47 calibrate; all routes days 48-59 test; route 3 unseen",
+  "deployment": "experimental",
+  "stable": {
+    "intervalRadiusSeconds": 352.22,
+    "routes": {
+      "0": {
+        "scheduled": {
+          "maeSeconds": 233.58,
+          "p90Seconds": 392.37
+        },
+        "recent": {
+          "maeSeconds": 150.73,
+          "p90Seconds": 359.2
+        },
+        "linear": {
+          "maeSeconds": 148.34,
+          "p90Seconds": 359.2,
+          "coverage": 0.8906
+        },
+        "samples": 192
+      },
+      "1": {
+        "scheduled": {
+          "maeSeconds": 251.09,
+          "p90Seconds": 419.84
+        },
+        "recent": {
+          "maeSeconds": 152.17,
+          "p90Seconds": 339.42
+        },
+        "linear": {
+          "maeSeconds": 150.48,
+          "p90Seconds": 339.42,
+          "coverage": 0.901
+        },
+        "samples": 192
+      },
+      "2": {
+        "scheduled": {
+          "maeSeconds": 264.58,
+          "p90Seconds": 410.93
+        },
+        "recent": {
+          "maeSeconds": 153.6,
+          "p90Seconds": 340.41
+        },
+        "linear": {
+          "maeSeconds": 150.06,
+          "p90Seconds": 340.41,
+          "coverage": 0.9271
+        },
+        "samples": 192
+      },
+      "3": {
+        "scheduled": {
+          "maeSeconds": 280.28,
+          "p90Seconds": 423.73
+        },
+        "recent": {
+          "maeSeconds": 156.95,
+          "p90Seconds": 358.5
+        },
+        "linear": {
+          "maeSeconds": 155.7,
+          "p90Seconds": 358.5,
+          "coverage": 0.8854
+        },
+        "samples": 192
+      }
+    }
+  },
+  "drift": {
+    "intervalRadiusSeconds": 372.17,
+    "routes": {
+      "0": {
+        "scheduled": {
+          "maeSeconds": 417.15,
+          "p90Seconds": 566.72
+        },
+        "recent": {
+          "maeSeconds": 316.83,
+          "p90Seconds": 525.14
+        },
+        "linear": {
+          "maeSeconds": 302.72,
+          "p90Seconds": 525.14,
+          "coverage": 0.6667
+        },
+        "samples": 192
+      },
+      "1": {
+        "scheduled": {
+          "maeSeconds": 433.8,
+          "p90Seconds": 569.91
+        },
+        "recent": {
+          "maeSeconds": 315.61,
+          "p90Seconds": 534.91
+        },
+        "linear": {
+          "maeSeconds": 305.57,
+          "p90Seconds": 534.91,
+          "coverage": 0.6562
+        },
+        "samples": 192
+      },
+      "2": {
+        "scheduled": {
+          "maeSeconds": 446.02,
+          "p90Seconds": 593.11
+        },
+        "recent": {
+          "maeSeconds": 311.94,
+          "p90Seconds": 506.24
+        },
+        "linear": {
+          "maeSeconds": 303.91,
+          "p90Seconds": 506.24,
+          "coverage": 0.651
+        },
+        "samples": 192
+      },
+      "3": {
+        "scheduled": {
+          "maeSeconds": 454.64,
+          "p90Seconds": 594.42
+        },
+        "recent": {
+          "maeSeconds": 310.5,
+          "p90Seconds": 543.21
+        },
+        "linear": {
+          "maeSeconds": 304.61,
+          "p90Seconds": 543.21,
+          "coverage": 0.625
+        },
+        "samples": 192
+      }
+    }
+  },
+  "sparse": {
+    "intervalRadiusSeconds": 341.04,
+    "routes": {
+      "0": {
+        "scheduled": {
+          "maeSeconds": 244.13,
+          "p90Seconds": 420.01
+        },
+        "recent": {
+          "maeSeconds": 132.06,
+          "p90Seconds": 358.29
+        },
+        "linear": {
+          "maeSeconds": 129.76,
+          "p90Seconds": 358.29,
+          "coverage": 0.8971
+        },
+        "samples": 68
+      },
+      "1": {
+        "scheduled": {
+          "maeSeconds": 257.04,
+          "p90Seconds": 400.68
+        },
+        "recent": {
+          "maeSeconds": 148.02,
+          "p90Seconds": 334.82
+        },
+        "linear": {
+          "maeSeconds": 143.28,
+          "p90Seconds": 334.82,
+          "coverage": 0.9265
+        },
+        "samples": 68
+      },
+      "2": {
+        "scheduled": {
+          "maeSeconds": 272.33,
+          "p90Seconds": 438.47
+        },
+        "recent": {
+          "maeSeconds": 178.74,
+          "p90Seconds": 399.48
+        },
+        "linear": {
+          "maeSeconds": 176.74,
+          "p90Seconds": 399.48,
+          "coverage": 0.8308
+        },
+        "samples": 65
+      },
+      "3": {
+        "scheduled": {
+          "maeSeconds": 298.27,
+          "p90Seconds": 429.81
+        },
+        "recent": {
+          "maeSeconds": 143.42,
+          "p90Seconds": 378.47
+        },
+        "linear": {
+          "maeSeconds": 145.36,
+          "p90Seconds": 378.47,
+          "coverage": 0.8438
+        },
+        "samples": 64
+      }
+    }
+  }
+}

@@ -2,6 +2,14 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.3.0
+
+- Add account disable and password reset with session revocation.
+- Bound runtime requests and planning work, with readiness and recovery drills.
+- Publish verified artifacts with SBOM scanning and provenance attestations.
+- Import schedules atomically and book individual journey legs in clients.
+- Add multilingual assistant aliases and route-based synthetic ETA evaluation.
+
 ## 0.2.1
 
 - Bound iOS simulator journey runs and retry once after a timeout with diagnostic logging.

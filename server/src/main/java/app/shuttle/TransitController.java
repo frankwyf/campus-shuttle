@@ -36,6 +36,8 @@ class TransitController {
     record LoginRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=128) String password) {}
     record BookingRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat,
                           @NotBlank @Size(max=100) String requestKey) {}
+    record AliasRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp="en|zh-CN|ja") String language,
+                        @NotBlank @Size(max=100) String alias) {}
     record StopRequest(@NotBlank @Size(max=100) String name, Double latitude, Double longitude) {}
     record TripRequest(@NotBlank @Size(max=36) String originId, @NotBlank @Size(max=36) String destinationId,
                        long departure, long arrival, @Min(1) @Max(100) int capacity, @NotBlank @Size(max=80) String vehicle) {}
@@ -46,6 +48,7 @@ class TransitController {
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
+    private final StopNames stopNames;
     private final ScheduleImport imports;
     private final IncidentService incidents;
     private final OperationsInsights insights;
@@ -56,7 +59,8 @@ class TransitController {
     private final JourneyPlanner planner;
     private final AssistantService assistant;
 
-    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports) {
+    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames) {
+        this.stopNames = stopNames;
         this.imports = imports;
         this.incidents = incidents;
         this.insights = insights;
@@ -222,6 +226,11 @@ class TransitController {
     @PreAuthorize("hasRole('INSPECTOR')")
     void board(@AuthenticationPrincipal AuthService.Account account, @Valid @RequestBody BoardRequest input) {
         transit.board(account.id(), input.tripId(), input.code());
+    }
+
+    @PostMapping("/stops/{id}/aliases") @PreAuthorize("hasRole('DISPATCHER')")
+    void alias(@AuthenticationPrincipal AuthService.Account a, @PathVariable String id, @Valid @RequestBody AliasRequest r) {
+        stopNames.add(id, r.language(), r.alias(), a.id());
     }
 
     @PostMapping("/stops")

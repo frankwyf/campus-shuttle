@@ -1,0 +1,11 @@
+[
+  {"language":"en","question":"North Gate to South Hall","provider":"timetable","journey":true},
+  {"language":"en","question":"cancel my booking","provider":"guide","journey":false},
+  {"language":"en","question":"next North Gate","provider":"timetable","journey":false},
+  {"language":"zh-CN","question":"北门到南厅","provider":"timetable","journey":true},
+  {"language":"zh-CN","question":"取消预约","provider":"guide","journey":false},
+  {"language":"zh-CN","question":"北门下一班","provider":"timetable","journey":false},
+  {"language":"ja","question":"北門から南ホール","provider":"timetable","journey":true},
+  {"language":"ja","question":"予約をキャンセル","provider":"guide","journey":false},
+  {"language":"ja","question":"北門の次の便","provider":"timetable","journey":false}
+]
