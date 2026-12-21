@@ -80,16 +80,18 @@ jobs:
         working-directory: mobile
   ios:
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
-        with:
-          flutter-version: '3.50.3'
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
-        working-directory: mobile
+      - name: Verify the iOS build and journey for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/wait-ios-journey.py
   experiments:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest

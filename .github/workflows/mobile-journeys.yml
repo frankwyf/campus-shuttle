@@ -1,20 +1,8 @@
 name: Mobile journey tests
 on:
   pull_request:
-    paths:
-      - 'mobile/**'
-      - 'server/**'
-      - 'scripts/ci-mobile-journey.sh'
-      - 'scripts/run-with-timeout.py'
-      - '.github/workflows/mobile-journeys.yml'
   push:
     branches: [main]
-    paths:
-      - 'mobile/**'
-      - 'server/**'
-      - 'scripts/ci-mobile-journey.sh'
-      - 'scripts/run-with-timeout.py'
-      - '.github/workflows/mobile-journeys.yml'
   workflow_dispatch:
 concurrency:
   group: mobile-journeys-${{ github.ref }}
@@ -79,6 +67,9 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+      - name: Build iOS simulator application
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
       - name: Run iOS simulator journey
         shell: bash
         run: |
