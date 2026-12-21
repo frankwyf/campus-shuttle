@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.1.1
+
+- Bind the configured CORS policy explicitly to the security filter chain and limit the CSRF exemption to bearer-only API routes.
+- Add regression coverage for bearer-only authentication, login cookies and cross-origin preflight.
+
 ## 0.1.0
 
 - Publish the self-hosted API, Vue workspace and Flutter Android/iOS client.
