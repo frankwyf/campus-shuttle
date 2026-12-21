@@ -3,30 +3,38 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag on main, for example v0.2.1
+        description: Existing version tag at the dispatched commit
         required: true
         type: string
 permissions:
   contents: read
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
 jobs:
-  release:
+  build:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Verify tag and checkout
+      - name: Verify immutable release commit and checks
         env:
           TAG: ${{ inputs.tag }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]
-          git rev-parse --verify "refs/tags/$TAG"
-          git merge-base --is-ancestor "$TAG^{commit}" origin/main
-          git checkout --detach "$TAG"
+          sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          test "$sha" = "$WORKFLOW_SHA"
+          git merge-base --is-ancestor "$sha" origin/main
+          git checkout --detach "$sha"
           python3 scripts/check-version.py --tag "$TAG"
+          python3 scripts/gate-release.py --sha "$sha"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -44,16 +52,63 @@ jobs:
           mkdir -p artifacts
           (cd server && mvn -B -ntp verify)
           (cd web && npm ci && npm test && npm run build && npm audit --audit-level=high)
-          (cd mobile && flutter pub get --enforce-lockfile && flutter analyze && flutter test)
+          (cd mobile && flutter pub get --enforce-lockfile && flutter analyze && flutter test && flutter build apk --debug)
+          (cd mobile/android && ./gradlew -I ../../scripts/android-inventory.gradle :app:shuttleNativeInventory -PshuttleInventory="$RUNNER_TEMP/android-resolved.json")
+          python3 scripts/check-android-inventory.py "$RUNNER_TEMP/android-resolved.json"
           cp server/target/campus-shuttle-api-*.jar artifacts/api.jar
           tar -czf artifacts/web.tar.gz -C web/dist .
           git archive --format=tar.gz -o artifacts/source.tar.gz HEAD
           python3 scripts/generate-sbom.py --jar artifacts/api.jar --coordinates server/target/dependency-coordinates.txt --output artifacts/sbom.cdx.json
           cp docs/inventories/android-release.json artifacts/android-native-inventory.json
+          python3 scripts/audit-osv.py artifacts/sbom.cdx.json --output artifacts/osv.json --fail-on-findings
           python3 scripts/check-artifacts.py artifacts
-          (cd artifacts && shasum -a 256 api.jar web.tar.gz source.tar.gz sbom.cdx.json android-native-inventory.json > SHA256SUMS)
-      - name: Publish release
+          (cd artifacts && shasum -a 256 api.jar web.tar.gz source.tar.gz sbom.cdx.json android-native-inventory.json osv.json > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-candidate
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-candidate
+          path: artifacts
+      - run: cd artifacts && shasum -a 256 -c SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: 'artifacts/*'
+          create-storage-record: false
+  publish:
+    needs: [build, attest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-candidate
+          path: artifacts
+      - name: Verify and publish the same artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: gh release create "$TAG" artifacts/* --verify-tag --title "$TAG" --generate-notes
+          WORKFLOW_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          (cd artifacts && shasum -a 256 -c SHA256SUMS)
+          test "$(gh api "repos/$REPO/commits/$TAG" --jq .sha)" = "$WORKFLOW_SHA"
+          for file in artifacts/*; do
+            gh attestation verify "$file" --repo "$REPO" --source-digest "$WORKFLOW_SHA"
+          done
+          gh release create "$TAG" artifacts/* --repo "$REPO" --verify-tag --title "$TAG" --generate-notes
