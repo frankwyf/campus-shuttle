@@ -62,3 +62,17 @@ temporary container and temporary files on exit. Ports 18087 and 18088 must
 be free. The local rehearsal completed restore and migration readiness in
 2 seconds on an Apple Silicon development machine. This is a small synthetic
 dataset and does not establish a production recovery objective.
+
+## Release verification
+
+Dispatch the release workflow at the commit identified by the version tag.
+The tag must resolve to the workflow commit on main. The latest main push
+runs for CI, Security and Mobile journey tests must all pass for that exact
+commit. Old tags can be dispatched using their own ref after confirming the
+same conditions. The build audits its generated SBOM and checks the Android
+inventory. Publishing verifies the downloaded candidate and its attestations.
+
+After downloading a release, verify `SHA256SUMS` with
+`shasum -a 256 -c SHA256SUMS`. Verify each asset's provenance with
+`gh attestation verify api.jar --repo frankwyf/campus-shuttle` and compare the
+reported source digest with the release tag. Repeat for each downloaded asset.

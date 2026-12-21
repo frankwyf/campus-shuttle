@@ -21,7 +21,7 @@ jobs:
       - run: mvn -B -ntp -DskipTests package
         working-directory: server
       - run: |
-          python3 scripts/generate-sbom.py --jar server/target/campus-shuttle-api-0.2.1.jar --output /tmp/sbom.json
+          python3 scripts/generate-sbom.py --jar server/target/campus-shuttle-api-0.3.0.jar --output /tmp/sbom.json
           python3 scripts/audit-osv.py /tmp/sbom.json --output /tmp/osv.json --fail-on-findings
   dependency-review:
     if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public'
