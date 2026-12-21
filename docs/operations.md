@@ -19,3 +19,18 @@ Back up the database with the deployment's encrypted backup service. Include sch
 ## Incident response
 
 Review the dispatcher queue and acknowledge reports after human review. The application does not contact emergency services. For a security incident, restrict access, rotate affected credentials and preserve only the evidence needed under the applicable retention policy.
+
+## Account lifecycle and recovery
+
+Dispatchers can list accounts with `GET /api/accounts`, disable non-dispatcher
+accounts with `POST /api/accounts/{id}/disable`, and reset passwords with
+`POST /api/accounts/{id}/reset-password` and a JSON `password` field. Passwords
+must be 12–72 UTF-8 bytes. Use TLS and never log request bodies. A reset revokes
+all sessions, including the operator's own sessions if resetting their account.
+Disabling is permanent through the API. It preserves historical bookings,
+inspections and audit records. Dispatcher accounts cannot be disabled through
+the API, so the recovery operator cannot accidentally be locked out. Restore
+access to a disabled account through a separately reviewed database recovery
+procedure. Existing clients retain the login and account response formats.
+Requests already authorized when a change occurs may finish. New requests
+check the account state and session on every call.

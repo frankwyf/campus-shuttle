@@ -17,16 +17,40 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
-  await tester.ensureVisible(finder);
-  await tester.tap(finder);
-  await tester.pump();
+  for (var i = 0; i < 50; i++) {
+    await waitFor(tester, finder);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    final widgets = finder.evaluate();
+    final enabled = widgets.isNotEmpty &&
+        (widgets.first.widget is! FilledButton ||
+         (widgets.first.widget as FilledButton).onPressed != null);
+    if (enabled && finder.hitTestable().evaluate().isNotEmpty) {
+      await tester.tap(finder);
+      await tester.pump();
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  fail('Widget did not become tappable: $finder');
+}
+
+Future<void> fillField(WidgetTester tester, String label, String value) async {
+  final field = find.byWidgetPredicate(
+    (widget) => widget is TextField && widget.decoration?.labelText == label,
+  );
+  await waitFor(tester, field);
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  expect(tester.widget<TextField>(field).controller?.text, value);
 }
 
 Future<void> signIn(WidgetTester tester, String username) async {
   await waitFor(tester, find.text('Continue'));
-  await tester.enterText(find.byType(TextField).at(0), username);
-  await tester.enterText(find.byType(TextField).at(1), demoPassword);
-  FocusManager.instance.primaryFocus?.unfocus();
+  await fillField(tester, 'Username', username);
+  await fillField(tester, 'Password', demoPassword);
   await tapVisible(tester, find.text('Continue'));
   await waitFor(tester, find.text('$username · $username'));
 }
@@ -80,12 +104,8 @@ void main() {
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'inspector');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Check in'));
-      await tester.ensureVisible(find.byType(TextField).at(0));
-      await tester.enterText(find.byType(TextField).at(0), tripId);
-      await tester.ensureVisible(find.byType(TextField).at(1));
-      await tester.enterText(find.byType(TextField).at(1), code);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
+      await fillField(tester, 'Trip ID', tripId);
+      await fillField(tester, 'Ticket code', code);
       await tapVisible(tester, find.widgetWithText(FilledButton, 'Check in'));
       await waitFor(tester, find.text('Ticket accepted'));
       await tapVisible(tester, find.byTooltip('Sign out'));

@@ -16,6 +16,9 @@ on:
       - 'scripts/run-with-timeout.py'
       - '.github/workflows/mobile-journeys.yml'
   workflow_dispatch:
+concurrency:
+  group: mobile-journeys-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

@@ -30,6 +30,7 @@ class TransitController {
     record FootpathRequest(@NotBlank String originId, @NotBlank String destinationId, @Min(1) @Max(86400) int seconds) {}
     record AccountRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=72) String password,
                           @NotBlank @Size(max=20) String role) {}
+    record PasswordResetRequest(@NotBlank @Size(max=72) String password) {}
     record LoginRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=128) String password) {}
     record BookingRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat,
                           @NotBlank @Size(max=100) String requestKey) {}
@@ -134,6 +135,20 @@ class TransitController {
     @PreAuthorize("hasRole('DISPATCHER')")
     AuthService.Account createAccount(@AuthenticationPrincipal AuthService.Account actor, @Valid @RequestBody AccountRequest input) {
         return accounts.create(input.username(), input.password(), input.role(), actor.id());
+    }
+
+    @GetMapping("/accounts") @PreAuthorize("hasRole('DISPATCHER')")
+    List<AccountService.AccountState> accountList() { return accounts.list(); }
+
+    @PostMapping("/accounts/{id}/disable") @PreAuthorize("hasRole('DISPATCHER')")
+    void disableAccount(@AuthenticationPrincipal AuthService.Account actor, @PathVariable String id) {
+        accounts.disable(id, actor.id());
+    }
+
+    @PostMapping("/accounts/{id}/reset-password") @PreAuthorize("hasRole('DISPATCHER')")
+    void resetPassword(@AuthenticationPrincipal AuthService.Account actor, @PathVariable String id,
+                       @Valid @RequestBody PasswordResetRequest input) {
+        accounts.resetPassword(id, input.password(), actor.id());
     }
 
     @GetMapping("/inspectors")
