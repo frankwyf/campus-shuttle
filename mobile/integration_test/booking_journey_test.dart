@@ -17,9 +17,22 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
-  await tester.ensureVisible(finder);
-  await tester.tap(finder);
-  await tester.pump();
+  for (var i = 0; i < 50; i++) {
+    await waitFor(tester, finder);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    final widgets = finder.evaluate();
+    final enabled = widgets.isNotEmpty &&
+        (widgets.first.widget is! FilledButton ||
+         (widgets.first.widget as FilledButton).onPressed != null);
+    if (enabled && finder.hitTestable().evaluate().isNotEmpty) {
+      await tester.tap(finder);
+      await tester.pump();
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  fail('Widget did not become tappable: $finder');
 }
 
 Future<void> fillField(WidgetTester tester, String label, String value) async {
