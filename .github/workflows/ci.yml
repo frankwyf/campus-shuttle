@@ -104,3 +104,21 @@ jobs:
           python3 scripts/check-version.py
           python3 scripts/generate-openapi.py
           git diff --exit-code -- server/src/main/resources/static/openapi.json
+
+  browser:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: mvn -B -ntp -DskipTests package
+        working-directory: server
+      - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
+        working-directory: web

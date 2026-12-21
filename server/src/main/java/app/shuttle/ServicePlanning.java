@@ -100,6 +100,7 @@ class ServicePlanning {
     }
     @Transactional
     public int publish(String templateId, String dateText, String actor) {
+        db.queryForObject("SELECT id FROM schedule_import_lock WHERE id=1 FOR UPDATE", Integer.class);
         LocalDate date;
         try { date = LocalDate.parse(dateText); } catch (DateTimeException bad) { throw invalid(); }
         var rows = db.query("SELECT r.origin_id,r.destination_id,v.name,v.capacity,c.id,c.zone_id,c.start_date,c.end_date,c.weekday_mask,t.local_departure,t.duration_seconds FROM trip_templates t JOIN routes r ON r.id=t.route_id JOIN vehicles v ON v.id=t.vehicle_id JOIN service_calendars c ON c.id=t.calendar_id WHERE t.id=? FOR UPDATE",

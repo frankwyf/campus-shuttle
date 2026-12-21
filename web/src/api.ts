@@ -14,6 +14,10 @@ export interface Grant { observerId: string; observerName: string; expiresAt: nu
 export interface TripStatus { tripId: string; scheduledArrival: number; predictedArrival: number; observedAt: number | null; stale: boolean; delaySeconds: number; latitude: number | null; longitude: number | null }
 export interface Answer { text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
 
+export class ApiError extends Error {
+  constructor(public status: number) { super(`Request failed (${status})`) }
+}
+
 export class Api {
   token = ''
 
@@ -26,7 +30,7 @@ export class Api {
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
-    if (!response.ok) throw new Error(`Request failed (${response.status})`)
+    if (!response.ok) throw new ApiError(response.status)
     const text = await response.text()
     return (text ? JSON.parse(text) : undefined) as T
   }
@@ -34,5 +38,5 @@ export class Api {
 
 export const epoch = () => Math.floor(Date.now() / 1000)
 export const displayTime = (seconds: number) => new Date(seconds * 1000).toLocaleString([], {
-  month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ScheduleImport from './ScheduleImport.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import type { Api, Stop, Trip } from './api'
 
@@ -46,6 +47,7 @@ const days = computed(() => weekdays.map((name, index) => ({ name, index })))
 </script>
 
 <template>
+  <ScheduleImport :api="api" @changed="emit('changed')" />
   <section class="card"><p class="eyebrow">Operations overview</p><h2>Capacity signals</h2>
     <p class="muted">Advisory based on current reservations. Review before changing service.</p>
     <div class="signal-grid">

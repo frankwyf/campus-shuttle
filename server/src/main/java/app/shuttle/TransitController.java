@@ -26,6 +26,8 @@ class TransitController {
     record ExceptionRequest(@NotBlank @Size(max=10) String date, boolean enabled) {}
     record TemplateRequest(@NotBlank String routeId, @NotBlank String vehicleId, @NotBlank String calendarId,
                            @NotBlank @Size(max=5) String localDeparture, @Min(60) @Max(86400) int durationSeconds) {}
+    record ImportPreviewRequest(@NotBlank @Size(max=131072) String csv) {}
+    record ImportConfirmRequest(@NotBlank @Size(max=131072) String csv, @NotBlank @Size(max=64) String digest) {}
     record PublishRequest(@NotBlank @Size(max=10) String date) {}
     record FootpathRequest(@NotBlank String originId, @NotBlank String destinationId, @Min(1) @Max(86400) int seconds) {}
     record AccountRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=72) String password,
@@ -44,6 +46,7 @@ class TransitController {
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
+    private final ScheduleImport imports;
     private final IncidentService incidents;
     private final OperationsInsights insights;
     private final ServicePlanning planning;
@@ -53,7 +56,8 @@ class TransitController {
     private final JourneyPlanner planner;
     private final AssistantService assistant;
 
-    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents) {
+    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports) {
+        this.imports = imports;
         this.incidents = incidents;
         this.insights = insights;
         this.planning = planning;
@@ -126,6 +130,14 @@ class TransitController {
     Object publish(@AuthenticationPrincipal AuthService.Account a, @PathVariable String id, @Valid @RequestBody PublishRequest r) {
         return java.util.Map.of("published",planning.publish(id,r.date(),a.id()));
     }
+    @PostMapping("/schedule-import/preview") @PreAuthorize("hasRole('DISPATCHER')")
+    ScheduleImport.Preview previewImport(@Valid @RequestBody ImportPreviewRequest r) { return imports.preview(r.csv()); }
+
+    @PostMapping("/schedule-import/confirm") @PreAuthorize("hasRole('DISPATCHER')")
+    ScheduleImport.Result confirmImport(@AuthenticationPrincipal AuthService.Account a, @Valid @RequestBody ImportConfirmRequest r) {
+        return imports.confirm(r.csv(), r.digest(), a.id());
+    }
+
     @PostMapping("/footpaths") @PreAuthorize("hasRole('DISPATCHER')")
     void footpath(@AuthenticationPrincipal AuthService.Account a, @Valid @RequestBody FootpathRequest r) {
         planning.footpath(r.originId(),r.destinationId(),r.seconds(),a.id());

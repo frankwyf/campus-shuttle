@@ -59,6 +59,11 @@ schemas.update({
     "Template": obj(id=string, routeId=string, vehicleId=string, calendarId=string, localDeparture=string, durationSeconds=integer),
     "TemplateRequest": obj(routeId=string, vehicleId=string, calendarId=string, localDeparture=string, durationSeconds=integer),
     "PublishRequest": obj(date=string),
+    "ImportPreviewRequest": obj(csv=string),
+    "ImportConfirmRequest": obj(csv=string, digest=string),
+    "ImportIssue": obj(line=integer, message=string),
+    "ImportPreview": obj(digest=string, rows=integer, issues=array(ref("ImportIssue"))),
+    "ImportResult": obj(digest=string, rows=integer, created=integer),
     "FootpathRequest": obj(originId=string, destinationId=string, seconds=integer),
 })
 schemas["StopRequest"]["required"] = ["name"]
@@ -83,6 +88,8 @@ def endpoint(path, method, result=None, body=None, query=(), public=False, role=
 
 endpoint("/ready", "get", obj(status=string), public=True)
 endpoint("/metrics", "get", role="DISPATCHER")
+endpoint("/schedule-import/preview", "post", ref("ImportPreview"), "ImportPreviewRequest", role="DISPATCHER")
+endpoint("/schedule-import/confirm", "post", ref("ImportResult"), "ImportConfirmRequest", role="DISPATCHER")
 endpoint("/health", "get", obj(status=string), public=True)
 endpoint("/login", "post", ref("Login"), "LoginRequest", public=True)
 endpoint("/logout", "post")

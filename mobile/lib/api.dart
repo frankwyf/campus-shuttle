@@ -3,6 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+class ApiException implements Exception {
+  final int status;
+  ApiException(this.status);
+  @override
+  String toString() => 'Request failed ($status)';
+}
+
 class ShuttleApi {
   ShuttleApi({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
@@ -38,7 +45,7 @@ class ShuttleApi {
       await _client.send(request).timeout(const Duration(seconds: 20)),
     ).timeout(const Duration(seconds: 20));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Request failed (${response.statusCode})');
+      throw ApiException(response.statusCode);
     }
     return response.body.isEmpty ? null : jsonDecode(response.body);
   }

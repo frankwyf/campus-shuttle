@@ -1,0 +1,22 @@
+export type Language = 'en' | 'zh-CN' | 'ja'
+const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
+  'zh-CN': {
+    'Journey planner': '行程规划', 'From': '出发站', 'To': '目的站', 'Depart after': '出发时间',
+    'Find earliest arrival': '查找最早到达', 'Earliest arrival': '最早到达', 'Fewest transfers': '最少换乘',
+    'Arrival': '到达', 'Shuttle': '班车', 'Walk': '步行', 'Book': '预约', 'My bookings': '我的预约',
+    'Reserve a seat': '预约座位', 'Trip': '班次', 'Select a trip': '选择班次', 'Seat': '座位',
+    'Reserve': '确认预约', 'Get ticket': '获取车票', 'Cancel': '取消', 'Sign in': '登录',
+    'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
+  },
+  ja: {
+    'Journey planner': '経路検索', 'From': '出発駅', 'To': '到着駅', 'Depart after': '出発時刻',
+    'Find earliest arrival': '最早到着を検索', 'Earliest arrival': '最早到着', 'Fewest transfers': '乗換最少',
+    'Arrival': '到着', 'Shuttle': 'シャトル', 'Walk': '徒歩', 'Book': '予約', 'My bookings': '予約一覧',
+    'Reserve a seat': '座席を予約', 'Trip': '便', 'Select a trip': '便を選択', 'Seat': '座席',
+    'Reserve': '予約する', 'Get ticket': '乗車券を取得', 'Cancel': 'キャンセル', 'Sign in': 'ログイン',
+    'Username': 'ユーザー名', 'Password': 'パスワード', 'Continue': '続ける', 'Sign out': 'ログアウト'
+  }
+}
+export function translate(language: Language, key: string): string {
+  return language === 'en' ? key : messages[language][key] ?? key
+}
