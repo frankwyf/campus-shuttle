@@ -1,2 +1,12 @@
-:root{font-family:system-ui,sans-serif;color:#17343e;background:#f2f5f4}
-*{box-sizing:border-box}body{margin:0}header{background:#16343e;color:white;padding:1.2rem max(5vw,1rem);display:flex;justify-content:space-between;gap:1rem}main{max-width:1000px;margin:auto;padding:2rem 1rem 4rem}.hero{padding:2rem 0}.eyebrow{color:#096b68;font-size:.8rem;font-weight:750;text-transform:uppercase;letter-spacing:.14em}h1{font-size:clamp(2.5rem,6vw,4.7rem);letter-spacing:-.06em;line-height:1.05;margin:.5rem 0 1rem}.hero p{max-width:700px;font-size:1.15rem}.panel{background:white;border:1px solid #dce5e1;border-radius:16px;padding:1.5rem;margin:1rem 0}form{display:flex;gap:1rem;align-items:end;flex-wrap:wrap}label{display:grid;gap:.4rem;font-weight:600}select,input,button{font:inherit;border-radius:8px;padding:.7rem;border:1px solid #b9cac5}button{background:#096b68;color:white;border:0;cursor:pointer;font-weight:700}img{width:100%;height:auto;border-radius:10px}pre{background:#e3f0ed;padding:1rem;border-radius:8px}#result{margin-top:1rem}li{margin:.5rem 0}
+:root{font-family:system-ui,-apple-system,sans-serif;color:#17343e;background:#f2f5f4;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}header{background:#16343e;color:white;padding:1rem max(5vw,1rem);display:flex;justify-content:space-between;gap:1rem}
+main{max-width:1080px;margin:auto;padding:1.5rem 1rem 4rem}.hero{padding:0 0 1rem}.hero p{max-width:740px;font-size:1.1rem}
+.eyebrow{color:#096b68;font-size:.8rem;font-weight:750;text-transform:uppercase;letter-spacing:.14em}
+h1{font-size:clamp(2.3rem,5vw,4rem);letter-spacing:-.055em;line-height:1.1;margin:1.5rem 0 .5rem}h2{line-height:1.2;letter-spacing:-.025em}
+.panel{background:white;border:1px solid #dce5e1;border-radius:16px;padding:clamp(1rem,3vw,2rem);margin:1rem 0}
+form{display:flex;gap:1rem;align-items:end;flex-wrap:wrap}label{display:grid;gap:.4rem;font-weight:600}
+select,input,button{font:inherit;border-radius:8px;padding:.7rem;border:1px solid #b9cac5}
+button{background:#096b68;color:white;border:0;cursor:pointer;font-weight:700}
+:focus-visible{outline:3px solid #d57a20;outline-offset:3px}
+img{display:block;width:100%;height:auto;border-radius:12px}.panel img{margin:1rem 0 1.5rem}
+pre,#result:not(:empty){background:#e3f0ed;padding:1rem;border-radius:8px}#result{margin-top:1rem}li{margin:.5rem 0}

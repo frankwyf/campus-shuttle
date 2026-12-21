@@ -145,7 +145,9 @@ class TransitController {
     List<TransitService.Grant> grants(@AuthenticationPrincipal AuthService.Account account) { return transit.grants(account.id()); }
 
     @GetMapping("/trips/{id}/status")
-    TransitService.TripStatus status(@PathVariable String id) { return transit.status(id); }
+    TransitService.TripStatus status(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return transit.status(id, account);
+    }
 
     @GetMapping("/stops")
     List<TransitService.Stop> stops() { return transit.stops(); }

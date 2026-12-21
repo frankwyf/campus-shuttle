@@ -22,3 +22,11 @@ The inventory covers packaged Java libraries, npm packages and hosted Dart packa
 ## Showcase
 
 Configure GitHub Pages to use Actions and manually run the Publish showcase workflow on `main` after approving the public content. It deploys a static, synthetic planner and a product screenshot. Preview locally with `python3 scripts/build-site.py --output /tmp/campus-showcase` and serve that directory with a local HTTP server.
+
+## Public repository settings
+
+After the owner approves publication and the public repository exists, run the ruleset preview with `python3 scripts/configure-github.py OWNER/REPO`. Applying it requires an authenticated GitHub CLI with repository administration access and an explicit `--apply` flag. The script refuses non-public repositories. Main requires a pull request and successful checks. The approval count is zero for a single-maintainer project. Increase it when independent reviewers are available. Release tags are protected against update and deletion.
+
+The workflows use standard GitHub-hosted runners and run only for public repositories. GitHub documents the applicable [runner billing](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [ruleset availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository) and [Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Check account limits before enabling additional services. Private checkouts can run the local checks.
+
+Enable private vulnerability reporting, Dependabot alerts and GitHub Actions in repository settings. Configure Pages to use Actions. Review the first successful CI run before requiring its checks. Test a focused pull request and verify the rulesets, release assets and public links after publication.

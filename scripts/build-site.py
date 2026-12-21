@@ -14,4 +14,5 @@ if out.exists():
 out.mkdir(parents=True)
 for name in ("index.html", "style.css", "demo.mjs"):
     shutil.copy2(root / "site" / name, out / name)
-shutil.copy2(root / "docs/images/overview.png", out / "overview.png")
+for name in ("hero.svg", "architecture.svg", "assistant.svg", "workspace.png", "operations.png"):
+    shutil.copy2(root / "docs/images" / name, out / name)

@@ -1,6 +1,7 @@
 package app.shuttle;
 
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -55,6 +56,7 @@ class SecurityConfig {
                 .authenticationEntryPoint((request, response, error) -> response.sendError(401))
                 .accessDeniedHandler((request, response, error) -> response.sendError(403)))
             .authorizeHttpRequests(requests -> requests
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/login", "/api/health", "/openapi.json").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(new BearerFilter(auth), UsernamePasswordAuthenticationFilter.class);

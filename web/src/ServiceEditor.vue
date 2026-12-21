@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import type { Api, Stop } from './api'
+import type { Api, Stop, Trip } from './api'
 
 type Named = { id: string; name: string }
 type Template = { id: string; routeId: string; vehicleId: string; calendarId: string; localDeparture: string }
-const props = defineProps<{ api: Api; stops: Stop[] }>()
+const props = defineProps<{ api: Api; stops: Stop[]; trips: Trip[] }>()
 const emit = defineEmits<{ changed: [] }>()
 const routes = ref<Named[]>([]), vehicles = ref<Named[]>([]), calendars = ref<Named[]>([])
 const templates = ref<Template[]>([])
@@ -19,6 +19,11 @@ const publish = reactive({ templateId: '', date: '' })
 const footpath = reactive({ originId: '', destinationId: '', seconds: 600 })
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const label = (items: Named[], id: string) => items.find(x => x.id === id)?.name ?? id
+const tripLabel = (id: string) => {
+  const trip = props.trips.find(t => t.id === id)
+  const stop = (key: string) => props.stops.find(s => s.id === key)?.name ?? key
+  return trip ? stop(trip.originId) + ' → ' + stop(trip.destinationId) : id
+}
 const templateLabel = (t: Template) => label(routes.value, t.routeId) + ' · ' + t.localDeparture
 function day(index: number) { return (calendar.weekdayMask & (1 << index)) !== 0 }
 function toggle(index: number) { calendar.weekdayMask ^= 1 << index }
@@ -41,11 +46,19 @@ const days = computed(() => weekdays.map((name, index) => ({ name, index })))
 </script>
 
 <template>
-  <section class="card"><h2>Capacity signals</h2>
-    <p>Advisory based on current reservations. Review before changing service.</p>
-    <div v-for="s in signals" :key="s.tripId" class="row">
-      <span>{{ s.tripId }} · {{ s.reserved }}/{{ s.capacity }} seats</span><strong>{{ s.suggestion }}</strong>
+  <section class="card"><p class="eyebrow">Operations overview</p><h2>Capacity signals</h2>
+    <p class="muted">Advisory based on current reservations. Review before changing service.</p>
+    <div class="signal-grid">
+      <div v-for="s in signals" :key="s.tripId" class="signal-card">
+        <strong>{{ tripLabel(s.tripId) }}</strong>
+        <span>{{ s.reserved }} / {{ s.capacity }} seats</span>
+        <div class="signal-track" role="progressbar" :aria-label="tripLabel(s.tripId)" :aria-valuenow="s.reserved" :aria-valuemax="s.capacity">
+          <div :style="{ width: Math.min(100, s.utilization * 100) + '%' }"></div>
+        </div>
+        <small>{{ s.suggestion }}</small>
+      </div>
     </div>
+    <p v-if="!signals.length">No upcoming capacity signals.</p>
   </section>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <section class="card"><h2>Service routes and vehicles</h2>

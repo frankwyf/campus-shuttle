@@ -3,9 +3,7 @@
 import argparse
 import base64
 import hashlib
-import io
 import json
-import os
 import re
 import zipfile
 from pathlib import Path
@@ -15,6 +13,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--jar", required=True)
 parser.add_argument("--output", required=True)
+parser.add_argument("--coordinates", help="Maven runtime dependency list, defaults to the JAR's target directory")
 args = parser.parse_args()
 components = {}
 
@@ -32,11 +31,29 @@ def escape(value):
     return quote(value, safe="")
 
 
-repository = Path(os.environ.get("MAVEN_REPO_LOCAL", Path.home() / ".m2/repository"))
-local_jars = {}
-if repository.exists():
-    for path in repository.rglob("*.jar"):
-        local_jars.setdefault(path.name, []).append(path)
+coordinates = Path(args.coordinates) if args.coordinates else Path(args.jar).parent / "dependency-coordinates.txt"
+if not coordinates.is_file():
+    raise SystemExit("Missing Maven runtime coordinates. Run mvn package first.")
+artifacts = {}
+for line in coordinates.read_text().splitlines():
+    fields = line.strip().split()
+    if not fields:
+        continue
+    parts = fields[0].split(":")
+    if len(parts) == 5:
+        group, artifact, kind, version, scope = parts
+        classifier = ""
+    elif len(parts) == 6:
+        group, artifact, kind, classifier, version, scope = parts
+    else:
+        continue
+    if kind != "jar" or scope not in ("compile", "runtime"):
+        continue
+    filename = artifact + "-" + version + ("-" + classifier if classifier else "")
+    entry = (group, artifact, version)
+    if filename in artifacts and artifacts[filename] != entry:
+        raise SystemExit("Ambiguous Maven artifact: " + filename)
+    artifacts[filename] = entry
 
 with zipfile.ZipFile(args.jar) as jar:
     for name in sorted(jar.namelist()):
@@ -44,39 +61,16 @@ with zipfile.ZipFile(args.jar) as jar:
             continue
         data = jar.read(name)
         filename = Path(name).stem
-        props = {}
-        try:
-            with zipfile.ZipFile(io.BytesIO(data)) as dependency:
-                candidates = []
-                for item in dependency.namelist():
-                    if item.startswith("META-INF/maven/") and item.endswith("/pom.properties"):
-                        text = dependency.read(item).decode("utf-8", errors="replace")
-                        p = dict(re.findall(r"^(groupId|artifactId|version)\s*=\s*(.+)$", text, re.M))
-                        if len(p) == 3:
-                            candidates.append(p)
-                props = next((p for p in candidates if filename == p["artifactId"] + "-" + p["version"]), {})
-        except zipfile.BadZipFile:
-            pass
-        if not props:
-            digest = hashlib.sha256(data).digest()
-            for path in local_jars.get(filename + ".jar", []):
-                if hashlib.sha256(path.read_bytes()).digest() == digest:
-                    parts = path.relative_to(repository).parts
-                    if len(parts) >= 4:
-                        props = {"groupId": ".".join(parts[:-3]), "artifactId": parts[-3], "version": parts[-2]}
-                        break
-        # Spring Boot embeds this build-time library directly in its repackage tool.
-        if not props and filename == "spring-boot-jarmode-tools-4.2.1":
-            props = {"groupId": "org.springframework.boot", "artifactId": "spring-boot-jarmode-tools", "version": "4.2.1"}
-        if props:
-            group, artifact, version = props["groupId"], props["artifactId"], props["version"]
-            purl = f"pkg:maven/{escape(group)}/{escape(artifact)}@{escape(version)}"
-            display = group + ":" + artifact
-        else:
-            match = re.match(r"(.+?)-(\d[^/]*)$", filename)
-            display, version = (match.group(1), match.group(2)) if match else (filename, "unknown")
-            purl = f"pkg:generic/{escape(display)}@{escape(version)}"
-        add(display, version, purl, hashlib.sha256(data).hexdigest())
+        entry = artifacts.get(filename)
+        # Spring Boot adds its own jarmode library during repackaging.
+        if not entry and filename.startswith("spring-boot-jarmode-tools-"):
+            entry = ("org.springframework.boot", "spring-boot-jarmode-tools",
+                     filename.removeprefix("spring-boot-jarmode-tools-"))
+        if not entry:
+            raise SystemExit("No Maven coordinates for packaged artifact: " + filename)
+        group, artifact, version = entry
+        purl = f"pkg:maven/{escape(group)}/{escape(artifact)}@{escape(version)}"
+        add(group + ":" + artifact, version, purl, hashlib.sha256(data).hexdigest())
 
 npm = json.loads((root / "web/package-lock.json").read_text())
 for path, entry in npm["packages"].items():

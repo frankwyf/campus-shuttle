@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   release:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,7 +49,7 @@ jobs:
           cp server/target/campus-shuttle-api-*.jar artifacts/api.jar
           tar -czf artifacts/web.tar.gz -C web/dist .
           git archive --format=tar.gz -o artifacts/source.tar.gz HEAD
-          python3 scripts/generate-sbom.py --jar artifacts/api.jar --output artifacts/sbom.cdx.json
+          python3 scripts/generate-sbom.py --jar artifacts/api.jar --coordinates server/target/dependency-coordinates.txt --output artifacts/sbom.cdx.json
           (cd artifacts && shasum -a 256 api.jar web.tar.gz source.tar.gz sbom.cdx.json campus-shuttle-demo-debug.apk > SHA256SUMS)
       - name: Publish release
         env:

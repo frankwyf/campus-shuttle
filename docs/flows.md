@@ -1,0 +1,81 @@
+# Business flows
+
+These diagrams describe the synthetic workspace and its server-side controls. Regenerate the original SVG illustrations with `python3 scripts/generate-diagrams.py`. The Mermaid diagrams below are editable in GitHub.
+
+## Reservation and check-in
+
+![Reservation lifecycle](images/booking.svg)
+
+```mermaid
+sequenceDiagram
+  actor P as Passenger
+  participant A as API
+  participant D as Database
+  actor I as Assigned inspector
+  P->>A: Reserve trip, seat, request key
+  A->>D: Lock trip and claim unique seat
+  D-->>A: Confirmed booking
+  A-->>P: Booking
+  P->>A: Request ticket for owned booking
+  A->>D: Store short-lived ticket hash
+  A-->>P: One-time ticket code
+  I->>A: Validate code for assigned trip
+  A->>D: Lock booking and consume ticket
+  A-->>I: Boarding confirmed
+```
+
+A repeated request key must match the original trip and seat. Conflicts return a failure without allocating a second seat. Cancellation releases the claim and invalidates the ticket. A boarded booking cannot be cancelled.
+
+## Earliest arrival
+
+![Illustrative transfer versus direct service](images/routing.svg)
+
+The planner searches the next 48 hours of published trips and directed walking links. It permits waiting and applies a two-minute transfer buffer after leaving the origin. A missing route returns 404. The diagram uses illustrative times and the same transfer rule.
+
+## Sharing and observation
+
+```mermaid
+flowchart TD
+  P[Passenger] --> G[Grant observer access with expiry]
+  G --> A[API checks observer, expiry and revocation]
+  A --> B[Return covered bookings and trip status]
+  P --> R[Revoke grant]
+  R --> A
+  A -->|No active grant| N[No shared status]
+```
+
+An observer can request status only for a trip with a confirmed or boarded booking covered by an active grant. Inspector status access is limited to assigned trips. Passengers and dispatchers can view the public service status. Grant revocation applies on the next request.
+
+## Assistant and fallback
+
+![Assistant flow](images/assistant.svg)
+
+Local intent recognition selects timetable and notice facts. Two named stops invoke the deterministic planner. An optional provider receives public schedule fields after opt-in. Missing configuration, timeouts and provider errors return a local answer. The assistant cannot modify bookings or schedules.
+
+## Operations and incident review
+
+```mermaid
+flowchart LR
+  R[Create route and vehicle] --> C[Define calendar and exceptions]
+  C --> T[Create trip template]
+  T --> P[Publish service date]
+  P --> S[Passenger books trip]
+  S --> I[Report structured issue]
+  I --> Q[Dispatcher reviews and acknowledges]
+```
+
+Publishing is idempotent per template and service date. A future trip can be rerouted before active bookings exist. Simulated observations older than 120 seconds fall back to scheduled arrival.
+
+## Delivery
+
+```mermaid
+flowchart LR
+  B[Focused branch] --> P[Pull request]
+  P --> C[CI and security checks]
+  C --> M[Reviewed merge]
+  M --> T[Version tag]
+  T --> R[Manual release workflow]
+  R --> V[Verify assets and checksums]
+```
+
+The release and showcase workflows require maintainer action. See [Release process](release.md).

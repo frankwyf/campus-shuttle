@@ -2,6 +2,8 @@
 
 ## Components
 
+![System architecture](images/architecture.svg)
+
 ```mermaid
 flowchart LR
   W[Vue workspace] -->|Bearer API| A[Spring Boot API]
@@ -29,6 +31,8 @@ Role checks run on the server. Booking ownership, inspector assignment and obser
 
 ## Booking lifecycle
 
+![Reservation and boarding](images/booking.svg)
+
 ```mermaid
 stateDiagram-v2
   [*] --> CONFIRMED: reserve available seat
@@ -46,6 +50,8 @@ One-off trips can also be created directly. Walking connections are directed and
 
 ## Journey planning
 
+![Earliest-arrival example](images/routing.svg)
+
 The planner searches a 48-hour timetable with a time-dependent earliest-arrival algorithm. Waiting is allowed. A two-minute transfer buffer applies after leaving the origin. Walking edges can be combined with scheduled trips. The result includes each leg and its arrival time. Equal arrivals use stable stop ordering. No route produces a 404 response.
 
 ## Telemetry
@@ -55,3 +61,5 @@ The simulator records a delay, route progress and observation timestamp. When bo
 ## Incident handling
 
 A passenger can report a structured issue for a booked trip. Request keys deduplicate retries. Dispatchers review and acknowledge the durable queue, and the passenger can refresh the status. The demo does not provide emergency dispatch or external push delivery.
+
+See [Business flows](flows.md) for request sequences, sharing, assistant fallback and delivery.

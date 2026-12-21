@@ -49,3 +49,9 @@ make openapi
 ```
 
 The OpenAPI contract is generated from `scripts/generate-openapi.py` and served as a static JSON file. Update it when changing endpoints. CI builds the API, web, Android and iOS clients and runs the synthetic experiments.
+
+## Documentation visuals
+
+Regenerate the original SVG diagrams with `python3 scripts/generate-diagrams.py`. The diagrams use synthetic examples and are committed alongside their generator.
+
+To recapture the product screenshots, start a fresh local demo with `make demo`, then run `node scripts/capture-workspace.mjs` using Node.js 22 or newer and Chrome. Set `CHROME_BIN` to the Chrome executable if it is in a different location. The script reads the local demo password from `.env`, opens an isolated browser profile and writes only screenshots to `docs/images/`. Review the images before committing them.

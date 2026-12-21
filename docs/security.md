@@ -10,7 +10,7 @@ Clients are untrusted. The API authenticates bearer tokens, checks roles and ver
 - Login attempts are limited per remote address in process memory. A multi-instance deployment needs a shared rate limiter and trusted proxy configuration.
 - Browser tokens stay in memory. Clients never use authentication cookies. The mobile client also keeps tokens in memory.
 - Reservation, cancellation and boarding use database transactions and uniqueness constraints.
-- Observer grants expire within 24 hours and can be revoked by the passenger.
+- Observer grants expire within 24 hours and can be revoked by the passenger. Trip status requires an active grant covering a booking on that trip. Inspectors can view status only for assigned trips.
 - Audit events record actor and resource identifiers without passwords, tokens or ticket codes.
 - Model calls are disabled by default. Explicit client opt-in and server configuration are required. The original question, account details, bookings and vehicle labels are excluded from the model payload.
 - Local Compose credentials are generated into a mode-0600 file excluded from Git. Demo services bind to loopback.

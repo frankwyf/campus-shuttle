@@ -33,7 +33,7 @@ class MySqlIntegrationTest {
         incidents.acknowledge(issue.id(), "dispatcher");
         var ticket = transit.ticket("passenger", booking.id());
         transit.board("inspector", "trip-1", ticket.code());
-        assertThat(transit.status("trip-1").latitude()).isNotNull();
+        assertThat(transit.status("trip-1", new AuthService.Account("dispatcher", "dispatcher", "DISPATCHER")).latitude()).isNotNull();
 
         var route = planning.route("CI route", "north", "south", "dispatcher");
         var vehicle = planning.vehicle("CI vehicle", 20, "dispatcher");

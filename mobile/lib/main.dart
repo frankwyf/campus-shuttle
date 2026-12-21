@@ -98,8 +98,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     stops = data[0] as List;
     trips = data[1] as List;
     notices = data[2] as List;
-    origin ??= stops.isEmpty ? null : stops.first['id'] as String;
-    destination ??= stops.length < 2 ? null : stops[1]['id'] as String;
+    origin ??= trips.isNotEmpty
+        ? trips.first['originId'] as String
+        : (stops.isEmpty ? null : stops.first['id'] as String);
+    destination ??= trips.isNotEmpty
+        ? trips.first['destinationId'] as String
+        : (stops.length < 2 ? null : stops[1]['id'] as String);
     if (selectedTrip != null && !trips.any((t) => t['id'] == selectedTrip)) {
       selectedTrip = null;
     }
@@ -117,6 +121,13 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       observations = await api.request('/observations') as List;
     }
   }
+
+  Future<void> showTripStatus(String id) => run(() async {
+    tripStatusText = null;
+    final status = await api.request('/trips/$id/status');
+    tripStatusText =
+        'Arrival ${time(status['predictedArrival'])} · ${status['stale'] == true ? 'Scheduled fallback' : 'Recent observation'}';
+  });
 
   Future<void> login() => run(() async {
     final result = await api.request(
@@ -146,6 +157,17 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       inspectors = [];
       incidents = [];
       incidentKeys.clear();
+      for (final controller in [
+        username, password, question, observerName, tripId, ticketCode,
+        notice, stopName, vehicle, departure, arrival,
+      ]) {
+        controller.clear();
+      }
+      capacity.text = '20';
+      delay.text = '0';
+      external = false;
+      origin = null;
+      destination = null;
       selectedTrip = null;
       inspector = null;
       pendingKey = null;
@@ -356,13 +378,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                       subtitle: Text(
                         '${trip['vehicle']} · ${time(trip['departure'])}',
                       ),
-                      onTap: () => run(() async {
-                        final status = await api.request(
-                          '/trips/${trip['id']}/status',
-                        );
-                        tripStatusText =
-                            'Arrival ${time(status['predictedArrival'])} · ${status['stale'] == true ? 'Scheduled fallback' : 'Recent observation'}';
-                      }),
+                      onTap: role == 'PASSENGER' || role == 'DISPATCHER'
+                          ? () => showTripStatus(trip['id'] as String)
+                          : null,
                       trailing: role == 'PASSENGER'
                           ? IconButton(
                               icon: const Icon(Icons.event_seat),
@@ -580,7 +598,14 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   if (observations.isEmpty)
                     const Text('No active sharing grants.'),
                   for (final o in observations)
-                    Text('${o['tripId']} · ${o['state']}'),
+                    ListTile(
+                      title: Text('${o['tripId']} · ${o['state']}'),
+                      trailing: TextButton(
+                        onPressed: () => showTripStatus(o['tripId'] as String),
+                        child: const Text('Status'),
+                      ),
+                    ),
+                  if (tripStatusText != null) Text(tripStatusText!),
                 ]),
               if (pages[page] == 'Check in')
                 card('Validate ticket', [

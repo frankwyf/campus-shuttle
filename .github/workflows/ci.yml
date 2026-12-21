@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   server:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -22,6 +23,7 @@ jobs:
       - run: mvn -B -ntp verify
         working-directory: server
   mysql:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     services:
       db:
@@ -51,6 +53,7 @@ jobs:
           SHUTTLE_MYSQL_USER: shuttle
           SHUTTLE_MYSQL_PASSWORD: ci-test-password
   web:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -64,6 +67,7 @@ jobs:
       - run: npm ci && npm test && npm run build && npm audit --audit-level=high
         working-directory: web
   mobile:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -75,6 +79,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test && flutter build apk --debug
         working-directory: mobile
   ios:
+    if: github.event.repository.visibility == 'public'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -86,11 +91,15 @@ jobs:
       - run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
         working-directory: mobile
   experiments:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: python3 -m unittest discover -s evals -p 'test_*.py'
       - run: |
+          python3 scripts/check-docs.py
+          python3 scripts/generate-diagrams.py
+          git diff --exit-code -- docs/images
           python3 scripts/check-version.py
           python3 scripts/generate-openapi.py
           git diff --exit-code -- server/src/main/resources/static/openapi.json

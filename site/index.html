@@ -11,11 +11,12 @@
   <header><strong>Campus Shuttle</strong><span>Product showcase</span></header>
   <main>
     <section class="hero">
-      <p class="eyebrow">Self-hosted transit workspace</p>
+      <img src="./hero.svg" alt="Campus Shuttle, a self-hosted transit workspace">
       <h1>Plan the next campus journey.</h1>
-      <p>Timetable-aware routing, secure reservations and a shared operations workspace across web and mobile.</p>
+      <p>Explore timetable-aware routing with a fixed synthetic network. The full workspace adds reservations, ticket validation and service operations.</p>
     </section>
     <section class="panel">
+      <p class="eyebrow">Interactive demo</p>
       <h2>Try the journey planner</h2>
       <p>This offline demonstration uses a fixed synthetic timetable.</p>
       <form id="planner">
@@ -27,14 +28,24 @@
       <div id="result" aria-live="polite"></div>
     </section>
     <section class="panel">
+      <p class="eyebrow">Web workspace</p>
+      <h2>Service at a glance</h2>
+      <img src="./workspace.png" alt="Passenger workspace with timetable and service network">
       <h2>Operations workspace</h2>
-      <img src="./overview.png" alt="Synthetic Campus Shuttle timetable workspace">
+      <img src="./operations.png" alt="Dispatcher route, vehicle and service calendar forms">
+    </section>
+    <section class="panel">
+      <p class="eyebrow">System design</p>
+      <h2>One API, two clients</h2>
+      <img src="./architecture.svg" alt="Web and mobile clients connect to the API and database">
+      <h2>Read-only assistance</h2>
+      <img src="./assistant.svg" alt="Local timetable facts and optional model explanation">
     </section>
     <section class="panel">
       <h2>Run locally</h2>
-      <p>The full workspace includes reservations, ticket validation, sharing, service planning and an optional read-only assistant.</p>
+      <p>From a checkout with Docker Compose, Python 3 and Make, run</p>
       <pre>make demo</pre>
-      <p>Run this command from a project checkout with Docker Compose installed.</p>
+      <p>Open the local workspace on port 5173. The bundled data is synthetic.</p>
     </section>
   </main>
   <script type="module" src="./demo.mjs"></script>

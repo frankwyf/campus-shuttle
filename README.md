@@ -1,50 +1,76 @@
 # Campus Shuttle
 
-A self-hosted campus transit workspace for planning journeys, reserving seats and managing shuttle service. The project includes a Java API, a Vue web workspace and a Flutter client for Android and iOS.
+<p align="center">
+  <img src="docs/images/hero.svg" alt="Campus Shuttle — a synthetic shuttle route schematic" width="100%">
+</p>
 
-![Synthetic demo workspace](docs/images/overview.png)
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/product.md">Product guide</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/development.md">Development</a> ·
+  <a href="docs/security.md">Security</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
 
-## Quick start
+A self-hosted workspace for campus transit. Passengers plan journeys and reserve seats, inspectors validate tickets, and dispatchers manage service. A Vue web workspace and a Flutter Android/iOS client use the same Spring Boot API.
 
-Install Docker with Compose, Python 3 and Make, then run
+![Passenger workspace showing synthetic service timetables](docs/images/workspace.png)
+
+## Try it locally
+
+Install Docker with Compose, Python 3 and Make. From the repository root run
 
 ```sh
 make demo
 ```
 
-Open [the local workspace](http://localhost:5173). The generated `.env` contains the local demo password. Sign in as `passenger`, `dispatcher`, `inspector` or `observer` using that password. The API contract is available at [openapi.json](http://localhost:8080/openapi.json).
+Open [localhost:5173](http://localhost:5173). Use the `SHUTTLE_DEMO_PASSWORD` value from the generated local `.env` with `passenger`, `dispatcher`, `inspector` or `observer`. The API contract is at [localhost:8080/openapi.json](http://localhost:8080/openapi.json). The demo binds to loopback and uses fictional data.
 
-Reserve a seat as the passenger, request a ticket, and use the assigned inspector account to check it in. The mobile client displays tickets as QR codes. The dispatcher can register vehicles, create routes and calendars, publish service days and issue notices. The observer sees only journeys shared by the passenger.
+1. Sign in as the passenger, plan a journey and reserve a seat.
+2. Request a ticket from My bookings. Sign in as the assigned inspector in another client to check it in.
+3. Explore service calendars, notices and incident review as the dispatcher. An observer can see bookings covered by an active passenger grant.
 
-`make stop` stops the services and preserves the database volume. Demo timetables are created relative to the first database startup. To reset demo data, explicitly remove the Compose volume after checking that it contains only disposable data.
+Use `make stop` to stop services while retaining the database. See [Operations](docs/operations.md) for reset and recovery guidance.
 
-## Project layout
+## Explore the product
 
-| Directory | Purpose |
+| Journey planning | Operations |
 | --- | --- |
-| `server/` | Spring Boot API, database migrations and integration tests |
-| `web/` | Vue and TypeScript workspace |
-| `mobile/` | Flutter Android and iOS client |
-| `evals/` | Reproducible synthetic prediction and capacity experiments |
-| `docs/` | Architecture, security, development and release guides |
+| ![Journey planner with an earliest-arrival result](docs/images/planner.png) | ![Dispatcher service management workspace](docs/images/operations.png) |
+| Timetable-aware routing with walking links and a transfer buffer. | Routes, vehicles, calendars, publishing and incident review. |
 
-## Learn more
+The optional assistant grounds responses in local timetable facts. It works without a model key. External model calls require server configuration and user opt-in. The ETA and capacity experiments use synthetic data and remain advisory.
 
-- [Product guide](docs/product.md)
-- [Architecture and product behavior](docs/architecture.md)
-- [Development and testing](docs/development.md)
-- [Security and privacy](docs/security.md)
-- [AI and evaluation](docs/ai.md)
-- [Operations](docs/operations.md)
-- [Data handling](docs/privacy.md)
-- [Testing](docs/testing.md)
-- [Release process](docs/release.md)
-- [Contributing](CONTRIBUTING.md)
+![Read-only assistant data flow](docs/images/assistant.svg)
 
-## Scope
+## How it works
 
-The bundled data and telemetry are synthetic. Live vehicle feeds, payment processing, production identity federation and store distribution require separate integrations and review. The local demo is intended for loopback access. A public deployment needs TLS, operational controls and a deployment-specific security review.
+![Architecture showing clients, API, database and optional model boundary](docs/images/architecture.svg)
+
+The modular API enforces role and object authorization. MySQL stores schedules and transactional seat claims. Flyway manages schema changes. Android and iOS share Flutter application code.
+
+| Component | Location |
+| --- | --- |
+| API, migrations and tests | [server/](server/) |
+| Web workspace | [web/](web/) |
+| Android and iOS client | [mobile/](mobile/) |
+| Synthetic AI experiments | [evals/](evals/) |
+| Product showcase | [site/](site/) |
+| Guides and diagrams | [docs/](docs/) |
+
+## Documentation
+
+- [Product roles and walkthrough](docs/product.md) · [Business flows](docs/flows.md)
+- [Architecture and decisions](docs/architecture.md) · [Routing and assistant evaluation](docs/ai.md)
+- [Development setup](docs/development.md) · [Testing](docs/testing.md) · [AI-assisted contributions](AGENTS.md)
+- [Security](docs/security.md) · [Data handling](docs/privacy.md) · [Operations](docs/operations.md)
+- [Release process](docs/release.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+
+## Scope and security
+
+The demo uses synthetic stops, accounts and vehicle observations. Live telemetry, payments, store distribution and production identity federation require separate integrations. A public deployment needs TLS, secret management, shared rate limits and a deployment-specific review. Report vulnerabilities through [SECURITY.md](SECURITY.md).
 
 ## License
 
-The proposed license is [MIT](LICENSE).
+[MIT](LICENSE). Third-party notices are in [THIRD_PARTY.md](THIRD_PARTY.md).

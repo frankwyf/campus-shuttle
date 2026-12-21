@@ -175,10 +175,29 @@ class TransitService {
             (r, n) -> new Grant(r.getString(1), r.getString(2), r.getLong(3)), passenger, now());
     }
 
-    TripStatus status(String trip) {
+    TripStatus status(String trip, AuthService.Account account) {
+        String restriction;
+        Object[] parameters;
+        switch (account.role()) {
+            case "OBSERVER" -> {
+                restriction = " AND EXISTS (SELECT 1 FROM observer_grants g JOIN bookings b ON b.account_id=g.passenger_id " +
+                    "WHERE g.observer_id=? AND g.revoked=0 AND g.expires_at>? AND b.trip_id=t.id " +
+                    "AND b.booking_state IN ('CONFIRMED','BOARDED'))";
+                parameters = new Object[]{trip, account.id(), now()};
+            }
+            case "INSPECTOR" -> {
+                restriction = " AND EXISTS (SELECT 1 FROM inspector_assignments a WHERE a.trip_id=t.id AND a.inspector_id=?)";
+                parameters = new Object[]{trip, account.id()};
+            }
+            case "PASSENGER", "DISPATCHER" -> {
+                restriction = "";
+                parameters = new Object[]{trip};
+            }
+            default -> throw new ResponseStatusException(FORBIDDEN);
+        }
         return db.query("SELECT t.arrival,v.observed_at,v.delay_seconds,v.progress,o.latitude,o.longitude,d.latitude,d.longitude " +
                 "FROM trips t JOIN stops o ON o.id=t.origin_id JOIN stops d ON d.id=t.destination_id " +
-                "LEFT JOIN telemetry v ON v.trip_id=t.id WHERE t.id=?",
+                "LEFT JOIN telemetry v ON v.trip_id=t.id WHERE t.id=?" + restriction,
             (r, n) -> {
                 long arrival = r.getLong(1);
                 Long observed = r.getObject(2) == null ? null : r.getLong(2);
@@ -193,7 +212,7 @@ class TransitService {
                 }
                 return new TripStatus(trip, arrival, arrival + (stale ? 0 : delay), observed, stale,
                     stale ? 0 : delay, latitude, longitude);
-            }, trip).stream().findFirst().orElseThrow(TransitService::missing);
+            }, parameters).stream().findFirst().orElseThrow(TransitService::missing);
     }
 
     List<Observation> observations(String observer) {

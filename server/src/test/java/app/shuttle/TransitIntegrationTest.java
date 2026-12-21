@@ -27,6 +27,7 @@ class TransitIntegrationTest {
     @Autowired AccountService accounts;
     @Autowired AssistantService assistant;
     @Autowired IncidentService incidents;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
     @Autowired tools.jackson.databind.ObjectMapper json;
     record AssistantCase(String question, String provider, boolean journey) {}
 
@@ -140,6 +141,36 @@ class TransitIntegrationTest {
     }
 
     @Test
+    void observerStatusRequiresAnActiveGrantForTheRequestedTrip() throws Exception {
+        String observer = token("observer");
+        long start = TransitService.now() + 3600;
+        transit.addTrip("north", "south", start, start + 600, 20, "Status test", "dispatcher");
+        String trip = transit.trips(start, start + 1).stream().filter(t -> t.vehicle().equals("Status test"))
+            .findFirst().orElseThrow().id();
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + observer))
+            .andExpect(status().isNotFound());
+        String inspector = token("inspector");
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + inspector))
+            .andExpect(status().isNotFound());
+        var booking = transit.book("passenger", trip, 19, "status-grant-test");
+        transit.grant("passenger", "observer", TransitService.now() + 600);
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + observer))
+            .andExpect(status().isOk());
+        db.update("UPDATE observer_grants SET expires_at=? WHERE observer_id=? AND passenger_id=?",
+            TransitService.now() - 1, "observer", "passenger");
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + observer))
+            .andExpect(status().isNotFound());
+        transit.grant("passenger", "observer", TransitService.now() + 600);
+        transit.revoke("passenger", "observer");
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + observer))
+            .andExpect(status().isNotFound());
+        transit.cancel("passenger", booking.id());
+        transit.grant("passenger", "observer", TransitService.now() + 600);
+        mvc.perform(get("/api/trips/" + trip + "/status").header("Authorization", "Bearer " + observer))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void grantsAndTelemetryRespectBoundaries() throws Exception {
         String passenger = token("passenger");
         String observer = token("observer");
@@ -149,11 +180,11 @@ class TransitIntegrationTest {
         mvc.perform(get("/api/observations").header("Authorization", "Bearer " + observer))
             .andExpect(status().isOk()).andExpect(content().json("[]"));
         transit.grant("passenger", "observer", TransitService.now() + 600);
-        var baseline = transit.status("trip-2");
+        var baseline = transit.status("trip-2", new AuthService.Account("dispatcher", "dispatcher", "DISPATCHER"));
         assertThat(baseline.stale()).isTrue();
         assertThat(baseline.predictedArrival()).isEqualTo(baseline.scheduledArrival());
         transit.simulate("trip-2", 90, 0.5, "dispatcher");
-        var recent = transit.status("trip-2");
+        var recent = transit.status("trip-2", new AuthService.Account("dispatcher", "dispatcher", "DISPATCHER"));
         assertThat(recent.stale()).isFalse();
         assertThat(recent.predictedArrival()).isEqualTo(recent.scheduledArrival() + 90);
         assertThat(recent.latitude()).isNotNull();

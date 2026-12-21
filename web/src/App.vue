@@ -66,6 +66,23 @@ const mapPoints = computed(() => mappedStops.value.map(s => ({ ...s, ...point(s.
 const vehiclePoint = computed(() => tripStatus.value?.latitude != null && tripStatus.value.longitude != null
   ? point(tripStatus.value.latitude, tripStatus.value.longitude) : null)
 const selectedMapTrip = computed(() => trips.value.find(t => t.id === tripStatus.value?.tripId))
+const schematicPoints = computed(() => {
+  const stopsWithPosition = mappedStops.value
+  if (!stopsWithPosition.length) return []
+  const xs = stopsWithPosition.map(s => s.longitude as number)
+  const ys = stopsWithPosition.map(s => s.latitude as number)
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+  return stopsWithPosition.map(s => ({
+    ...s,
+    x: maxX === minX ? 280 : 65 + 430 * ((s.longitude as number) - minX) / (maxX - minX),
+    y: maxY === minY ? 115 : 175 - 115 * ((s.latitude as number) - minY) / (maxY - minY)
+  }))
+})
+const schematicLinks = computed(() => trips.value.flatMap(t => {
+  const from = schematicPoints.value.find(p => p.id === t.originId)
+  const to = schematicPoints.value.find(p => p.id === t.destinationId)
+  return from && to ? [{ id: t.id, from, to }] : []
+}))
 const tabs = computed(() => {
   const common = ['Overview', 'Journey planner', 'Assistant']
   if (account.value?.role === 'PASSENGER') return [...common, 'My bookings']
@@ -86,8 +103,8 @@ async function refresh() {
     api.request<Stop[]>('/stops'), api.request<Trip[]>('/trips?from=' + epoch()), api.request<Notice[]>('/notices')
   ])
   stops.value = s; trips.value = t; notices.value = n
-  origin.value ||= s[0]?.id ?? ''
-  destination.value ||= s[1]?.id ?? ''
+  origin.value ||= t[0]?.originId ?? s[0]?.id ?? ''
+  destination.value ||= t[0]?.destinationId ?? s[1]?.id ?? ''
   if (account.value?.role === 'PASSENGER') {
     bookings.value = await api.request<Booking[]>('/bookings')
     grants.value = await api.request<Grant[]>('/grants')
@@ -110,6 +127,9 @@ async function logout() {
     try { await api.request('/logout', 'POST') }
     finally {
       api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
+      username.value = ''; password.value = ''; question.value = ''; external.value = false
+      code.value = ''; newPassword.value = ''; newUsername.value = ''; observerName.value = ''
+      observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
       bookings.value = []; observations.value = []; incidents.value = []; incidentKey = ''; grants.value = []; inspectors.value = []; tripStatus.value = null; pendingBooking = null; journey.value = null; answer.value = null
     }
   })
@@ -131,7 +151,7 @@ async function book() {
   })
 }
 async function showStatus(id: string) {
-  await run(async () => { tripStatus.value = await api.request<TripStatus>('/trips/' + id + '/status') })
+  await run(async () => { tripStatus.value = null; tripStatus.value = await api.request<TripStatus>('/trips/' + id + '/status') })
 }
 async function revoke(id: string) {
   await run(async () => { await api.request('/grants/' + id, 'DELETE'); await refresh() })
@@ -212,11 +232,12 @@ onMounted(() => { error.value = '' })
             <section class="card"><span class="metric">{{ stops.length }}</span><h2>Stops</h2></section>
             <section class="card"><span class="metric">{{ notices.length }}</span><h2>Service notices</h2></section>
           </div>
+          <div class="overview-split">
           <section class="card"><h2>Service timetable</h2>
             <div v-for="trip in trips" :key="trip.id" class="row">
               <div><strong>{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }}</strong><small>{{ trip.vehicle }} · {{ displayTime(trip.departure) }}</small></div>
               <div class="actions">
-                <button class="secondary" @click="showStatus(trip.id)">Status</button>
+                <button v-if="account.role === 'PASSENGER' || account.role === 'DISPATCHER'" class="secondary" @click="showStatus(trip.id)">Status</button>
                 <button v-if="account.role === 'PASSENGER'" class="secondary" @click="selectedTrip = trip.id; tab = 'My bookings'">Book</button>
               </div>
             </div>
@@ -231,6 +252,23 @@ onMounted(() => { error.value = '' })
               <circle :cx="vehiclePoint.x" :cy="vehiclePoint.y" r="6" fill="#ef9a42" stroke="white" stroke-width="2" />
             </svg>
           </section>
+          <section class="card network-card"><h2>Service network</h2>
+            <p class="muted">Schematic of published stops and upcoming trips</p>
+            <svg v-if="schematicPoints.length" viewBox="0 0 560 225" role="img" aria-label="Schematic of the service network" class="network-map">
+              <defs><pattern id="network-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d1e2dd" stroke-width="1"/></pattern></defs>
+              <rect width="560" height="225" rx="14" fill="#e8f2ee"/>
+              <rect width="560" height="225" rx="14" fill="url(#network-grid)"/>
+              <line v-for="link in schematicLinks" :key="link.id" :x1="link.from.x" :y1="link.from.y" :x2="link.to.x" :y2="link.to.y"
+                stroke="#087c76" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+              <g v-for="stop in schematicPoints" :key="stop.id">
+                <circle :cx="stop.x" :cy="stop.y" r="8" fill="white" stroke="#087c76" stroke-width="4"/>
+                <text :x="stop.x" :y="stop.y - 15" text-anchor="middle" font-size="14" font-weight="650" fill="#17343e"
+                  stroke="#e8f2ee" stroke-width="4" paint-order="stroke">{{ stop.name }}</text>
+              </g>
+            </svg>
+            <p v-else>No mapped stops are available.</p>
+          </section>
+          </div>
           <section class="card"><h2>Notices</h2><p v-for="notice in notices" :key="notice.id">{{ notice.body }}</p></section>
         </template>
         <section v-if="tab === 'Journey planner'" class="card">
@@ -242,10 +280,16 @@ onMounted(() => { error.value = '' })
             </div>
             <button :disabled="busy">Find earliest arrival</button>
           </form>
-          <div v-if="journey"><h2>Arrival {{ displayTime(journey.arrival) }}</h2>
-            <div v-for="(leg, index) in journey.legs" :key="index" class="row">
-              {{ leg.tripId ? 'Shuttle' : 'Walk' }} · {{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }} · {{ displayTime(leg.departure) }}
-            </div>
+          <div v-if="journey" class="journey-result">
+            <p class="eyebrow">Earliest arrival</p><h2>Arrival {{ displayTime(journey.arrival) }}</h2>
+            <ol class="journey-steps">
+              <li v-for="(leg, index) in journey.legs" :key="index">
+                <span class="step-number">{{ index + 1 }}</span>
+                <div><strong>{{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }}</strong>
+                  <small>{{ leg.tripId ? 'Shuttle' : 'Walk' }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}</small>
+                </div>
+              </li>
+            </ol>
           </div>
         </section>
         <template v-if="tab === 'My bookings'">
@@ -288,6 +332,7 @@ onMounted(() => { error.value = '' })
           </section>
         </template>
         <template v-if="tab === 'Operations'">
+          <ServiceEditor :api="api" :stops="stops" :trips="trips" @changed="run(refresh)" />
           <section class="card"><h2>Stops and service</h2>
             <form @submit.prevent="post('/stops', { name: stopName, latitude: stopLatitude, longitude: stopLongitude })"><label>Stop name<input v-model="stopName" required maxlength="100"></label>
               <label>Latitude (optional)<input v-model.number="stopLatitude" type="number" step="any" min="-90" max="90"></label>
@@ -310,7 +355,6 @@ onMounted(() => { error.value = '' })
               <button v-if="i.state === 'OPEN'" class="secondary" @click="acknowledge(i.id)">Acknowledge</button>
             </div>
           </section>
-          <ServiceEditor :api="api" :stops="stops" @changed="run(refresh)" />
           <section class="card"><h2>Account provisioning</h2>
             <form @submit.prevent="createAccount" class="fields">
               <label>Username<input v-model="newUsername" required minlength="3" maxlength="80" autocomplete="off"></label>
@@ -342,7 +386,11 @@ onMounted(() => { error.value = '' })
           </form>
         </section>
         <section v-if="tab === 'Shared journeys'" class="card"><h2>Authorized status</h2>
-          <div v-for="item in observations" :key="item.passengerId + item.tripId" class="row">{{ item.tripId }} · {{ item.state }}</div>
+          <div v-for="item in observations" :key="item.passengerId + item.tripId" class="row">
+            <span>{{ item.tripId }} · {{ item.state }}</span>
+            <button class="secondary" @click="showStatus(item.tripId)">View status</button>
+          </div>
+          <p v-if="tripStatus">Predicted arrival {{ displayTime(tripStatus.predictedArrival) }} · {{ tripStatus.stale ? 'Scheduled fallback' : 'Recent observation' }}</p>
           <p v-if="!observations.length">No active sharing grants.</p>
         </section>
         <section v-if="tab === 'Assistant'" class="card"><h2>Timetable assistant</h2>
