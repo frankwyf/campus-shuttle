@@ -70,7 +70,9 @@ class AccountService {
         // Dispatchers cannot be created through the API. Preserve the recovery
         // operator even on installations that contain multiple dispatchers.
         if (account.role().equals("DISPATCHER")) throw TransitService.conflict();
-        db.update("UPDATE accounts SET enabled=FALSE WHERE id=?", id);
+        // An older server does not check enabled. Invalidate the hash as well so
+        // a rollback cannot authenticate the disabled account with its old password.
+        db.update("UPDATE accounts SET enabled=FALSE, password_hash='!disabled' WHERE id=?", id);
         revoke(id, actor, "ACCOUNT_DISABLED");
     }
 
@@ -79,7 +81,7 @@ class AccountService {
         int bytes = password.getBytes(StandardCharsets.UTF_8).length;
         if (bytes < 12 || bytes > 72) throw new ResponseStatusException(BAD_REQUEST);
         String encoded = passwords.encode(password);
-        lock(id);
+        if (!lock(id).enabled()) throw TransitService.conflict();
         db.update("UPDATE accounts SET password_hash=? WHERE id=?", encoded, id);
         revoke(id, actor, "ACCOUNT_PASSWORD_RESET");
     }

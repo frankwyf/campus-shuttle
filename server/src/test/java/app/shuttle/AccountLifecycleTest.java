@@ -22,6 +22,8 @@ class AccountLifecycleTest {
     @Autowired AccountService accounts;
     @Autowired AuthService auth;
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
 
     private String login(String user, String password) {
         return auth.login(user, password, UUID.randomUUID().toString()).token();
@@ -41,6 +43,10 @@ class AccountLifecycleTest {
             mvc.perform(get("/api/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
         }
         assertThatThrownBy(() -> login(account.username(), "initial-test-password")).isInstanceOf(ResponseStatusException.class);
+        String disabledHash = db.queryForObject("SELECT password_hash FROM accounts WHERE id=?", String.class, account.id());
+        assertThat(passwords.matches("initial-test-password", disabledHash)).isFalse();
+        assertThatThrownBy(() -> accounts.resetPassword(account.id(), "replacement-test-password", "dispatcher"))
+            .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> accounts.disable("dispatcher", "dispatcher")).isInstanceOf(ResponseStatusException.class);
         var other = accounts.create("reset-user", "initial-test-password", "INSPECTOR", "dispatcher");
         String old = login(other.username(), "initial-test-password");
