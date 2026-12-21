@@ -8,7 +8,7 @@ CI includes a disposable MySQL integration job. Set the documented test environm
 
 The API tests cover role checks, booking ownership, concurrent seat claims, cancellation, ticket reuse, grants, calendar exceptions, rerouting, incident acknowledgement and planner agreement with an independent enumeration over synthetic networks.
 
-The web checks run TypeScript compilation, unit tests, a production build and npm audit. Flutter checks run analysis and API and widget tests. CI also builds Android and the iOS simulator. The mobile journey workflow runs a shared passenger-to-inspector test on both platforms against a disposable API. It exercises manual ticket entry and QR display. Camera scanning and signed device distribution require separate device testing.
+The web checks run TypeScript compilation, unit tests, a production build and npm audit. Flutter checks run analysis and API and widget tests. CI also builds Android and the iOS simulator. The mobile journey workflow runs a shared passenger-to-inspector test on both platforms against a disposable API. It exercises manual ticket entry and QR display. Camera scanning and signed device distribution require separate device testing. The iOS CI job bounds simulator boot and journey execution. It restarts the simulator and retries once with verbose logs after a journey timeout.
 
 ## HTTP smoke test
 

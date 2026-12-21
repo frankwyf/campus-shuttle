@@ -12,7 +12,7 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
     if (finder.evaluate().isNotEmpty) return;
     await tester.pump(const Duration(milliseconds: 200));
   }
-  fail('Timed out waiting for the expected screen');
+  fail('Timed out waiting for $finder');
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
@@ -85,16 +85,9 @@ void main() {
       await tester.ensureVisible(find.byType(TextField).at(1));
       await tester.enterText(find.byType(TextField).at(1), code);
       FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.widgetWithText(FilledButton, 'Check in'));
-      await waitFor(tester, find.byTooltip('Sign out'));
-      // Wait for the request to finish before changing accounts.
-      for (
-        var i = 0;
-        i < 200 && find.byType(LinearProgressIndicator).evaluate().isNotEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
+      await waitFor(tester, find.text('Ticket accepted'));
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));

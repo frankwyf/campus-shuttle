@@ -6,7 +6,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp package
 
 FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 WORKDIR /app
-COPY --from=build /app/target/campus-shuttle-api-0.2.0.jar /app/app.jar
+COPY --from=build /app/target/campus-shuttle-api-0.2.1.jar /app/app.jar
 USER 10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
