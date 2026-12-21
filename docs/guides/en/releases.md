@@ -10,6 +10,8 @@ Changes move through a focused branch and pull request. The default branch requi
 
 The **Publish showcase** workflow deploys the synthetic static demo from main to GitHub Pages. See [operations](operations.md) for deployment responsibilities. The inventory covers packaged Java and locked web and Dart dependencies. Native mobile dependencies need separate inventories before signed distribution.
 
+The release includes the [Android native inventory](../../native-dependencies.md). CI runs a shared booking and manual check-in journey on Android and iOS simulators. Signed distribution and camera scanning need separate verification.
+
 ---
 
 [English](../en/releases.md) · [简体中文](../zh-CN/releases.md) · [日本語](../ja/releases.md)

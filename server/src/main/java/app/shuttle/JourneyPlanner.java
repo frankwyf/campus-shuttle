@@ -17,7 +17,9 @@ class JourneyPlanner {
     record Footpath(String origin, String destination, int seconds) {}
     record Leg(String tripId, String origin, String destination, long departure, long arrival) {}
     record Journey(long arrival, List<Leg> legs) {}
+    record JourneyOption(String objective, int transfers, Journey journey) {}
     private record Node(String stop, long time) {}
+    private record Label(String stop, long time, int boardings, String key, Label previous, Leg leg) {}
 
     private final TransitService transit;
     private final JdbcTemplate db;
@@ -28,6 +30,13 @@ class JourneyPlanner {
     }
 
     Journey plan(String origin, String destination, long departure) {
+        var network = network(origin, destination, departure);
+        return solve(origin, destination, departure, network.trips(), network.paths());
+    }
+
+    private record Network(List<TransitService.Trip> trips, List<Footpath> paths) {}
+
+    private Network network(String origin, String destination, long departure) {
         var stops = transit.stops().stream().map(TransitService.Stop::id).toList();
         if (!stops.contains(origin) || !stops.contains(destination) || departure < 0) {
             throw new ResponseStatusException(BAD_REQUEST);
@@ -36,7 +45,74 @@ class JourneyPlanner {
         var trips = transit.trips(departure, horizon);
         var paths = db.query("SELECT origin_id, destination_id, seconds FROM footpaths",
             (r, n) -> new Footpath(r.getString(1), r.getString(2), r.getInt(3)));
-        return solve(origin, destination, departure, trips, paths);
+        return new Network(trips, paths);
+    }
+
+    List<JourneyOption> options(String origin, String destination, long departure) {
+        var network = network(origin, destination, departure);
+        return solveOptions(origin, destination, departure, network.trips(), network.paths());
+    }
+
+    static List<JourneyOption> solveOptions(String origin, String destination, long departure,
+                                           List<TransitService.Trip> trips, List<Footpath> paths) {
+        Map<String, List<TransitService.Trip>> outgoing = new HashMap<>();
+        Map<String, List<Footpath>> walking = new HashMap<>();
+        for (var trip : trips) outgoing.computeIfAbsent(trip.originId(), key -> new ArrayList<>()).add(trip);
+        for (var path : paths) walking.computeIfAbsent(path.origin(), key -> new ArrayList<>()).add(path);
+        var order = Comparator.comparingLong(Label::time).thenComparingInt(Label::boardings).thenComparing(Label::key);
+        var queue = new PriorityQueue<Label>(order);
+        Map<String, List<Label>> frontier = new HashMap<>();
+        var initial = new Label(origin, departure, 0, "", null, null);
+        frontier.computeIfAbsent(origin, key -> new ArrayList<>()).add(initial);
+        queue.add(initial);
+        while (!queue.isEmpty()) {
+            var current = queue.remove();
+            if (!frontier.get(current.stop()).contains(current) || current.stop().equals(destination)) continue;
+            long ready = current.time() + (current.stop().equals(origin) ? 0 : 120);
+            for (var trip : outgoing.getOrDefault(current.stop(), List.of())) {
+                if (trip.departure() < ready || trip.arrival() < trip.departure()) continue;
+                var leg = new Leg(trip.id(), current.stop(), trip.destinationId(), trip.departure(), trip.arrival());
+                var next = new Label(trip.destinationId(), trip.arrival(), current.boardings() + 1,
+                    current.key() + "|T:" + trip.id(), current, leg);
+                offer(next, frontier, queue);
+            }
+            for (var path : walking.getOrDefault(current.stop(), List.of())) {
+                if (path.seconds() <= 0) continue;
+                long arrival = current.time() + path.seconds();
+                var leg = new Leg(null, current.stop(), path.destination(), current.time(), arrival);
+                var next = new Label(path.destination(), arrival, current.boardings(),
+                    current.key() + "|W:" + path.destination() + ":" + path.seconds(), current, leg);
+                offer(next, frontier, queue);
+            }
+        }
+        var candidates = frontier.getOrDefault(destination, List.of());
+        if (candidates.isEmpty()) throw new ResponseStatusException(
+            org.springframework.http.HttpStatus.NOT_FOUND, "No journey within the timetable");
+        var earliest = candidates.stream().min(order).orElseThrow();
+        var fewest = candidates.stream().min(Comparator
+            .comparingInt((Label label) -> Math.max(0, label.boardings() - 1)).thenComparing(order)).orElseThrow();
+        return List.of(option("EARLIEST_ARRIVAL", earliest), option("FEWEST_TRANSFERS", fewest));
+    }
+
+    private static void offer(Label next, Map<String, List<Label>> frontier, PriorityQueue<Label> queue) {
+        var labels = frontier.computeIfAbsent(next.stop(), key -> new ArrayList<>());
+        if (labels.stream().anyMatch(existing -> dominates(existing, next))) return;
+        labels.removeIf(existing -> dominates(next, existing));
+        labels.add(next);
+        queue.add(next);
+    }
+
+    private static boolean dominates(Label a, Label b) {
+        if (a.time() > b.time() || a.boardings() > b.boardings()) return false;
+        return a.time() < b.time() || a.boardings() < b.boardings() || a.key().compareTo(b.key()) <= 0;
+    }
+
+    private static JourneyOption option(String objective, Label label) {
+        List<Leg> legs = new ArrayList<>();
+        for (var at = label; at.leg() != null; at = at.previous()) legs.add(at.leg());
+        Collections.reverse(legs);
+        return new JourneyOption(objective, Math.max(0, label.boardings() - 1),
+            new Journey(label.time(), List.copyOf(legs)));
     }
 
     static Journey solve(String origin, String destination, long departure,

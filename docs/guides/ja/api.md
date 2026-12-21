@@ -5,7 +5,7 @@ API は HTTP で JSON を送受信します。[ローカルデモ](getting-start
 | 領域 | エンドポイント | アクセス |
 | --- | --- | --- |
 | セッション | `POST /api/login`, `POST /api/logout`, `GET /api/me` | ログインで期限付き Bearer トークンを取得 |
-| 時刻表 | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys` | 認証済み利用者 |
+| 時刻表 | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys`, `GET /api/journeys/options` | 認証済み利用者 |
 | 予約 | `GET/POST /api/bookings`, `DELETE /api/bookings/{id}`, `POST /api/bookings/{id}/ticket` | 乗客本人の予約 |
 | 検札 | `POST /api/board` | 担当検札員 |
 | 共有 | `GET/POST /api/grants`, `DELETE /api/grants/{observerId}`, `GET /api/observations` | 乗客が許可し、閲覧者が参照 |

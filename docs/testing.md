@@ -8,7 +8,7 @@ CI includes a disposable MySQL integration job. Set the documented test environm
 
 The API tests cover role checks, booking ownership, concurrent seat claims, cancellation, ticket reuse, grants, calendar exceptions, rerouting, incident acknowledgement and planner agreement with an independent enumeration over synthetic networks.
 
-The web checks run TypeScript compilation, unit tests, a production build and npm audit. Flutter checks run analysis and API and widget tests. CI also builds Android and the iOS simulator.
+The web checks run TypeScript compilation, unit tests, a production build and npm audit. Flutter checks run analysis and API and widget tests. CI also builds Android and the iOS simulator. The mobile journey workflow runs a shared passenger-to-inspector test on both platforms against a disposable API. It exercises manual ticket entry and QR display. Camera scanning and signed device distribution require separate device testing.
 
 ## HTTP smoke test
 
@@ -21,3 +21,12 @@ The security workflow generates a package inventory and queries OSV. Public repo
 ## Planner benchmark
 
 Set `SHUTTLE_PLANNER_BENCHMARK=true` and run `mvn -Dtest=PlannerBenchmarkTest test` from `server/` to measure a seeded synthetic network. Results depend on the machine and JVM.
+
+## Mobile journey
+
+With the Android emulator or iOS simulator already running, use one of the following commands from the root. Port 8080 must be free. The script starts a disposable demo API and stops it on exit.
+
+```sh
+bash scripts/ci-mobile-journey.sh android emulator-5554
+bash scripts/ci-mobile-journey.sh ios SIMULATOR_UDID
+```

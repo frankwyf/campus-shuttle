@@ -7,6 +7,7 @@ export interface Trip {
 export interface Booking { id: string; tripId: string; seat: number; state: string }
 export interface Leg { tripId: string | null; origin: string; destination: string; departure: number; arrival: number }
 export interface Journey { arrival: number; legs: Leg[] }
+export interface JourneyOption { objective: 'EARLIEST_ARRIVAL' | 'FEWEST_TRANSFERS'; transfers: number; journey: Journey }
 export interface Notice { id: string; body: string; createdAt: number }
 export interface Observation { passengerId: string; tripId: string; state: string; observedAt: number | null }
 export interface Grant { observerId: string; observerName: string; expiresAt: number }

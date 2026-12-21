@@ -5,7 +5,7 @@ API 通过 HTTP 传输 JSON。启动[本地演示](getting-started.md)后，可�
 | 领域 | 接口 | 访问范围 |
 | --- | --- | --- |
 | 会话 | `POST /api/login`, `POST /api/logout`, `GET /api/me` | 登录返回限时 Bearer 令牌 |
-| 班表 | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys` | 已登录用户 |
+| 班表 | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys`, `GET /api/journeys/options` | 已登录用户 |
 | 预订 | `GET/POST /api/bookings`, `DELETE /api/bookings/{id}`, `POST /api/bookings/{id}/ticket` | 乘客的本人预订 |
 | 核销 | `POST /api/board` | 指定核销员 |
 | 共享 | `GET/POST /api/grants`, `DELETE /api/grants/{observerId}`, `GET /api/observations` | 乘客授权，观察者按授权访问 |

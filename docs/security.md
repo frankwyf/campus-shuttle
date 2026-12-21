@@ -29,4 +29,4 @@ The demo has no real location ingestion or payment data. A production feed needs
 
 Use GitHub private vulnerability reporting when enabled. Include a minimal synthetic reproduction and impact. Avoid posting credentials, personal data or exploit details in public issues.
 
-The security workflow queries OSV using public dependency names and versions. It also runs dependency review and CodeQL where the repository supports those features. The inventory excludes native platform transitive dependencies.
+The security workflow queries OSV using public dependency names and versions. It also runs dependency review and CodeQL where the repository supports those features. The CycloneDX inventory excludes native platform transitive dependencies. The separate [Android inventory](native-dependencies.md) records the resolved release graph and its available license declarations.

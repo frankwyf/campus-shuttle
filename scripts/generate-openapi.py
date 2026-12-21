@@ -35,6 +35,7 @@ schemas = {
     "Observation": obj(passengerId=string, tripId=string, state=string, observedAt=nullable(integer)),
     "Leg": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer),
     "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
+    "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
     "Question": obj(question=string, allowExternal=boolean),
     "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice"))),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
@@ -92,6 +93,7 @@ endpoint("/trips/{id}/status", "get", ref("TripStatus"))
 endpoint("/trips/{id}/simulate", "post", body="DelayRequest", role="DISPATCHER")
 endpoint("/trips/{id}/reroute", "post", body="RerouteRequest", role="DISPATCHER")
 endpoint("/journeys", "get", ref("Journey"), query=(("origin", string), ("destination", string), ("departure", integer)))
+endpoint("/journeys/options", "get", array(ref("JourneyOption")), query=(("origin", string), ("destination", string), ("departure", integer)))
 endpoint("/bookings", "get", array(ref("Booking")), role="PASSENGER")
 endpoint("/bookings", "post", ref("Booking"), "BookingRequest", role="PASSENGER")
 endpoint("/bookings/{id}", "delete", role="PASSENGER")
@@ -115,7 +117,7 @@ for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars"
 endpoint("/calendars/{id}/exceptions", "post", body="ExceptionRequest", role="DISPATCHER")
 endpoint("/templates/{id}/publish", "post", obj(published=integer), "PublishRequest", role="DISPATCHER")
 endpoint("/footpaths", "post", body="FootpathRequest", role="DISPATCHER")
-spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.1.1"},
+spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.2.0"},
         "security": [{"bearerAuth": []}], "paths": paths,
         "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
                        "schemas": schemas}}

@@ -10,6 +10,8 @@
 
 **Publish showcase** は main の合成データ静的デモを GitHub Pages に配置します。運用責任は[運用ガイド](operations.md)にあります。一覧は Java と固定された Web、Dart 依存関係を対象とします。署名配布前にネイティブ依存関係の一覧を別途作成してください。
 
+リリースには [Android ネイティブ依存関係一覧](../../native-dependencies.md)を含めます。CI は Android と iOS のシミュレーターで共通の予約と手入力による検札を実行します。署名配布とカメラ読み取りには別途検証が必要です。
+
 ---
 
 [English](../en/releases.md) · [简体中文](../zh-CN/releases.md) · [日本語](../ja/releases.md)

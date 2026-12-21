@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Campus Shuttle API",
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "security": [
     {
@@ -563,6 +563,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Journey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "departure",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/journeys/options": {
+      "get": {
+        "operationId": "get_journeys_options",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JourneyOption"
+                  }
                 }
               }
             }
@@ -2252,6 +2317,27 @@
         "required": [
           "arrival",
           "legs"
+        ],
+        "additionalProperties": false
+      },
+      "JourneyOption": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "string"
+          },
+          "transfers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "journey": {
+            "$ref": "#/components/schemas/Journey"
+          }
+        },
+        "required": [
+          "objective",
+          "transfers",
+          "journey"
         ],
         "additionalProperties": false
       },
