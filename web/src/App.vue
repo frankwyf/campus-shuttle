@@ -220,7 +220,7 @@ async function cancel(id: string) {
   await run(async () => { await api.request('/bookings/' + id, 'DELETE'); ticket.value = ''; await refresh() })
 }
 async function ask() {
-  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', { question: question.value, allowExternal: external.value }) })
+  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', { question: question.value, allowExternal: external.value, language: language.value }) })
 }
 async function post(path: string, body: unknown) {
   await run(async () => { await api.request(path, 'POST', body); await refresh() })

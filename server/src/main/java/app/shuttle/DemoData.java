@@ -35,6 +35,7 @@ class DemoData implements CommandLineRunner {
         db.update("UPDATE stops SET latitude=0.001, longitude=0.001 WHERE id='north'");
         db.update("UPDATE stops SET latitude=0.003, longitude=0.004 WHERE id='library'");
         db.update("UPDATE stops SET latitude=0.002, longitude=0.008 WHERE id='south'");
+        db.update("INSERT INTO stop_aliases(stop_id,language,alias) VALUES ('north','zh-CN','北门'),('south','zh-CN','南厅'),('library','zh-CN','图书馆'),('north','ja','北門'),('south','ja','南ホール'),('library','ja','図書館')");
         long start = TransitService.now() + 1800;
         db.update("INSERT INTO trips(id, origin_id, destination_id, departure, arrival, capacity, vehicle) VALUES ('trip-1','north','library',?,?,20,'Demo shuttle A')", start, start + 600);
         db.update("INSERT INTO trips(id, origin_id, destination_id, departure, arrival, capacity, vehicle) VALUES ('trip-2','library','south',?,?,20,'Demo shuttle B')", start + 780, start + 1380);

@@ -38,7 +38,7 @@ schemas = {
     "Leg": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer),
     "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
     "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
-    "Question": obj(question=string, allowExternal=boolean),
+    "Question": obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]}),
     "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice"))),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
@@ -66,6 +66,8 @@ schemas.update({
     "ImportResult": obj(digest=string, rows=integer, created=integer),
     "FootpathRequest": obj(originId=string, destinationId=string, seconds=integer),
 })
+schemas["Question"]["required"] = ["question", "allowExternal"]
+schemas["AliasRequest"] = obj(language={"type": "string", "enum": ["en", "zh-CN", "ja"]}, alias=string)
 schemas["StopRequest"]["required"] = ["name"]
 schemas["DelayRequest"]["required"] = ["seconds"]
 paths = {}
@@ -100,6 +102,7 @@ endpoint("/accounts/{id}/reset-password", "post", body="PasswordResetRequest", r
 endpoint("/accounts", "post", ref("Account"), "AccountRequest", role="DISPATCHER")
 endpoint("/inspectors", "get", array(ref("Account")), role="DISPATCHER")
 endpoint("/stops", "get", array(ref("Stop")))
+endpoint("/stops/{id}/aliases", "post", body="AliasRequest", role="DISPATCHER")
 endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
 endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
 endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")

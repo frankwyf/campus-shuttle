@@ -64,14 +64,21 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   bool busy = false, external = false, ticketAccepted = false;
 
   List<dynamic> get bookingTrips {
-    final byId = <String, dynamic>{for (final trip in trips) trip['id'] as String: trip};
+    final byId = <String, dynamic>{
+      for (final trip in trips) trip['id'] as String: trip,
+    };
     for (final leg in (journey?['legs'] as List? ?? [])) {
       final id = leg['tripId'] as String?;
       if (id != null) {
-        byId.putIfAbsent(id, () => {
-          'id': id, 'originId': leg['origin'], 'destinationId': leg['destination'],
-          'departure': leg['departure'],
-        });
+        byId.putIfAbsent(
+          id,
+          () => {
+            'id': id,
+            'originId': leg['origin'],
+            'destinationId': leg['destination'],
+            'departure': leg['departure'],
+          },
+        );
       }
     }
     return byId.values.toList();
@@ -131,7 +138,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     destination ??= trips.isNotEmpty
         ? trips.first['destinationId'] as String
         : (stops.length < 2 ? null : stops[1]['id'] as String);
-    if (selectedTrip != null && !bookingTrips.any((t) => t['id'] == selectedTrip)) {
+    if (selectedTrip != null &&
+        !bookingTrips.any((t) => t['id'] == selectedTrip)) {
       selectedTrip = null;
     }
     if (role == 'PASSENGER') {
@@ -580,7 +588,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         trailing:
                             role == 'PASSENGER' &&
                                 leg['tripId'] != null &&
-                                bookingTrips.any((trip) => trip['id'] == leg['tripId'])
+                                bookingTrips.any(
+                                  (trip) => trip['id'] == leg['tripId'],
+                                )
                             ? TextButton(
                                 onPressed: () => setState(() {
                                   selectedTrip = leg['tripId'] as String;
@@ -611,6 +621,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                                     body: {
                                       'question': question.text,
                                       'allowExternal': external,
+                                      'language': language,
                                     },
                                   )
                                   as Map,

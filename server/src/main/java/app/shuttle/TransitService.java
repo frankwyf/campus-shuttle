@@ -46,6 +46,28 @@ class TransitService {
             (r, n) -> new Trip(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getLong(5), r.getInt(6), r.getString(7)), from, until);
     }
 
+    List<Trip> referencedTrips(List<String> ids) {
+        if (ids.isEmpty()) return List.of();
+        var result = new java.util.ArrayList<Trip>();
+        for (String id : ids.stream().distinct().toList()) {
+            result.addAll(db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE id=?",
+                (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), id));
+        }
+        return result;
+    }
+
+    List<Trip> assistantTrips(long now, List<String> stops) {
+        String sql = "SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE departure>=? AND departure<=?";
+        var args = new java.util.ArrayList<Object>(List.of(now, now + 172800));
+        if (!stops.isEmpty()) {
+            String marks = String.join(",", java.util.Collections.nCopies(stops.size(), "?"));
+            sql += " AND (origin_id IN (" + marks + ") OR destination_id IN (" + marks + "))";
+            args.addAll(stops); args.addAll(stops);
+        }
+        return db.query(sql + " ORDER BY departure,id LIMIT 5",
+            (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), args.toArray());
+    }
+
     @Transactional
     public Booking book(String account, String trip, int seat, String key) {
         var tripRows = db.query("SELECT capacity, departure FROM trips WHERE id=? FOR UPDATE",

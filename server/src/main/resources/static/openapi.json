@@ -615,6 +615,55 @@
         "description": "Requires the DISPATCHER role."
       }
     },
+    "/api/stops/{id}/aliases": {
+      "post": {
+        "operationId": "post_stops_id_aliases",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AliasRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the DISPATCHER role."
+      }
+    },
     "/api/trips": {
       "get": {
         "operationId": "get_trips",
@@ -2676,6 +2725,14 @@
           },
           "allowExternal": {
             "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "zh-CN",
+              "ja"
+            ]
           }
         },
         "required": [
@@ -3280,6 +3337,27 @@
           "originId",
           "destinationId",
           "seconds"
+        ],
+        "additionalProperties": false
+      },
+      "AliasRequest": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "zh-CN",
+              "ja"
+            ]
+          },
+          "alias": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "alias"
         ],
         "additionalProperties": false
       }
