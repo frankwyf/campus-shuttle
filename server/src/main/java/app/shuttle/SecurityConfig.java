@@ -57,7 +57,7 @@ class SecurityConfig {
                 .accessDeniedHandler((request, response, error) -> response.sendError(403)))
             .authorizeHttpRequests(requests -> requests
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/api/login", "/api/health", "/openapi.json").permitAll()
+                .requestMatchers("/api/login", "/api/health", "/api/ready", "/openapi.json").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(new BearerFilter(auth), UsernamePasswordAuthenticationFilter.class);
         return http.build();

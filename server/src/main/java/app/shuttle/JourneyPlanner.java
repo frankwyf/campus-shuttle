@@ -23,15 +23,19 @@ class JourneyPlanner {
 
     private final TransitService transit;
     private final JdbcTemplate db;
+    private final RuntimeBudget budget;
 
-    JourneyPlanner(TransitService transit, JdbcTemplate db) {
+    JourneyPlanner(TransitService transit, JdbcTemplate db, RuntimeBudget budget) {
         this.transit = transit;
         this.db = db;
+        this.budget = budget;
     }
 
     Journey plan(String origin, String destination, long departure) {
-        var network = network(origin, destination, departure);
-        return solve(origin, destination, departure, network.trips(), network.paths());
+        return budget.plan(() -> {
+            var network = network(origin, destination, departure);
+            return solve(origin, destination, departure, network.trips(), network.paths());
+        });
     }
 
     private record Network(List<TransitService.Trip> trips, List<Footpath> paths) {}
@@ -49,8 +53,10 @@ class JourneyPlanner {
     }
 
     List<JourneyOption> options(String origin, String destination, long departure) {
-        var network = network(origin, destination, departure);
-        return solveOptions(origin, destination, departure, network.trips(), network.paths());
+        return budget.plan(() -> {
+            var network = network(origin, destination, departure);
+            return solveOptions(origin, destination, departure, network.trips(), network.paths());
+        });
     }
 
     static List<JourneyOption> solveOptions(String origin, String destination, long departure,

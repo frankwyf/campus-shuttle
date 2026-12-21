@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,31 +19,30 @@ import static org.springframework.http.HttpStatus.*;
 class AuthService {
     record Account(String id, String username, String role) {}
     record Login(String token, Account account, long expiresAt) {}
-    private record Attempts(long until, int count) {}
 
     private final JdbcTemplate db;
     private final PasswordEncoder passwords;
     private final SecureRandom random = new SecureRandom();
-    private final ConcurrentHashMap<String, Attempts> attempts = new ConcurrentHashMap<>();
+    private final RuntimeBudget budget;
     private final String dummyHash;
     private final TransactionTemplate transactions;
 
-    AuthService(JdbcTemplate db, PasswordEncoder passwords, TransactionTemplate transactions) {
+    AuthService(JdbcTemplate db, PasswordEncoder passwords, TransactionTemplate transactions, RuntimeBudget budget) {
         this.db = db;
         this.passwords = passwords;
         this.transactions = transactions;
+        this.budget = budget;
         this.dummyHash = passwords.encode(randomToken());
     }
 
-    synchronized Login login(String username, String password, String address) {
+    Login login(String username, String password, String address) {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) throw new ResponseStatusException(UNAUTHORIZED);
+        budget.loginAttempt(address);
+        return budget.login(() -> authenticate(username, password));
+    }
+
+    private Login authenticate(String username, String password) {
         long now = Instant.now().getEpochSecond();
-        attempts.entrySet().removeIf(entry -> entry.getValue().until() <= now);
-        Attempts previous = attempts.get(address);
-        if (previous != null && previous.count() >= 10) throw new ResponseStatusException(TOO_MANY_REQUESTS);
-        if (attempts.size() >= 10000 && previous == null) throw new ResponseStatusException(TOO_MANY_REQUESTS);
-        attempts.put(address, new Attempts(previous == null ? now + 60 : previous.until(),
-            previous == null ? 1 : previous.count() + 1));
         var rows = db.query("SELECT id, username, account_role, password_hash FROM accounts WHERE username = ? AND enabled=TRUE",
             (rs, n) -> new Object[] { new Account(rs.getString(1), rs.getString(2), rs.getString(3)), rs.getString(4) }, username);
         String hash = rows.isEmpty() ? dummyHash : (String) rows.getFirst()[1];
@@ -59,11 +57,9 @@ class AuthService {
                 throw new ResponseStatusException(UNAUTHORIZED);
             String token = randomToken();
             long expiry = Instant.now().getEpochSecond() + 3600;
-            db.update("DELETE FROM sessions WHERE expires_at <= ?", now);
             db.update("INSERT INTO sessions(token_hash, account_id, expires_at) VALUES (?, ?, ?)", hash(token), account.id(), expiry);
             return new Login(token, account, expiry);
         });
-        attempts.remove(address);
         return login;
     }
 

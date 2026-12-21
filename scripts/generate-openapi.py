@@ -81,6 +81,8 @@ def endpoint(path, method, result=None, body=None, query=(), public=False, role=
         op["responses"][code] = {"description": "Request rejected"}
     paths.setdefault("/api" + path, {})[method] = op
 
+endpoint("/ready", "get", obj(status=string), public=True)
+endpoint("/metrics", "get", role="DISPATCHER")
 endpoint("/health", "get", obj(status=string), public=True)
 endpoint("/login", "post", ref("Login"), "LoginRequest", public=True)
 endpoint("/logout", "post")

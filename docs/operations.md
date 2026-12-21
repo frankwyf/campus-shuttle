@@ -34,3 +34,31 @@ access to a disabled account through a separately reviewed database recovery
 procedure. Existing clients retain the login and account response formats.
 Requests already authorized when a change occurs may finish. New requests
 check the account state and session on every call.
+
+## Runtime limits
+
+The single-instance API admits at most four simultaneous password checks,
+eight planning requests and two external explanations. Login allows 30 attempts
+per remote address per minute and tracks at most 10,000 addresses. Busy
+requests return HTTP 429. External responses are limited to 32 KiB and 15
+seconds, with a timetable fallback. Database connections and queries have
+bounded waits. `GET /api/ready` checks the database and returns 503 when
+unavailable. Dispatcher-only `GET /api/metrics` exposes aggregate request
+counts, elapsed nanoseconds and 429 counts. Restrict this endpoint at the
+reverse proxy. Configure the proxy to overwrite client address headers and
+configure trusted proxies explicitly before enabling forwarded address
+handling. The default uses the socket peer address. Multiple replicas need
+a shared limiter and separate load testing.
+
+## Synthetic recovery drill
+
+Build the candidate JAR and run `bash scripts/test-recovery.sh /absolute/path/to/candidate.jar`
+with Docker, Java 21 and Maven available. The drill starts an isolated MySQL
+container, builds the v0.2.1 server from its tag, creates a synthetic boarded
+booking, restores a transaction-consistent dump into an empty database, and
+starts the candidate against the restored database. It checks legacy session
+compatibility, booking state, grants and revocation. It deletes only its own
+temporary container and temporary files on exit. Ports 18087 and 18088 must
+be free. The local rehearsal completed restore and migration readiness in
+2 seconds on an Apple Silicon development machine. This is a small synthetic
+dataset and does not establish a production recovery objective.
