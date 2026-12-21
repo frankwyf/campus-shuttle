@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.*;
 class ScheduleImportTest {
     @Autowired ServicePlanning planning;
     @Autowired ScheduleImport imports;
+    @Autowired JourneyPlanner planner;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     @Test
     void previewConfirmRetryAndRejectConflictsAtomically() {
@@ -36,4 +38,18 @@ class ScheduleImportTest {
         assertThatThrownBy(() -> imports.confirm(valid, "wrong", "dispatcher")).isInstanceOf(ResponseStatusException.class);
         assertThat(imports.preview(header + "bad,row").issues()).isNotEmpty();
     }
+    @Test
+    void oversizedNetworkFailsExplicitly() {
+        long departure = TransitService.now() + 10000;
+        var rows = new java.util.ArrayList<Object[]>();
+        for (int i = 0; i < 20001; i++) rows.add(new Object[]{"budget-" + i, "north", "south", departure, departure + 600});
+        db.batchUpdate("INSERT INTO trips(id,origin_id,destination_id,departure,arrival,capacity,vehicle) VALUES (?,?,?,?,?,20,'Synthetic')", rows);
+        try {
+            assertThatThrownBy(() -> planner.options("north", "south", departure))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(503));
+        } finally {
+            db.update("DELETE FROM trips WHERE id LIKE 'budget-%'");
+        }
+    }
+
 }
