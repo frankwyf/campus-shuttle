@@ -19,6 +19,18 @@ class JourneyPlanner {
     record Journey(long arrival, List<Leg> legs) {}
     record JourneyOption(String objective, int transfers, Journey journey) {}
     private record Node(String stop, long time) {}
+    private static final int MAX_TRIPS = 20000, MAX_PATHS = 10000, MAX_WORK = 2000000;
+    private static ResponseStatusException capacityExceeded() {
+        return new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+            "Timetable exceeds the planning budget");
+    }
+    private static class Work {
+        private int count;
+        void add(int amount) {
+            if (amount > MAX_WORK - count) throw capacityExceeded();
+            count += amount;
+        }
+    }
     private record Label(String stop, long time, int boardings, String key, Label previous, Leg leg) {}
 
     private final TransitService transit;
@@ -41,14 +53,18 @@ class JourneyPlanner {
     private record Network(List<TransitService.Trip> trips, List<Footpath> paths) {}
 
     private Network network(String origin, String destination, long departure) {
-        var stops = transit.stops().stream().map(TransitService.Stop::id).toList();
-        if (!stops.contains(origin) || !stops.contains(destination) || departure < 0) {
+        if (origin == null || destination == null || origin.length() > 36 || destination.length() > 36 || departure < 0)
             throw new ResponseStatusException(BAD_REQUEST);
-        }
+        int found = db.queryForObject("SELECT COUNT(*) FROM stops WHERE id IN (?,?)", Integer.class, origin, destination);
+        if (found != (origin.equals(destination) ? 1 : 2)) throw new ResponseStatusException(BAD_REQUEST);
         long horizon = Math.addExact(departure, 172800);
-        var trips = transit.trips(departure, horizon);
-        var paths = db.query("SELECT origin_id, destination_id, seconds FROM footpaths",
+        var trips = db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE departure>=? AND departure<=? ORDER BY departure,id LIMIT 20001",
+            (r,n) -> new TransitService.Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)),
+            departure, horizon);
+        if (trips.size() > MAX_TRIPS) throw capacityExceeded();
+        var paths = db.query("SELECT origin_id, destination_id, seconds FROM footpaths LIMIT 10001",
             (r, n) -> new Footpath(r.getString(1), r.getString(2), r.getInt(3)));
+        if (paths.size() > MAX_PATHS) throw capacityExceeded();
         return new Network(trips, paths);
     }
 
@@ -65,6 +81,7 @@ class JourneyPlanner {
         Map<String, List<Footpath>> walking = new HashMap<>();
         for (var trip : trips) outgoing.computeIfAbsent(trip.originId(), key -> new ArrayList<>()).add(trip);
         for (var path : paths) walking.computeIfAbsent(path.origin(), key -> new ArrayList<>()).add(path);
+        var work = new Work();
         var order = Comparator.comparingLong(Label::time).thenComparingInt(Label::boardings).thenComparing(Label::key);
         var queue = new PriorityQueue<Label>(order);
         Map<String, List<Label>> frontier = new HashMap<>();
@@ -75,6 +92,7 @@ class JourneyPlanner {
             var current = queue.remove();
             if (!frontier.get(current.stop()).contains(current) || current.stop().equals(destination)) continue;
             long ready = current.time() + (current.stop().equals(origin) ? 0 : 120);
+            work.add(1 + outgoing.getOrDefault(current.stop(), List.of()).size() + walking.getOrDefault(current.stop(), List.of()).size());
             for (var trip : outgoing.getOrDefault(current.stop(), List.of())) {
                 if (trip.departure() < ready || trip.arrival() < trip.departure()) continue;
                 var leg = new Leg(trip.id(), current.stop(), trip.destinationId(), trip.departure(), trip.arrival());
@@ -104,6 +122,7 @@ class JourneyPlanner {
         var labels = frontier.computeIfAbsent(next.stop(), key -> new ArrayList<>());
         if (labels.stream().anyMatch(existing -> dominates(existing, next))) return;
         labels.removeIf(existing -> dominates(next, existing));
+        if (labels.size() >= 256 || queue.size() >= 50000) throw capacityExceeded();
         labels.add(next);
         queue.add(next);
     }
@@ -127,6 +146,7 @@ class JourneyPlanner {
         Map<String, List<Footpath>> walking = new HashMap<>();
         for (var trip : trips) outgoing.computeIfAbsent(trip.originId(), key -> new ArrayList<>()).add(trip);
         for (var path : paths) walking.computeIfAbsent(path.origin(), key -> new ArrayList<>()).add(path);
+        var work = new Work();
         Map<String, Long> best = new HashMap<>();
         Map<String, Leg> previous = new HashMap<>();
         var queue = new PriorityQueue<Node>(Comparator.comparingLong(Node::time).thenComparing(Node::stop));
@@ -148,6 +168,7 @@ class JourneyPlanner {
             }
             // Allow two minutes for transfers after the initial departure.
             long ready = current.time() + (current.stop().equals(origin) ? 0 : 120);
+            work.add(1 + outgoing.getOrDefault(current.stop(), List.of()).size() + walking.getOrDefault(current.stop(), List.of()).size());
             for (var trip : outgoing.getOrDefault(current.stop(), List.of())) {
                 if (trip.departure() >= ready && trip.arrival() < best.getOrDefault(trip.destinationId(), Long.MAX_VALUE)) {
                     best.put(trip.destinationId(), trip.arrival());

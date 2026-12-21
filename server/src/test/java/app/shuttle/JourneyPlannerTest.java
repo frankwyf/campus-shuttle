@@ -52,4 +52,17 @@ class JourneyPlannerTest {
         assertThatThrownBy(() -> JourneyPlanner.solve("A", "C", 100, List.of(), paths))
             .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
     }
+    @Test
+    void overnightTransferAndWalkingRespectConnectionTime() {
+        long midnight = 86400;
+        var trips = List.of(
+            new TransitService.Trip("late", "A", "B", midnight - 120, midnight + 60, 10, "Synthetic"),
+            new TransitService.Trip("missed", "C", "D", midnight + 150, midnight + 250, 10, "Synthetic"),
+            new TransitService.Trip("next", "C", "D", midnight + 240, midnight + 400, 10, "Synthetic"));
+        var paths = List.of(new JourneyPlanner.Footpath("B", "C", 60));
+        var result = JourneyPlanner.solveOptions("A", "D", midnight - 180, trips, paths).getFirst().journey();
+        assertThat(result.legs()).extracting(JourneyPlanner.Leg::tripId).containsExactly("late", null, "next");
+        assertThat(result.arrival()).isEqualTo(midnight + 400);
+    }
+
 }

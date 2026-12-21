@@ -1,0 +1,37 @@
+# Planner measurements
+
+All data is synthetic. Run the optional in-memory benchmark with
+`SHUTTLE_PLANNER_BENCHMARK=true mvn -Dtest=PlannerBenchmarkTest test` in
+`server`. It uses Java's thread allocation counter when supported. The seed is
+42, with 100 stops, 4,947 trips, 20 warm-up and 100 measured queries per mode.
+The following measurements were taken on an Apple Silicon development machine
+with Java 21.0.13.1. They are observations, not service-level guarantees.
+
+| Mode | Before p50 / p95 ms | After p50 / p95 ms | After p95 allocated bytes |
+|---|---:|---:|---:|
+| Single | 0.162 / 0.222 | 0.229 / 0.293 | 201,792 |
+| Dual | 1.544 / 1.714 | 1.631 / 1.732 | 1,740,976 |
+
+Both modes had zero no-route results. The small differences do not establish
+an optimization benefit. The existing algorithm remains in use. Database
+fetches are bounded to 20,000 trips and 10,000 walking edges. Search work and
+multi-objective frontiers are also bounded. Exceeding a budget returns 503
+rather than a partial journey.
+
+## HTTP and MySQL
+
+On the same development machine, an isolated MySQL 8.4 container and Java 21
+served the seeded network with four concurrent workers and 100 queries per
+mode. Requests include authentication, database reads and JSON serialization.
+
+| Mode | p50 ms | p95 ms | Requests/s | Status |
+|---|---:|---:|---:|---|
+| Single | 18.796 | 36.322 | 186.90 | 100 × 200 |
+| Dual | 19.100 | 27.671 | 210.42 | 100 × 200 |
+
+For reproduction, start a disposable demo database and API, then pipe
+`python3 scripts/seed-planner-benchmark.py --confirm-synthetic` into that
+database's MySQL client. Set `SHUTTLE_BENCH_PASSWORD` to the synthetic demo
+password and run `python3 scripts/benchmark-http.py --workers 4 --queries 100`.
+Do not seed a shared database. The benchmark does not cover real fleet traffic
+or multi-instance capacity. Repeat on the target hardware before setting SLOs.
