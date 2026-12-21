@@ -22,9 +22,10 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     final widgets = finder.evaluate();
-    final enabled = widgets.isNotEmpty &&
+    final enabled =
+        widgets.isNotEmpty &&
         (widgets.first.widget is! FilledButton ||
-         (widgets.first.widget as FilledButton).onPressed != null);
+            (widgets.first.widget as FilledButton).onPressed != null);
     if (enabled && finder.hitTestable().evaluate().isNotEmpty) {
       await tester.tap(finder);
       await tester.pump();
@@ -55,6 +56,130 @@ Future<void> signIn(WidgetTester tester, String username) async {
   await waitFor(tester, find.text('$username · $username'));
 }
 
+Future<String> publishSyntheticJourney() async {
+  final api = ShuttleApi();
+  try {
+    final login =
+        await api.request(
+              '/login',
+              method: 'POST',
+              body: {'username': 'dispatcher', 'password': demoPassword},
+            )
+            as Map;
+    api.token = login['token'] as String;
+    await api.request(
+      '/stops',
+      method: 'POST',
+      body: {'name': 'Journey origin'},
+    );
+    await api.request(
+      '/stops',
+      method: 'POST',
+      body: {'name': 'Journey destination'},
+    );
+    final stops = await api.request('/stops') as List;
+    final origin =
+        (stops.firstWhere((s) => s['name'] == 'Journey origin') as Map)['id'];
+    final destination =
+        (stops.firstWhere((s) => s['name'] == 'Journey destination')
+            as Map)['id'];
+    final route =
+        await api.request(
+              '/routes',
+              method: 'POST',
+              body: {
+                'name': 'Journey route',
+                'originId': origin,
+                'destinationId': destination,
+              },
+            )
+            as Map;
+    final vehicle =
+        await api.request(
+              '/vehicles',
+              method: 'POST',
+              body: {'name': 'Journey vehicle', 'capacity': 12},
+            )
+            as Map;
+    final date = DateTime.now()
+        .toUtc()
+        .add(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
+    final calendar =
+        await api.request(
+              '/calendars',
+              method: 'POST',
+              body: {
+                'name': 'Journey calendar',
+                'zone': 'UTC',
+                'startDate': date,
+                'endDate': date,
+                'weekdayMask': 127,
+              },
+            )
+            as Map;
+    final csv =
+        'route_id,vehicle_id,calendar_id,local_departure,duration_seconds,service_date\n'
+        '${route['id']},${vehicle['id']},${calendar['id']},12:00,600,$date';
+    final preview =
+        await api.request(
+              '/schedule-import/preview',
+              method: 'POST',
+              body: {'csv': csv},
+            )
+            as Map;
+    expect(preview['issues'], isEmpty);
+    final result =
+        await api.request(
+              '/schedule-import/confirm',
+              method: 'POST',
+              body: {'csv': csv, 'digest': preview['digest']},
+            )
+            as Map;
+    expect(result['created'], 1);
+    final retry =
+        await api.request(
+              '/schedule-import/confirm',
+              method: 'POST',
+              body: {'csv': csv, 'digest': preview['digest']},
+            )
+            as Map;
+    expect(retry['created'], 0);
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final trips = await api.request('/trips?from=$now') as List;
+    final tripId =
+        (trips.firstWhere(
+                  (t) =>
+                      t['originId'] == origin &&
+                      t['destinationId'] == destination,
+                )
+                as Map)['id']
+            as String;
+    final inspectors = await api.request('/inspectors') as List;
+    final inspectorId =
+        (inspectors.firstWhere((a) => a['username'] == 'inspector')
+            as Map)['id'];
+    await api.request(
+      '/assignments',
+      method: 'POST',
+      body: {'inspectorId': inspectorId, 'tripId': tripId},
+    );
+    await api.request('/logout', method: 'POST');
+    return tripId;
+  } finally {
+    api.close();
+  }
+}
+
+Future<void> chooseStop(WidgetTester tester, int index, String name) async {
+  final dropdown = find.byType(DropdownButton<String>).at(index);
+  await tapVisible(tester, dropdown);
+  await tester.pumpAndSettle();
+  await tapVisible(tester, find.text(name).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -62,16 +187,22 @@ void main() {
     tester,
   ) async {
     expect(demoPassword.length, greaterThanOrEqualTo(12));
+    final tripIdExpected = await publishSyntheticJourney();
     await tester.pumpWidget(const ShuttleApp());
     await signIn(tester, 'passenger');
 
     await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Planner'));
+    await chooseStop(tester, 0, 'Journey origin');
+    await chooseStop(tester, 1, 'Journey destination');
     await tapVisible(tester, find.text('Plan from now'));
-    await waitFor(tester, find.textContaining('Fewest transfers'));
-    await tapVisible(tester, find.textContaining('Fewest transfers'));
-
-    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Overview'));
-    await tapVisible(tester, find.byIcon(Icons.event_seat).first);
+    await waitFor(tester, find.textContaining('Earliest arrival ·'));
+    await tapVisible(tester, find.text('Book'));
+    final tripDropdown = find.byType(DropdownButton<String>).first;
+    await waitFor(tester, tripDropdown);
+    expect(
+      tester.widget<DropdownButton<String>>(tripDropdown).value,
+      tripIdExpected,
+    );
     await tapVisible(tester, find.text('Reserve'));
     await waitFor(tester, find.text('CONFIRMED'));
     await tapVisible(tester, find.byType(PopupMenuButton<String>).first);
