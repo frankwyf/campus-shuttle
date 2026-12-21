@@ -1,16 +1,40 @@
-# Campus Shuttle · 校园接驳平台
-
 <p align="center">
   <img src="docs/images/hero.svg" alt="校园接驳线路示意图" width="100%">
 </p>
 
-[English](README.md) · [产品指南](docs/product.md) · [架构](docs/architecture.md) · [安全说明](docs/security.md) · [许可证](LICENSE)
+<h1 align="center">Campus Shuttle · 校园接驳平台</h1>
+<p align="center">面向校园交通的自托管行程规划、座位预约与运营工作台。</p>
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
+</p>
+<p align="center">
+  <a href="https://github.com/frankwyf/campus-shuttle/actions/workflows/ci.yml"><img src="https://github.com/frankwyf/campus-shuttle/actions/workflows/ci.yml/badge.svg" alt="持续集成"></a>
+  <a href="https://github.com/frankwyf/campus-shuttle/actions/workflows/security.yml"><img src="https://github.com/frankwyf/campus-shuttle/actions/workflows/security.yml/badge.svg" alt="安全检查"></a>
+  <a href="https://github.com/frankwyf/campus-shuttle/releases"><img src="https://img.shields.io/github/v/release/frankwyf/campus-shuttle" alt="最新版本"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT 许可证"></a>
+</p>
 
-一个可自托管的校园交通工作台。乘客规划行程和预约座位，核销员验证车票，调度员管理班表和服务。Vue Web 与 Flutter Android/iOS 客户端使用同一套 Spring Boot API。
+<p align="center"><a href="https://frankwyf.github.io/campus-shuttle/">互动产品展示 ↗</a></p>
 
-![合成数据的乘客工作台](docs/images/workspace.png)
+Campus Shuttle 将乘客、调度员和核销员连接到同一条业务流程。查询班次、规划最早到达行程、预约座位并核销限时车票。Vue Web 工作台和 Flutter Android/iOS 客户端共用 Spring Boot API。
 
-## 本地体验
+![使用合成数据的乘客工作台](docs/images/workspace.png)
+
+## 产品展示
+
+| 行程规划 | 运营工作台 |
+| --- | --- |
+| ![行程规划结果](docs/images/planner.png) | ![调度工作台](docs/images/operations.png) |
+| 综合班次、步行连接与换乘时间。 | 管理路线、服务日历、公告和事件。 |
+
+| 乘客助手 | 班表编辑 |
+| --- | --- |
+| ![助手工作台](docs/images/assistant-workspace.png) | ![服务编辑器](docs/images/service-editor.png) |
+| 查询公开班表信息并查看来源。 | 按日期准备和发布服务模板。 |
+
+助手默认使用本地数据。用户主动选择且服务端配置后，外部模型可解释公开班表信息。到达时间和运力实验使用合成数据，结果供人工参考。
+
+## 快速体验
 
 准备 Docker Compose、Python 3 和 Make，在仓库根目录运行
 
@@ -18,29 +42,27 @@
 make demo
 ```
 
-打开 [本地工作台](http://localhost:5173)，从本地生成的 `.env` 读取 `SHUTTLE_DEMO_PASSWORD`，使用 `passenger`、`dispatcher`、`inspector` 或 `observer` 登录。API 描述位于 [OpenAPI](http://localhost:8080/openapi.json)。
+打开 [本地工作台](http://localhost:5173)，使用本地生成的 `.env` 中的 `SHUTTLE_DEMO_PASSWORD`，以 `passenger`、`dispatcher`、`inspector` 或 `observer` 登录。接口说明位于 [OpenAPI](http://localhost:8080/openapi.json)。服务仅绑定本机回环地址。
 
-先以乘客身份预订并领取车票，再使用核销员账号验证。调度员可发布服务日、公告并处理事件。观察者只能查看有效授权覆盖的预订状态。运行 `make stop` 停止服务并保留数据库。
+先以乘客身份预约并领取车票，再用另一个客户端以指定核销员身份验票。调度员可审核事件并发布服务。观察者只能查看有效授权覆盖的预订。运行 `make stop` 可停止服务并保留数据库。
 
-## 产品展示
+## 文档导航
 
-| 最早到达规划 | 运营工作台 |
+| 目标 | 指南 |
 | --- | --- |
-| ![行程规划结果](docs/images/planner.png) | ![调度工作台](docs/images/operations.png) |
-| 综合班次、步行和换乘时间。 | 管理路线、车辆、日历和事件。 |
+| 了解产品 | [产品概览](docs/guides/zh-CN/index.md) · [角色操作](docs/guides/zh-CN/workflows.md) |
+| 启动演示 | [快速开始](docs/guides/zh-CN/getting-started.md) |
+| 理解系统 | [架构](docs/guides/zh-CN/architecture.md) · [业务流程图](docs/guides/zh-CN/flows.md) |
+| 了解 AI 与导航 | [AI 与评测](docs/guides/zh-CN/ai.md) |
+| 自托管运维 | [运维与安全](docs/guides/zh-CN/operations.md) |
+| 参与开发 | [开发指南](docs/guides/zh-CN/contributing.md) · [发布流程](docs/guides/zh-CN/releases.md) |
 
 ![系统架构](docs/images/architecture.svg)
 
-![只读助手数据流](docs/images/assistant.svg)
+## 使用边界
 
-助手默认使用本地班表。外部模型需服务端配置和用户主动选择。ETA 与运力实验使用合成数据，结果供人工参考。
+演示中的站点、账号和车辆位置均为虚构。真实遥测、支付、生产身份联合登录和应用商店分发需要单独集成。接入真实用户前请审阅[安全说明](docs/security.md)与[数据处理](docs/privacy.md)。漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
-## 阅读入口
+## 项目协作
 
-- [角色与操作](docs/product.md) · [业务流程图](docs/flows.md)
-- [架构与技术决策](docs/architecture.md) · [AI 评测](docs/ai.md)
-- [开发环境](docs/development.md) · [测试](docs/testing.md) · [AI 辅助开发约定](AGENTS.md)
-- [安全](docs/security.md) · [数据处理](docs/privacy.md) · [运维](docs/operations.md)
-- [发布流程](docs/release.md) · [路线图](docs/roadmap.md) · [贡献指南](CONTRIBUTING.md)
-
-演示使用虚构账号、站点和模拟车辆位置。真实遥测、支付、应用商店分发及生产身份联合登录需要单独集成。公开部署前应配置 TLS、密钥管理和共享限流，并完成部署安全审查。项目采用 [MIT](LICENSE) 许可证，第三方声明见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+[路线图](docs/roadmap.md) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [变更记录](CHANGELOG.md) · [MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY.md)

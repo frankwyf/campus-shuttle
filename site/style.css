@@ -10,3 +10,4 @@ button{background:#096b68;color:white;border:0;cursor:pointer;font-weight:700}
 :focus-visible{outline:3px solid #d57a20;outline-offset:3px}
 img{display:block;width:100%;height:auto;border-radius:12px}.panel img{margin:1rem 0 1.5rem}
 pre,#result:not(:empty){background:#e3f0ed;padding:1rem;border-radius:8px}#result{margin-top:1rem}li{margin:.5rem 0}
+header{align-items:center;flex-wrap:wrap}header nav{display:flex;gap:.4rem;flex-wrap:wrap}header button{background:transparent;color:white;border:1px solid #72908e;padding:.35rem .65rem;font-size:.9rem}header button[aria-pressed="true"]{background:#e3f0ed;color:#16343e}footer a{color:#096b68}footer{padding:1rem 0}

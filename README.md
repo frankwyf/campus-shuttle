@@ -1,23 +1,40 @@
-# Campus Shuttle
-
 <p align="center">
-  <img src="docs/images/hero.svg" alt="Campus Shuttle — a synthetic shuttle route schematic" width="100%">
+  <img src="docs/images/hero.svg" alt="Campus Shuttle route schematic" width="100%">
 </p>
 
+<h1 align="center">Campus Shuttle</h1>
+<p align="center">A self-hosted workspace for campus transit planning, reservations and service operations.</p>
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="docs/product.md">Product guide</a> ·
-  <a href="docs/architecture.md">Architecture</a> ·
-  <a href="docs/development.md">Development</a> ·
-  <a href="docs/security.md">Security</a> ·
-  <a href="LICENSE">MIT license</a>
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
+</p>
+<p align="center">
+  <a href="https://github.com/frankwyf/campus-shuttle/actions/workflows/ci.yml"><img src="https://github.com/frankwyf/campus-shuttle/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/frankwyf/campus-shuttle/actions/workflows/security.yml"><img src="https://github.com/frankwyf/campus-shuttle/actions/workflows/security.yml/badge.svg" alt="Security"></a>
+  <a href="https://github.com/frankwyf/campus-shuttle/releases"><img src="https://img.shields.io/github/v/release/frankwyf/campus-shuttle" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
-A self-hosted workspace for campus transit. Passengers plan journeys and reserve seats, inspectors validate tickets, and dispatchers manage service. A Vue web workspace and a Flutter Android/iOS client use the same Spring Boot API.
+<p align="center"><a href="https://frankwyf.github.io/campus-shuttle/">Interactive product showcase ↗</a></p>
 
-![Passenger workspace showing synthetic service timetables](docs/images/workspace.png)
+Campus Shuttle brings passengers, dispatchers and inspectors into one workflow. Explore a timetable, plan an earliest-arrival journey, reserve a seat and validate a short-lived ticket. A Vue workspace and a shared Flutter Android/iOS client use the same Spring Boot API.
 
-## Try it locally
+![Passenger workspace with a synthetic service network and timetable](docs/images/workspace.png)
+
+## See the product
+
+| Journey planning | Service operations |
+| --- | --- |
+| ![Journey planner](docs/images/planner.png) | ![Dispatcher workspace](docs/images/operations.png) |
+| Compare scheduled trips and walking connections. | Manage routes, calendars, service notices and incidents. |
+
+| Passenger assistant | Service editor |
+| --- | --- |
+| ![Assistant workspace](docs/images/assistant-workspace.png) | ![Service editor](docs/images/service-editor.png) |
+| Ask about public timetable facts and inspect the sources. | Prepare and publish service templates with explicit dates. |
+
+The assistant works locally by default. An optional model can explain public schedule facts after opt-in. ETA and capacity experiments use synthetic data and remain advisory.
+
+## Get started
 
 Install Docker with Compose, Python 3 and Make. From the repository root run
 
@@ -25,52 +42,27 @@ Install Docker with Compose, Python 3 and Make. From the repository root run
 make demo
 ```
 
-Open [localhost:5173](http://localhost:5173). Use the `SHUTTLE_DEMO_PASSWORD` value from the generated local `.env` with `passenger`, `dispatcher`, `inspector` or `observer`. The API contract is at [localhost:8080/openapi.json](http://localhost:8080/openapi.json). The demo binds to loopback and uses fictional data.
+Open [localhost:5173](http://localhost:5173). Use the generated local `.env` value `SHUTTLE_DEMO_PASSWORD` with `passenger`, `dispatcher`, `inspector` or `observer`. The API contract is at [localhost:8080/openapi.json](http://localhost:8080/openapi.json). Services bind to loopback.
 
-1. Sign in as the passenger, plan a journey and reserve a seat.
-2. Request a ticket from My bookings. Sign in as the assigned inspector in another client to check it in.
-3. Explore service calendars, notices and incident review as the dispatcher. An observer can see bookings covered by an active passenger grant.
-
-Use `make stop` to stop services while retaining the database. See [Operations](docs/operations.md) for reset and recovery guidance.
-
-## Explore the product
-
-| Journey planning | Operations |
-| --- | --- |
-| ![Journey planner with an earliest-arrival result](docs/images/planner.png) | ![Dispatcher service management workspace](docs/images/operations.png) |
-| Timetable-aware routing with walking links and a transfer buffer. | Routes, vehicles, calendars, publishing and incident review. |
-
-The optional assistant grounds responses in local timetable facts. It works without a model key. External model calls require server configuration and user opt-in. The ETA and capacity experiments use synthetic data and remain advisory.
-
-![Read-only assistant data flow](docs/images/assistant.svg)
-
-## How it works
-
-![Architecture showing clients, API, database and optional model boundary](docs/images/architecture.svg)
-
-The modular API enforces role and object authorization. MySQL stores schedules and transactional seat claims. Flyway manages schema changes. Android and iOS share Flutter application code.
-
-| Component | Location |
-| --- | --- |
-| API, migrations and tests | [server/](server/) |
-| Web workspace | [web/](web/) |
-| Android and iOS client | [mobile/](mobile/) |
-| Synthetic AI experiments | [evals/](evals/) |
-| Product showcase | [site/](site/) |
-| Guides and diagrams | [docs/](docs/) |
+Try a passenger reservation and ticket, then sign in as the assigned inspector in another client. A dispatcher can review incidents and publish service. An observer sees only actively shared bookings. Stop services with `make stop` to retain the database.
 
 ## Documentation
 
-- [Product roles and walkthrough](docs/product.md) · [Business flows](docs/flows.md)
-- [Architecture and decisions](docs/architecture.md) · [Routing and assistant evaluation](docs/ai.md)
-- [Development setup](docs/development.md) · [Testing](docs/testing.md) · [AI-assisted contributions](AGENTS.md)
-- [Security](docs/security.md) · [Data handling](docs/privacy.md) · [Operations](docs/operations.md)
-- [Release process](docs/release.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+| Start here | Guide |
+| --- | --- |
+| Evaluate the product | [Product overview](docs/guides/en/index.md) · [Role walkthroughs](docs/guides/en/workflows.md) |
+| Run a local demo | [Quick start](docs/guides/en/getting-started.md) |
+| Understand the system | [Architecture](docs/guides/en/architecture.md) · [Business flows](docs/guides/en/flows.md) |
+| Explore AI and routing | [AI and evaluation](docs/guides/en/ai.md) |
+| Operate a deployment | [Operations and security](docs/guides/en/operations.md) |
+| Contribute | [Developer guide](docs/guides/en/contributing.md) · [Release process](docs/guides/en/releases.md) |
 
-## Scope and security
+![System architecture](docs/images/architecture.svg)
 
-The demo uses synthetic stops, accounts and vehicle observations. Live telemetry, payments, store distribution and production identity federation require separate integrations. A public deployment needs TLS, secret management, shared rate limits and a deployment-specific review. Report vulnerabilities through [SECURITY.md](SECURITY.md).
+## Scope
 
-## License
+The demo uses fictional stops, accounts and simulated vehicle observations. Live telemetry, payments, production identity federation and store distribution require separate integrations. Review [security](docs/security.md) and [data handling](docs/privacy.md) before handling real users. Report vulnerabilities through [SECURITY.md](SECURITY.md).
 
-[MIT](LICENSE). Third-party notices are in [THIRD_PARTY.md](THIRD_PARTY.md).
+## Project
+
+[Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)

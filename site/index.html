@@ -8,45 +8,56 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><strong>Campus Shuttle</strong><span>Product showcase</span></header>
+  <header>
+    <strong>Campus Shuttle</strong>
+    <nav aria-label="Language">
+      <button type="button" data-language="en" lang="en">English</button>
+      <button type="button" data-language="zh-CN" lang="zh-CN">简体中文</button>
+      <button type="button" data-language="ja" lang="ja">日本語</button>
+    </nav>
+  </header>
   <main>
     <section class="hero">
       <img src="./hero.svg" alt="Campus Shuttle, a self-hosted transit workspace">
-      <h1>Plan the next campus journey.</h1>
-      <p>Explore timetable-aware routing with a fixed synthetic network. The full workspace adds reservations, ticket validation and service operations.</p>
+      <h1 data-i18n="heroTitle">Plan the next campus journey.</h1>
+      <p data-i18n="heroText">Explore timetable-aware routing with a fixed synthetic network. The full workspace adds reservations, ticket validation and service operations.</p>
     </section>
     <section class="panel">
-      <p class="eyebrow">Interactive demo</p>
-      <h2>Try the journey planner</h2>
-      <p>This offline demonstration uses a fixed synthetic timetable.</p>
+      <p class="eyebrow" data-i18n="demo">Interactive demo</p>
+      <h2 data-i18n="planner">Try the journey planner</h2>
+      <p data-i18n="demoText">This offline demonstration uses a fixed synthetic timetable.</p>
       <form id="planner">
-        <label>From <select id="origin"></select></label>
-        <label>To <select id="destination"></select></label>
-        <label>Departure <input id="departure" type="time" value="09:00" required></label>
-        <button>Find earliest arrival</button>
+        <label><span data-i18n="from">From</span> <select id="origin"></select></label>
+        <label><span data-i18n="to">To</span> <select id="destination"></select></label>
+        <label><span data-i18n="departure">Departure</span> <input id="departure" type="time" value="09:00" required></label>
+        <button data-i18n="find">Find earliest arrival</button>
       </form>
       <div id="result" aria-live="polite"></div>
     </section>
     <section class="panel">
-      <p class="eyebrow">Web workspace</p>
-      <h2>Service at a glance</h2>
+      <p class="eyebrow" data-i18n="web">Web workspace</p>
+      <h2 data-i18n="service">Service at a glance</h2>
       <img src="./workspace.png" alt="Passenger workspace with timetable and service network">
-      <h2>Operations workspace</h2>
+      <h2 data-i18n="operations">Operations workspace</h2>
       <img src="./operations.png" alt="Dispatcher route, vehicle and service calendar forms">
     </section>
     <section class="panel">
-      <p class="eyebrow">System design</p>
-      <h2>One API, two clients</h2>
+      <p class="eyebrow" data-i18n="design">System design</p>
+      <h2 data-i18n="clients">One API, two clients</h2>
       <img src="./architecture.svg" alt="Web and mobile clients connect to the API and database">
-      <h2>Read-only assistance</h2>
+      <h2 data-i18n="assistant">Read-only assistance</h2>
       <img src="./assistant.svg" alt="Local timetable facts and optional model explanation">
     </section>
     <section class="panel">
-      <h2>Run locally</h2>
-      <p>From a checkout with Docker Compose, Python 3 and Make, run</p>
+      <h2 data-i18n="run">Run locally</h2>
+      <p data-i18n="runText">From a checkout with Docker Compose, Python 3 and Make, run</p>
       <pre>make demo</pre>
-      <p>Open the local workspace on port 5173. The bundled data is synthetic.</p>
+      <p data-i18n="local">Open the local workspace on port 5173. The bundled data is synthetic.</p>
     </section>
+    <footer>
+      <a href="https://github.com/frankwyf/campus-shuttle" data-i18n="source">Source and documentation</a>
+      · <a id="guide" href="https://github.com/frankwyf/campus-shuttle/tree/main/docs/guides/en" data-i18n="guide">Product guide</a>
+    </footer>
   </main>
   <script type="module" src="./demo.mjs"></script>
 </body>
