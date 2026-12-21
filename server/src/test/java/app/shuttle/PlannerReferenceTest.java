@@ -41,6 +41,10 @@ class PlannerReferenceTest {
             try { actual = JourneyPlanner.solve("S0", "S5", 0, trips, List.of()).arrival(); }
             catch (ResponseStatusException noRoute) { actual = Long.MAX_VALUE; }
             assertThat(actual).as("synthetic network %s", sample).isEqualTo(expected);
+            long optionArrival;
+            try { optionArrival = JourneyPlanner.solveOptions("S0", "S5", 0, trips, List.of()).getFirst().journey().arrival(); }
+            catch (ResponseStatusException noRoute) { optionArrival = Long.MAX_VALUE; }
+            assertThat(optionArrival).as("option arrival for network %s", sample).isEqualTo(expected);
         }
     }
 }

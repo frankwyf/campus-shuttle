@@ -53,6 +53,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   String? inspector, tripStatusText, pendingKey, pendingTrip;
   int? pendingSeat;
   Map<String, dynamic>? journey, answer;
+  List<dynamic> journeyOptions = [];
+  String selectedObjective = 'EARLIEST_ARRIVAL';
   String? origin, destination, selectedTrip, ticket, error;
   int page = 0, seat = 1;
   bool busy = false, external = false;
@@ -150,6 +152,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       page = 0;
       ticket = null;
       journey = null;
+      journeyOptions = [];
       answer = null;
       bookings = [];
       observations = [];
@@ -158,8 +161,17 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       incidents = [];
       incidentKeys.clear();
       for (final controller in [
-        username, password, question, observerName, tripId, ticketCode,
-        notice, stopName, vehicle, departure, arrival,
+        username,
+        password,
+        question,
+        observerName,
+        tripId,
+        ticketCode,
+        notice,
+        stopName,
+        vehicle,
+        departure,
+        arrival,
       ]) {
         controller.clear();
       }
@@ -429,15 +441,39 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                     onPressed: busy || origin == null || destination == null
                         ? null
                         : () => run(() async {
+                            journey = null;
+                            journeyOptions = [];
+                            journeyOptions =
+                                await api.request(
+                                      '/journeys/options?origin=$origin&destination=$destination&departure=$now',
+                                    )
+                                    as List;
+                            selectedObjective = 'EARLIEST_ARRIVAL';
                             journey = Map<String, dynamic>.from(
-                              await api.request(
-                                    '/journeys?origin=$origin&destination=$destination&departure=$now',
-                                  )
-                                  as Map,
+                              journeyOptions.first['journey'] as Map,
                             );
                           }),
                     child: const Text('Plan from now'),
                   ),
+                  if (journeyOptions.isNotEmpty)
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final option in journeyOptions)
+                          ChoiceChip(
+                            label: Text(
+                              '${option['objective'] == 'EARLIEST_ARRIVAL' ? 'Earliest arrival' : 'Fewest transfers'} · ${option['transfers']} transfers',
+                            ),
+                            selected: selectedObjective == option['objective'],
+                            onSelected: (_) => setState(() {
+                              selectedObjective = option['objective'] as String;
+                              journey = Map<String, dynamic>.from(
+                                option['journey'] as Map,
+                              );
+                            }),
+                          ),
+                      ],
+                    ),
                   if (journey != null)
                     Text('Arrival ${time(journey!['arrival'])}'),
                   if (journey != null)

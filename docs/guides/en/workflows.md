@@ -5,7 +5,7 @@ These steps use the local demo described in [Quick start](getting-started.md). S
 ## Passenger
 
 1. Open **Overview** to inspect upcoming trips, the schematic network and notices.
-2. In **Journey planner**, select origin, destination and departure time. The result lists legs and arrival time.
+2. In **Journey planner**, select origin, destination and departure time. The result lists legs and arrival time. Select **Earliest arrival** or **Fewest transfers** to compare the suggested journeys.
 3. In **My bookings**, choose a trip and seat. A successful reservation appears in the booking list.
 4. Select **Get ticket** when ready. The code expires within five minutes or at departure, whichever comes first. Requesting a new code invalidates the previous one.
 5. Cancel a confirmed booking to release the seat. A boarded booking cannot be cancelled.

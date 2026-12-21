@@ -8,6 +8,10 @@ The planner searches the next 48 hours of scheduled trips and directed walking l
 
 The algorithm is deterministic. The test suite compares it with an independent enumeration on synthetic networks. Benchmark results depend on the machine and data size. Run the opt-in benchmark with `SHUTTLE_PLANNER_BENCHMARK=true mvn -Dtest=PlannerBenchmarkTest test` from `server/`.
 
+## Comparing journeys
+
+The planner offers earliest arrival and fewest transfers. Fewest transfers breaks ties by arrival time. A transfer is an additional shuttle boarding after the first, and walking adds no boarding. Both choices can return the same journey. The search is deterministic and separate from the optional language model.
+
 ## Read-only assistant
 
 Ask about named stops, timetables or notices. The local assistant recognizes supported English and Chinese queries and returns timetable records as sources. Mention two stops in travel order to request a journey. Ambiguous questions may need more detail.

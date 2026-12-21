@@ -5,7 +5,7 @@ The API uses JSON over HTTP. Start the [local demo](getting-started.md) and insp
 | Area | Endpoints | Access |
 | --- | --- | --- |
 | Session | `POST /api/login`, `POST /api/logout`, `GET /api/me` | Login returns a short-lived bearer token |
-| Timetables | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys` | Authenticated users |
+| Timetables | `GET /api/stops`, `GET /api/trips`, `GET /api/journeys`, `GET /api/journeys/options` | Authenticated users |
 | Bookings | `GET/POST /api/bookings`, `DELETE /api/bookings/{id}`, `POST /api/bookings/{id}/ticket` | Passenger, owned bookings |
 | Check-in | `POST /api/board` | Assigned inspector |
 | Sharing | `GET/POST /api/grants`, `DELETE /api/grants/{observerId}`, `GET /api/observations` | Passenger grants, observer access |

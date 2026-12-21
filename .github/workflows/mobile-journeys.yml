@@ -1,0 +1,92 @@
+name: Mobile journey tests
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'server/**'
+      - 'scripts/ci-mobile-journey.sh'
+      - '.github/workflows/mobile-journeys.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'server/**'
+      - 'scripts/ci-mobile-journey.sh'
+      - '.github/workflows/mobile-journeys.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-journey:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Run Android emulator journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/shuttle-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name shuttle-ci --package "system-images;android-35;google_apis;x86_64" --device pixel_2 </dev/null
+          emulator -list-avds | grep -Fx shuttle-ci
+          emulator -avd shuttle-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          # shellcheck disable=SC2016
+          if ! timeout 360 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done'; then
+            tail -40 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          bash scripts/ci-mobile-journey.sh android emulator-5554
+      - name: Verify Android release dependency inventory
+        working-directory: mobile/android
+        run: |
+          ./gradlew -I ../../scripts/android-inventory.gradle :app:shuttleNativeInventory -PshuttleInventory="$RUNNER_TEMP/android-resolved.json"
+          python3 ../../scripts/check-android-inventory.py "$RUNNER_TEMP/android-resolved.json"
+  ios-journey:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Run iOS simulator journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          candidates = [(runtime, d["udid"]) for runtime, group in devices.items()
+                        if "iOS" in runtime for d in group if d["name"].startswith("iPhone") and d.get("isAvailable")]
+          if not candidates: raise SystemExit("No available iPhone simulator")
+          print(sorted(candidates)[-1][1])
+          ')
+          xcrun simctl boot "$device" || true
+          trap 'xcrun simctl shutdown "$device" 2>/dev/null || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          bash scripts/ci-mobile-journey.sh ios "$device"

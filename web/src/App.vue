@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
-import { Api, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
+import { Api, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
 
 const api = new Api()
 const account = ref<Account | null>(null)
@@ -16,6 +16,8 @@ const bookings = ref<Booking[]>([])
 const notices = ref<Notice[]>([])
 const observations = ref<Observation[]>([])
 const journey = ref<Journey | null>(null)
+const journeyOptions = ref<JourneyOption[]>([])
+const selectedObjective = ref('EARLIEST_ARRIVAL')
 const answer = ref<Answer | null>(null)
 const ticket = ref('')
 const origin = ref('')
@@ -130,15 +132,23 @@ async function logout() {
       username.value = ''; password.value = ''; question.value = ''; external.value = false
       code.value = ''; newPassword.value = ''; newUsername.value = ''; observerName.value = ''
       observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
-      bookings.value = []; observations.value = []; incidents.value = []; incidentKey = ''; grants.value = []; inspectors.value = []; tripStatus.value = null; pendingBooking = null; journey.value = null; answer.value = null
+      bookings.value = []; observations.value = []; incidents.value = []; incidentKey = ''; grants.value = []; inspectors.value = []; tripStatus.value = null; pendingBooking = null; journey.value = null; journeyOptions.value = []; answer.value = null
     }
   })
 }
 async function plan() {
   await run(async () => {
     const time = departure.value ? Math.floor(new Date(departure.value).getTime() / 1000) : epoch()
-    journey.value = await api.request<Journey>(`/journeys?origin=${encodeURIComponent(origin.value)}&destination=${encodeURIComponent(destination.value)}&departure=${time}`)
+    journey.value = null
+    journeyOptions.value = []
+    journeyOptions.value = await api.request<JourneyOption[]>(`/journeys/options?origin=${encodeURIComponent(origin.value)}&destination=${encodeURIComponent(destination.value)}&departure=${time}`)
+    selectedObjective.value = 'EARLIEST_ARRIVAL'
+    journey.value = journeyOptions.value[0]?.journey ?? null
   })
+}
+function selectJourney(option: JourneyOption) {
+  selectedObjective.value = option.objective
+  journey.value = option.journey
 }
 async function book() {
   await run(async () => {
@@ -281,7 +291,14 @@ onMounted(() => { error.value = '' })
             <button :disabled="busy">Find earliest arrival</button>
           </form>
           <div v-if="journey" class="journey-result">
-            <p class="eyebrow">Earliest arrival</p><h2>Arrival {{ displayTime(journey.arrival) }}</h2>
+            <div class="fields" role="group" aria-label="Journey objective">
+              <button v-for="option in journeyOptions" :key="option.objective" type="button"
+                class="secondary" :aria-pressed="selectedObjective === option.objective" @click="selectJourney(option)">
+                {{ option.objective === 'EARLIEST_ARRIVAL' ? 'Earliest arrival' : 'Fewest transfers' }}
+                · {{ option.transfers }} transfers
+              </button>
+            </div>
+            <h2>Arrival {{ displayTime(journey.arrival) }}</h2>
             <ol class="journey-steps">
               <li v-for="(leg, index) in journey.legs" :key="index">
                 <span class="step-number">{{ index + 1 }}</span>

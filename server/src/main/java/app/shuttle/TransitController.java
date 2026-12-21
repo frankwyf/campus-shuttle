@@ -164,6 +164,13 @@ class TransitController {
         return planner.plan(origin, destination, departure);
     }
 
+    @GetMapping("/journeys/options")
+    List<JourneyPlanner.JourneyOption> journeyOptions(@RequestParam String origin, @RequestParam String destination,
+                                                     @RequestParam long departure) {
+        if (departure < 0 || departure > 4102444800L) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return planner.options(origin, destination, departure);
+    }
+
     @PostMapping("/bookings")
     @PreAuthorize("hasRole('PASSENGER')")
     TransitService.Booking book(@AuthenticationPrincipal AuthService.Account account, @Valid @RequestBody BookingRequest input) {

@@ -98,7 +98,7 @@ for block in re.split(r"(?m)^  (?=[a-zA-Z0-9_]+:\s*$)", lock)[1:]:
         add(name, v, f"pkg:pub/{escape(name)}@{escape(v)}", digest.group(1))
 
 bom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
-       "metadata": {"component": {"type": "application", "name": "Campus Shuttle", "version": "0.1.1"}},
+       "metadata": {"component": {"type": "application", "name": "Campus Shuttle", "version": "0.2.0"}},
        "components": [components[k] for k in sorted(components)]}
 Path(args.output).write_text(json.dumps(bom, indent=2) + "\n")
 print(f"Recorded {len(components)} components.")

@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.2.0
+
+- Compare earliest-arrival and fewest-transfer journeys in the web and mobile clients.
+- Exercise the passenger-to-inspector booking journey on Android and iOS simulators in CI.
+- Record Android release dependencies and their declared license evidence.
+
 ## 0.1.1
 
 - Bind the configured CORS policy explicitly to the security filter chain and limit the CSRF exemption to bearer-only API routes.

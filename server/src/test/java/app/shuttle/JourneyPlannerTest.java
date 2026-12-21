@@ -7,6 +7,33 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JourneyPlannerTest {
     @Test
+    void offersFastestAndFewestTransfersWithStableTies() {
+        var trips = List.of(
+            new TransitService.Trip("a", "A", "B", 100, 200, 10, "A"),
+            new TransitService.Trip("b", "B", "C", 320, 400, 10, "B"),
+            new TransitService.Trip("direct-z", "A", "C", 110, 500, 10, "D"),
+            new TransitService.Trip("direct-a", "A", "C", 110, 500, 10, "D"));
+        var options = JourneyPlanner.solveOptions("A", "C", 90, trips, List.of());
+        assertThat(options.get(0).objective()).isEqualTo("EARLIEST_ARRIVAL");
+        assertThat(options.get(0).journey().arrival()).isEqualTo(400);
+        assertThat(options.get(0).transfers()).isEqualTo(1);
+        assertThat(options.get(1).objective()).isEqualTo("FEWEST_TRANSFERS");
+        assertThat(options.get(1).transfers()).isZero();
+        assertThat(options.get(1).journey().legs()).extracting(JourneyPlanner.Leg::tripId).containsExactly("direct-a");
+        assertThat(JourneyPlanner.solveOptions("A", "C", 90, trips.reversed(), List.of())).isEqualTo(options);
+    }
+
+    @Test
+    void optionsIncludeWalkingAndRejectUnreachableStops() {
+        var paths = List.of(new JourneyPlanner.Footpath("A", "B", 60));
+        var options = JourneyPlanner.solveOptions("A", "B", 100, List.of(), paths);
+        assertThat(options.getFirst().journey().arrival()).isEqualTo(160);
+        assertThat(options.getFirst().journey().legs().getFirst().tripId()).isNull();
+        assertThatThrownBy(() -> JourneyPlanner.solveOptions("A", "C", 100, List.of(), paths))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+    }
+
+    @Test
     void choosesEarliestArrivalIncludingTransferTime() {
         var trips = List.of(
             new TransitService.Trip("a", "A", "B", 100, 200, 10, "A"),
