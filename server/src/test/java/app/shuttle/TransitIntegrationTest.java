@@ -53,6 +53,30 @@ class TransitIntegrationTest {
     }
 
     @Test
+    void bearerAuthenticationDoesNotUseAmbientCookies() throws Exception {
+        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"username\":\"passenger\",\"password\":\"integration-test-password\"}"))
+            .andExpect(status().isOk()).andExpect(header().doesNotExist("Set-Cookie"));
+
+        mvc.perform(post("/openapi.json")).andExpect(status().isForbidden());
+
+        String passenger = token("passenger");
+        mvc.perform(get("/api/me").header("Cookie", "JSESSIONID=" + passenger))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + passenger))
+            .andExpect(status().isOk());
+        mvc.perform(options("/api/bookings").header("Origin", "https://untrusted.example")
+            .header("Access-Control-Request-Method", "POST")
+            .header("Access-Control-Request-Headers", "authorization,content-type"))
+            .andExpect(status().isForbidden());
+        mvc.perform(options("/api/bookings").header("Origin", "http://localhost:5173")
+            .header("Access-Control-Request-Method", "POST")
+            .header("Access-Control-Request-Headers", "authorization,content-type"))
+            .andExpect(status().isOk()).andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+        auth.logout(passenger);
+    }
+
+    @Test
     void concurrentBookingAndTicketLifecycle() throws Exception {
         List<Future<Boolean>> results = new ArrayList<>();
         try (var workers = Executors.newFixedThreadPool(8)) {

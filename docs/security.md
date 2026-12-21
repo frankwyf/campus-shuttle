@@ -15,6 +15,10 @@ Clients are untrusted. The API authenticates bearer tokens, checks roles and ver
 - Model calls are disabled by default. Explicit client opt-in and server configuration are required. The original question, account details, bookings and vehicle labels are excluded from the model payload.
 - Local Compose credentials are generated into a mode-0600 file excluded from Git. Demo services bind to loopback.
 
+## CSRF boundary
+
+The API is stateless and authenticates only an explicit Bearer header. Login returns a token in JSON and does not set an authentication cookie. CORS allows the configured web origin and does not allow credentials. The bearer-only `/api/**` routes are exempt from CSRF checks. Other routes retain Spring’s default CSRF protection. Regression tests cover cookie-only requests, login cookies and cross-origin preflight. If cookie, HTTP Basic or other browser-managed authentication is introduced, reassess CSRF protection before enabling it.
+
 ## Deployment review
 
 Use TLS at the edge, restrict database access, rotate credentials, configure trusted proxies and apply resource limits. Use a secret manager for runtime configuration. Establish backup encryption, retention and restoration tests. Review access logs and operational monitoring for personal data. Set up shared rate limits and session controls before scaling horizontally.

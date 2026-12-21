@@ -47,10 +47,10 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, AuthService auth) throws Exception {
-        // Authentication uses an explicit Authorization header and never cookies.
-        http.csrf(csrf -> csrf.disable())
-            .cors(cors -> {})
+    SecurityFilterChain security(HttpSecurity http, AuthService auth, CorsConfigurationSource corsSource) throws Exception {
+        // Only the bearer-only API is exempt from CSRF checks.
+        http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
+            .cors(cors -> cors.configurationSource(corsSource))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, error) -> response.sendError(401))
