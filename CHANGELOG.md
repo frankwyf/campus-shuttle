@@ -2,6 +2,10 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.2.1
+
+- Bound iOS simulator journey runs and retry once after a timeout with diagnostic logging.
+
 ## 0.2.0
 
 - Compare earliest-arrival and fewest-transfer journeys in the web and mobile clients.

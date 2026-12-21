@@ -5,6 +5,7 @@ on:
       - 'mobile/**'
       - 'server/**'
       - 'scripts/ci-mobile-journey.sh'
+      - 'scripts/run-with-timeout.py'
       - '.github/workflows/mobile-journeys.yml'
   push:
     branches: [main]
@@ -12,6 +13,7 @@ on:
       - 'mobile/**'
       - 'server/**'
       - 'scripts/ci-mobile-journey.sh'
+      - 'scripts/run-with-timeout.py'
       - '.github/workflows/mobile-journeys.yml'
   workflow_dispatch:
 permissions:
@@ -86,7 +88,16 @@ jobs:
           if not candidates: raise SystemExit("No available iPhone simulator")
           print(sorted(candidates)[-1][1])
           ')
-          xcrun simctl boot "$device" || true
+          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device" || true
           trap 'xcrun simctl shutdown "$device" 2>/dev/null || true' EXIT
-          xcrun simctl bootstatus "$device" -b
-          bash scripts/ci-mobile-journey.sh ios "$device"
+          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
+          if python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"; then
+            exit 0
+          else
+            result=$?
+          fi
+          if [[ "$result" != 124 ]]; then exit "$result"; fi
+          python3 scripts/run-with-timeout.py 60 xcrun simctl shutdown "$device" || true
+          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device"
+          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
+          SHUTTLE_FLUTTER_VERBOSE=1 python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"
