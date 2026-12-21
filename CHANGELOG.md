@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+All notable changes are recorded here. Versions follow Semantic Versioning.
 
-- Initial API, web workspace and mobile client.
-- Added timetable planning, seat reservations, ticket validation and observation grants.
-- Added an optional read-only assistant and synthetic ETA and capacity experiments.
+## 0.1.0
+
+- Publish the self-hosted API, Vue workspace and Flutter Android/iOS client.
+- Add timetable-aware journeys, seat reservations, one-time ticket validation and revocable observation grants.
+- Add service templates, calendars, notices, incident review and dispatcher insights.
+- Provide a read-only local assistant with optional model explanations and synthetic ETA and capacity experiments.
+- Include multilingual guides, a static showcase, CI, security checks and a verified release workflow.
