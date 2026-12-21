@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
-import { Api, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
+import { translate, type Language } from './i18n'
+import { Api, ApiError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
 
 const api = new Api()
+const language = ref<Language>('en')
+const t = (key: string) => translate(language.value, key)
 const account = ref<Account | null>(null)
 const username = ref('')
 const password = ref('')
@@ -34,6 +37,7 @@ const capacity = ref(20)
 const newDeparture = ref('')
 const newArrival = ref('')
 const code = ref('')
+const boardSuccess = ref(false)
 const observerName = ref('')
 const observerId = ref('')
 const grants = ref<Grant[]>([])
@@ -55,6 +59,16 @@ const stopLatitude = ref<number | null>(null)
 const stopLongitude = ref<number | null>(null)
 const rerouteDestination = ref('')
 const rerouteArrival = ref('')
+const bookingTrips = computed(() => {
+  const byId = new Map(trips.value.map(t => [t.id, t]))
+  for (const leg of journey.value?.legs ?? []) {
+    if (leg.tripId && !byId.has(leg.tripId)) byId.set(leg.tripId, {
+      id: leg.tripId, originId: leg.origin, destinationId: leg.destination,
+      departure: leg.departure, arrival: leg.arrival, capacity: 0, vehicle: ''
+    })
+  }
+  return [...byId.values()]
+})
 const mappedStops = computed(() => stops.value.filter(s => s.latitude !== null && s.longitude !== null))
 function point(latitude: number, longitude: number) {
   const points = mappedStops.value
@@ -97,7 +111,14 @@ const stopLabel = (id: string) => stops.value.find(stop => stop.id === id)?.name
 async function run(action: () => Promise<void>) {
   error.value = ''
   busy.value = true
-  try { await action() } catch (e) { error.value = e instanceof Error ? e.message : 'Request failed' }
+  try { await action() } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && api.token) {
+      api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
+      bookings.value = []; journey.value = null; journeyOptions.value = []; answer.value = null
+      pendingBooking = null; grants.value = []; observations.value = []; incidents.value = []
+      error.value = 'Session expired. Please sign in again.'
+    } else error.value = e instanceof Error ? e.message : 'Request failed'
+  }
   finally { busy.value = false }
 }
 async function refresh() {
@@ -130,7 +151,7 @@ async function logout() {
     finally {
       api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
       username.value = ''; password.value = ''; question.value = ''; external.value = false
-      code.value = ''; newPassword.value = ''; newUsername.value = ''; observerName.value = ''
+      code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''; observerName.value = ''
       observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
       bookings.value = []; observations.value = []; incidents.value = []; incidentKey = ''; grants.value = []; inspectors.value = []; tripStatus.value = null; pendingBooking = null; journey.value = null; journeyOptions.value = []; answer.value = null
     }
@@ -185,6 +206,13 @@ async function createAccount() {
     newPassword.value = ''; newUsername.value = ''; await refresh()
   })
 }
+async function board() {
+  await run(async () => {
+    boardSuccess.value = false
+    await api.request('/board', 'POST', { tripId: selectedTrip.value, code: code.value })
+    code.value = ''; boardSuccess.value = true
+  })
+}
 async function issue(id: string) {
   await run(async () => { ticket.value = (await api.request<{ code: string }>('/bookings/' + id + '/ticket', 'POST')).code })
 }
@@ -212,7 +240,8 @@ onMounted(() => { error.value = '' })
   <div class="shell">
     <header class="top">
       <div class="brand"><span class="mark">S</span><div><strong>Campus Shuttle</strong><small>Transit workspace</small></div></div>
-      <div v-if="account" class="identity"><span>{{ account.username }} · {{ account.role.toLowerCase() }}</span><button class="ghost" @click="logout">Sign out</button></div>
+      <select v-model="language" aria-label="Language"><option value="en">English</option><option value="zh-CN">中文</option><option value="ja">日本語</option></select>
+      <div v-if="account" class="identity"><span>{{ account.username }} · {{ account.role.toLowerCase() }}</span><button class="ghost" @click="logout">{{ t('Sign out') }}</button></div>
     </header>
     <main v-if="!account" class="login-layout">
       <section class="intro">
@@ -221,20 +250,20 @@ onMounted(() => { error.value = '' })
         <p>Plan a trip, manage shuttle service and check in with a secure ticket.</p>
       </section>
       <form class="card login" @submit.prevent="login">
-        <h2>Sign in</h2>
-        <label>Username<input v-model="username" autocomplete="username" required maxlength="80"></label>
-        <label>Password<input v-model="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <h2>{{ t('Sign in') }}</h2>
+        <label>{{ t('Username') }}<input v-model="username" autocomplete="username" required maxlength="80"></label>
+        <label>{{ t('Password') }}<input v-model="password" type="password" autocomplete="current-password" required maxlength="128"></label>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <button :disabled="busy">Continue</button>
+        <button :disabled="busy">{{ t('Continue') }}</button>
       </form>
     </main>
     <template v-else>
       <nav class="nav" aria-label="Workspace">
-        <button v-for="item in tabs" :key="item" :class="{ active: tab === item }" @click="tab = item; error = ''">{{ item }}</button>
+        <button v-for="item in tabs" :key="item" :class="{ active: tab === item }" @click="tab = item; error = ''">{{ t(item) }}</button>
       </nav>
       <main class="content">
         <div class="eyebrow">Transit workspace</div>
-        <h1>{{ tab }}</h1>
+        <h1>{{ t(tab) }}</h1>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <template v-if="tab === 'Overview'">
           <div class="grid">
@@ -284,47 +313,49 @@ onMounted(() => { error.value = '' })
         <section v-if="tab === 'Journey planner'" class="card">
           <form @submit.prevent="plan">
             <div class="fields">
-              <label>From<select v-model="origin"><option v-for="stop in stops" :key="stop.id" :value="stop.id">{{ stop.name }}</option></select></label>
-              <label>To<select v-model="destination"><option v-for="stop in stops" :key="stop.id" :value="stop.id">{{ stop.name }}</option></select></label>
-              <label>Depart after<input type="datetime-local" v-model="departure"></label>
+              <label>{{ t('From') }}<select v-model="origin"><option v-for="stop in stops" :key="stop.id" :value="stop.id">{{ stop.name }}</option></select></label>
+              <label>{{ t('To') }}<select v-model="destination"><option v-for="stop in stops" :key="stop.id" :value="stop.id">{{ stop.name }}</option></select></label>
+              <label>{{ t('Depart after') }}<input type="datetime-local" v-model="departure"></label>
             </div>
-            <button :disabled="busy">Find earliest arrival</button>
+            <button :disabled="busy">{{ t('Find earliest arrival') }}</button>
           </form>
           <div v-if="journey" class="journey-result">
             <div class="fields" role="group" aria-label="Journey objective">
               <button v-for="option in journeyOptions" :key="option.objective" type="button"
                 class="secondary" :aria-pressed="selectedObjective === option.objective" @click="selectJourney(option)">
-                {{ option.objective === 'EARLIEST_ARRIVAL' ? 'Earliest arrival' : 'Fewest transfers' }}
+                {{ option.objective === 'EARLIEST_ARRIVAL' ? t('Earliest arrival') : t('Fewest transfers') }}
                 · {{ option.transfers }} transfers
               </button>
             </div>
-            <h2>Arrival {{ displayTime(journey.arrival) }}</h2>
+            <h2>{{ t('Arrival') }} {{ displayTime(journey.arrival) }}</h2>
             <ol class="journey-steps">
               <li v-for="(leg, index) in journey.legs" :key="index">
                 <span class="step-number">{{ index + 1 }}</span>
                 <div><strong>{{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }}</strong>
-                  <small>{{ leg.tripId ? 'Shuttle' : 'Walk' }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}</small>
+                  <small>{{ leg.tripId ? t('Shuttle') : t('Walk') }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}</small>
                 </div>
+                <button v-if="leg.tripId && account?.role === 'PASSENGER'" class="secondary" type="button"
+                  @click="selectedTrip = leg.tripId; seat = 1; tab = 'My bookings'">{{ t('Book') }}</button>
               </li>
             </ol>
           </div>
         </section>
         <template v-if="tab === 'My bookings'">
-          <section class="card"><h2>Reserve a seat</h2>
+          <section class="card"><h2>{{ t('Reserve a seat') }}</h2>
             <form @submit.prevent="book" class="fields">
-              <label>Trip<select v-model="selectedTrip" required><option disabled value="">Select a trip</option>
-                <option v-for="trip in trips" :key="trip.id" :value="trip.id">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</option>
+              <label>{{ t('Trip') }}<select v-model="selectedTrip" aria-label="Trip" required><option disabled value="">{{ t('Select a trip') }}</option>
+                <option v-for="trip in bookingTrips" :key="trip.id" :value="trip.id">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</option>
               </select></label>
-              <label>Seat<input v-model.number="seat" type="number" min="1" max="100" required></label>
-              <button :disabled="busy">Reserve</button>
+              <label>{{ t('Seat') }}<input v-model.number="seat" type="number" min="1" max="100" required></label>
+              <button :disabled="busy">{{ t('Reserve') }}</button>
             </form>
           </section>
           <section class="card"><h2>My reservations</h2>
             <div v-for="booking in bookings" :key="booking.id" class="row">
               <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }}</small></div>
               <div v-if="booking.state === 'CONFIRMED'" class="actions">
-                <button class="secondary" @click="issue(booking.id)">Get ticket</button>
-                <button class="secondary" @click="cancel(booking.id)">Cancel</button>
+                <button class="secondary" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
+                <button class="secondary" @click="cancel(booking.id)">{{ t('Cancel') }}</button>
               </div>
             </div>
             <label v-if="ticket">Short-lived ticket code<input :value="ticket" readonly @focus="($event.target as HTMLInputElement).select()"></label>
@@ -355,8 +386,8 @@ onMounted(() => { error.value = '' })
               <label>Latitude (optional)<input v-model.number="stopLatitude" type="number" step="any" min="-90" max="90"></label>
               <label>Longitude (optional)<input v-model.number="stopLongitude" type="number" step="any" min="-180" max="180"></label><button>Add stop</button></form>
             <form @submit.prevent="createTrip"><div class="fields">
-              <label>From<select v-model="origin"><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
-              <label>To<select v-model="destination"><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>{{ t('From') }}<select v-model="origin"><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>{{ t('To') }}<select v-model="destination"><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
               <label>Departure<input v-model="newDeparture" type="datetime-local" required></label>
               <label>Arrival<input v-model="newArrival" type="datetime-local" required></label>
               <label>Vehicle<input v-model="vehicle" required></label>
@@ -374,14 +405,14 @@ onMounted(() => { error.value = '' })
           </section>
           <section class="card"><h2>Account provisioning</h2>
             <form @submit.prevent="createAccount" class="fields">
-              <label>Username<input v-model="newUsername" required minlength="3" maxlength="80" autocomplete="off"></label>
+              <label>{{ t('Username') }}<input v-model="newUsername" required minlength="3" maxlength="80" autocomplete="off"></label>
               <label>Initial password<input v-model="newPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
               <label>Role<select v-model="newRole"><option>PASSENGER</option><option>OBSERVER</option><option>INSPECTOR</option></select></label>
               <button>Create account</button>
             </form>
           </section>
           <section class="card"><h2>Trip operations</h2>
-            <label>Trip<select v-model="selectedTrip"><option disabled value="">Select a trip</option><option v-for="t in trips" :key="t.id" :value="t.id">{{ t.id }} · {{ displayTime(t.departure) }}</option></select></label>
+            <label>{{ t('Trip') }}<select v-model="selectedTrip"><option disabled value="">{{ t('Select a trip') }}</option><option v-for="t in trips" :key="t.id" :value="t.id">{{ t.id }} · {{ displayTime(t.departure) }}</option></select></label>
             <form @submit.prevent="post('/trips/' + selectedTrip + '/simulate', { seconds: delay, progress })">
               <label>Simulated delay in seconds<input v-model.number="delay" type="number" min="0" max="3600"></label>
               <label>Route progress<input v-model.number="progress" type="range" min="0" max="1" step="0.01"></label><button>Update telemetry</button>
@@ -397,10 +428,11 @@ onMounted(() => { error.value = '' })
           </section>
         </template>
         <section v-if="tab === 'Check in'" class="card"><h2>Validate ticket</h2>
-          <form @submit.prevent="post('/board', { tripId: selectedTrip, code })">
+          <form @submit.prevent="board">
             <label>Trip ID<input v-model="selectedTrip" required></label>
             <label>Ticket code<input v-model="code" required autocomplete="off"></label><button>Check in</button>
           </form>
+          <p v-if="boardSuccess" role="status">Ticket accepted</p>
         </section>
         <section v-if="tab === 'Shared journeys'" class="card"><h2>Authorized status</h2>
           <div v-for="item in observations" :key="item.passengerId + item.tripId" class="row">
