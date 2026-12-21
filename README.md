@@ -68,3 +68,5 @@ The demo uses fictional stops, accounts and simulated vehicle observations. Live
 [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
 
 For a complete synthetic timetable import and booking walkthrough, see [Schedule import](docs/schedule-import.md).
+
+[v0.3.0 release notes](docs/releases/v0.3.0-en.md)

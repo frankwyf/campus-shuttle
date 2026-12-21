@@ -66,3 +66,5 @@ make demo
 ## 项目协作
 
 [路线图](docs/roadmap.md) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [变更记录](CHANGELOG.md) · [MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY.md)
+
+[v0.3.0 评估指南](docs/releases/v0.3.0-guide-zh-CN.md)
