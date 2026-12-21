@@ -24,9 +24,18 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 
 Future<void> signIn(WidgetTester tester, String username) async {
   await waitFor(tester, find.text('Continue'));
-  await tester.enterText(find.byType(TextField).at(0), username);
-  await tester.enterText(find.byType(TextField).at(1), demoPassword);
+  await tester.enterText(find.byType(TextField).first, username);
   FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  final fields = find.byType(TextField);
+  for (var i = 0; i < 50 && fields.evaluate().length < 2; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(fields.evaluate().length, greaterThanOrEqualTo(2));
+  await tester.ensureVisible(fields.last);
+  await tester.enterText(fields.last, demoPassword);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tapVisible(tester, find.text('Continue'));
   await waitFor(tester, find.text('$username · $username'));
 }
