@@ -57,7 +57,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   String selectedObjective = 'EARLIEST_ARRIVAL';
   String? origin, destination, selectedTrip, ticket, error;
   int page = 0, seat = 1;
-  bool busy = false, external = false;
+  bool busy = false, external = false, ticketAccepted = false;
 
   int get now => DateTime.now().millisecondsSinceEpoch ~/ 1000;
   String get role => account?['role'] as String? ?? '';
@@ -151,6 +151,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       account = null;
       page = 0;
       ticket = null;
+      ticketAccepted = false;
       journey = null;
       journeyOptions = [];
       answer = null;
@@ -217,6 +218,18 @@ class _ShuttleHomeState extends State<ShuttleHome> {
 
   Future<void> post(String path, Object body) => run(() async {
     await api.request(path, method: 'POST', body: body);
+    await refresh();
+  });
+
+  Future<void> checkIn() => run(() async {
+    ticketAccepted = false;
+    await api.request(
+      '/board',
+      method: 'POST',
+      body: {'tripId': tripId.text, 'code': ticketCode.text},
+    );
+    ticketAccepted = true;
+    ticketCode.clear();
     await refresh();
   });
 
@@ -649,12 +662,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   field(ticketCode, 'Ticket code'),
                   OutlinedButton(onPressed: scan, child: const Text('Scan QR')),
                   FilledButton(
-                    onPressed: () => post('/board', {
-                      'tripId': tripId.text,
-                      'code': ticketCode.text,
-                    }),
+                    onPressed: busy ? null : checkIn,
                     child: const Text('Check in'),
                   ),
+                  if (ticketAccepted) const Text('Ticket accepted'),
                 ]),
               if (pages[page] == 'Operations')
                 card('Operations', [
