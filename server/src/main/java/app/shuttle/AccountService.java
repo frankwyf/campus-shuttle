@@ -45,8 +45,47 @@ class AccountService {
         return new AuthService.Account(id, username, role);
     }
 
+    record AccountState(String id, String username, String role, boolean enabled) {}
+
+    List<AccountState> list() {
+        return db.query("SELECT id, username, account_role, enabled FROM accounts ORDER BY username",
+            (r, n) -> new AccountState(r.getString(1), r.getString(2), r.getString(3), r.getBoolean(4)));
+    }
+
+    private AccountState lock(String id) {
+        return db.query("SELECT id, username, account_role, enabled FROM accounts WHERE id=? FOR UPDATE",
+            (r, n) -> new AccountState(r.getString(1), r.getString(2), r.getString(3), r.getBoolean(4)), id)
+            .stream().findFirst().orElseThrow(() -> new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+    }
+
+    private void revoke(String id, String actor, String event) {
+        db.update("DELETE FROM sessions WHERE account_id=?", id);
+        db.update("INSERT INTO audit_events(id, actor_id, event_type, resource_id, created_at) VALUES (?, ?, ?, ?, ?)",
+            TransitService.id(), actor, event, id, TransitService.now());
+    }
+
+    @Transactional
+    public void disable(String id, String actor) {
+        AccountState account = lock(id);
+        // Dispatchers cannot be created through the API. Preserve the recovery
+        // operator even on installations that contain multiple dispatchers.
+        if (account.role().equals("DISPATCHER")) throw TransitService.conflict();
+        db.update("UPDATE accounts SET enabled=FALSE WHERE id=?", id);
+        revoke(id, actor, "ACCOUNT_DISABLED");
+    }
+
+    @Transactional
+    public void resetPassword(String id, String password, String actor) {
+        int bytes = password.getBytes(StandardCharsets.UTF_8).length;
+        if (bytes < 12 || bytes > 72) throw new ResponseStatusException(BAD_REQUEST);
+        String encoded = passwords.encode(password);
+        lock(id);
+        db.update("UPDATE accounts SET password_hash=? WHERE id=?", encoded, id);
+        revoke(id, actor, "ACCOUNT_PASSWORD_RESET");
+    }
+
     List<AuthService.Account> inspectors() {
-        return db.query("SELECT id, username, account_role FROM accounts WHERE account_role='INSPECTOR' ORDER BY username",
+        return db.query("SELECT id, username, account_role FROM accounts WHERE account_role='INSPECTOR' AND enabled=TRUE ORDER BY username",
             (r, n) -> new AuthService.Account(r.getString(1), r.getString(2), r.getString(3)));
     }
 }

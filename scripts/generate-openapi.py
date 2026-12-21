@@ -18,6 +18,8 @@ def nullable(item):
 schemas = {
     "Account": obj(id=string, username=string, role=string),
     "LoginRequest": obj(username=string, password=string),
+    "AccountState": obj(id=string, username=string, role=string, enabled=boolean),
+    "PasswordResetRequest": obj(password=string),
     "Login": obj(token=string, account=ref("Account"), expiresAt=integer),
     "AccountRequest": obj(username=string, password=string, role={"type": "string", "enum": ["PASSENGER", "OBSERVER", "INSPECTOR"]}),
     "Stop": obj(id=string, name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
@@ -83,6 +85,9 @@ endpoint("/health", "get", obj(status=string), public=True)
 endpoint("/login", "post", ref("Login"), "LoginRequest", public=True)
 endpoint("/logout", "post")
 endpoint("/me", "get", ref("Account"))
+endpoint("/accounts", "get", array(ref("AccountState")), role="DISPATCHER")
+endpoint("/accounts/{id}/disable", "post", role="DISPATCHER")
+endpoint("/accounts/{id}/reset-password", "post", body="PasswordResetRequest", role="DISPATCHER")
 endpoint("/accounts", "post", ref("Account"), "AccountRequest", role="DISPATCHER")
 endpoint("/inspectors", "get", array(ref("Account")), role="DISPATCHER")
 endpoint("/stops", "get", array(ref("Stop")))
