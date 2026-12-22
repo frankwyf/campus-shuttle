@@ -47,3 +47,21 @@ V8 と V9 の適用前にバックアップを取得します。追加マイグ�
 アカウントを無効化すると、セッション、共有許可、検札担当を失効させます。今後の確定予約を取り消して座席を解放し、未使用チケットを無効にします。乗車記録と監査履歴は保持します。パスワードの再設定ではセッションのみを失効させ、予約と共有許可は保持します。API から無効化を解除することはできません。
 
 運行管理者は公開用の取消区分と内部メモを入力できます。公開 API は固定の説明を返します。旧形式の自由記述は一般的な運行障害として表示します。内部メモは運行管理者専用 API で確認できます。
+
+## 単一インスタンスの TLS 試験導入
+
+Docker Compose v2 と信頼できる TLS 証明書を用意します。非公開ディレクトリに `tls.crt` と `tls.key` を配置します。DB パスワードは `openssl rand -hex 24` などで個別に生成します。管理者パスワードは UTF-8 で 12～72 バイトにします。
+
+保護された環境で `SHUTTLE_DB_ROOT_PASSWORD`、`SHUTTLE_MIGRATION_PASSWORD`、`SHUTTLE_DB_PASSWORD`、`SHUTTLE_TLS_DIR`、`SHUTTLE_WEB_ORIGIN`、初回のみ `SHUTTLE_BOOTSTRAP_USERNAME` と `SHUTTLE_BOOTSTRAP_PASSWORD` を設定します。実行用 DB パスワードは 32 文字以上の16進数にします。
+
+```sh
+docker compose -f ops/pilot/compose.yaml -f ops/pilot/migrate.yaml -f ops/pilot/bootstrap.yaml up -d --build --wait web
+docker compose -f ops/pilot/compose.yaml up -d --wait web edge
+unset SHUTTLE_BOOTSTRAP_USERNAME SHUTTLE_BOOTSTRAP_PASSWORD
+```
+
+入口はループバックの 8443 番にバインドします。外部公開には審査済みの入口を設定します。DB と API はホストポートを持たず、指標は入口で遮断します。移行資格情報は通常の API コンテナから除きます。Docker 管理者は環境変数を参照できます。実運用では秘密管理と暗号化バックアップを導入してください。
+
+更新時は書き込みを停止し、検証済みバックアップを取得して移行用設定を実行します。切り戻しは隔離 DB に復元し、セッションを失効させます。v0.4 の起動前に内部取消メモを公開用の説明に置換し、原本は保護されたバックアップに保持します。予約、乗車、許可、監査を確認します。バックアップ後の変更は照合が必要で、失われる可能性があります。
+
+`bash scripts/test-pilot-deployment.sh` と `bash scripts/test-mysql-recovery.sh /absolute/path/to/candidate.jar` で合成データの演習を実行できます。Docker、Java 21、Maven が必要です。演習用証明書は一時的な自己署名です。

@@ -1,0 +1,50 @@
+#!/bin/bash
+# Disposable normal-profile deployment, with a self-signed certificate for this drill only.
+set -euo pipefail
+umask 077
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d /tmp/campus-pilot-deploy.XXXXXX)
+project="campus-pilot-drill-$$"
+compose=(docker compose -p "$project" -f "$repo/ops/pilot/compose.yaml")
+cleanup() {
+  "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+export SHUTTLE_DB_ROOT_PASSWORD=$(openssl rand -hex 24)
+export SHUTTLE_MIGRATION_PASSWORD=$(openssl rand -hex 24)
+export SHUTTLE_DB_PASSWORD=$(openssl rand -hex 24)
+export SHUTTLE_BOOTSTRAP_USERNAME=pilot-dispatcher SHUTTLE_BOOTSTRAP_PASSWORD=$(openssl rand -hex 24)
+export SHUTTLE_TLS_DIR="$tmp"
+export SHUTTLE_EDGE_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+export SHUTTLE_WEB_ORIGIN="https://localhost:$SHUTTLE_EDGE_PORT"
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tmp/tls.key" -out "$tmp/tls.crt" \
+  -days 1 -subj /CN=localhost >/dev/null 2>&1
+"${compose[@]}" -f "$repo/ops/pilot/migrate.yaml" -f "$repo/ops/pilot/bootstrap.yaml" up -d --build --wait web
+# Remove bootstrap and migration credentials from the application container.
+"${compose[@]}" up -d --wait web edge
+python3 - <<'PY'
+import json, os, ssl, urllib.request, urllib.error
+base=os.environ["SHUTTLE_WEB_ORIGIN"]
+# Only the ephemeral test certificate is untrusted.
+context=ssl._create_unverified_context()
+def request(path, data=None):
+    req=urllib.request.Request(base+path, headers={"Content-Type":"application/json"},
+        data=None if data is None else json.dumps(data).encode())
+    with urllib.request.urlopen(req, context=context, timeout=15) as response:
+        return json.loads(response.read() or b"null")
+assert request("/api/ready")["status"] == "ready"
+login=request("/api/login", {"username":os.environ["SHUTTLE_BOOTSTRAP_USERNAME"],
+    "password":os.environ["SHUTTLE_BOOTSTRAP_PASSWORD"]})
+assert login["account"]["role"] == "DISPATCHER"
+try: request("/api/metrics")
+except urllib.error.HTTPError as error: assert error.code == 403
+else: raise AssertionError("Metrics exposed at edge")
+print("TLS edge, normal profile, bootstrap and restricted metrics verified.")
+PY
+if "${compose[@]}" exec -T db sh -c 'MYSQL_PWD="$MYSQL_RUNTIME_PASSWORD" mysql -ushuttle_runtime shuttle -e "CREATE TABLE forbidden_test (id INT)"' >/dev/null 2>&1; then
+  echo "Runtime database user has unexpected DDL privileges" >&2; exit 1
+fi
+dbid=$("${compose[@]}" ps -q db)
+[ "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$dbid")" = 0 ]
+echo "Database port isolation and runtime DDL restriction verified."
