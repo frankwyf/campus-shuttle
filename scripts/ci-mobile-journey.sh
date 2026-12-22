@@ -15,7 +15,7 @@ import sys, xml.etree.ElementTree as ET
 print(ET.parse(sys.argv[1]).getroot().find("{http://maven.apache.org/POM/4.0.0}version").text)
 PY
 )
-(cd "$root/server" && mvn -B -ntp -DskipTests package)
+(cd "$root/server" && bash ../scripts/retry-maven.sh -B -ntp -DskipTests package)
 # Fail before sending any test requests if another service owns the port.
 python3 - <<'PYPORT'
 import socket
@@ -46,6 +46,7 @@ done
 if [[ "$ready" != true ]]; then echo "Demo API did not start" >&2; tail -30 "$log" >&2; exit 1; fi
 cd "$root/mobile"
 flutter pub get --enforce-lockfile
+if [[ "$platform" == android ]]; then bash "$root/scripts/retry-mobile-build.sh"; fi
 set -- integration_test/booking_journey_test.dart -d "$device" \
   "--dart-define=API_BASE_URL=$base_url" "--dart-define=SHUTTLE_TEST_PASSWORD=$SHUTTLE_DEMO_PASSWORD"
 if [[ "${SHUTTLE_FLUTTER_VERBOSE:-0}" == 1 ]]; then set -- --verbose "$@"; fi

@@ -13,6 +13,9 @@ class ExperimentsTest(unittest.TestCase):
         self.assertEqual(route_scenarios(), route_scenarios())
         report = evaluate_routes()
         self.assertEqual(report["deployment"], "experimental")
+        self.assertIn("passed", report["deploymentGate"])
+        self.assertTrue(report["sparse"]["serviceDays"])
+        self.assertIn("unseenRoute", report["sparse"]["gates"])
         for scenario in ("stable", "drift", "sparse"):
             for route in range(4):
                 scores = report[scenario]["routes"][str(route)]

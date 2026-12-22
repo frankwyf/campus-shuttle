@@ -1,6 +1,7 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Specify journey details': '指定行程详情', 'Origin': '出发站', 'Destination': '目的站', 'Departure in local time': '本地出发时间',
     'Journey planner': '行程规划', 'From': '出发站', 'To': '目的站', 'Depart after': '出发时间',
     'Find earliest arrival': '查找最早到达', 'Earliest arrival': '最早到达', 'Fewest transfers': '最少换乘',
     'Arrival': '到达', 'Shuttle': '班车', 'Walk': '步行', 'Book': '预约', 'My bookings': '我的预约',
@@ -9,6 +10,7 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
   },
   ja: {
+    'Specify journey details': '経路の詳細を指定', 'Origin': '出発駅', 'Destination': '到着駅', 'Departure in local time': '現地の出発時刻',
     'Journey planner': '経路検索', 'From': '出発駅', 'To': '到着駅', 'Depart after': '出発時刻',
     'Find earliest arrival': '最早到着を検索', 'Earliest arrival': '最早到着', 'Fewest transfers': '乗換最少',
     'Arrival': '到着', 'Shuttle': 'シャトル', 'Walk': '徒歩', 'Book': '予約', 'My bookings': '予約一覧',

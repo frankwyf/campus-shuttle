@@ -26,6 +26,23 @@ Report vulnerabilities through the private channel described in [SECURITY.md](..
 
 Further guidance is in [Operations](../../operations.md).
 
+## Pilot upgrade and recovery
+
+Back up the database before V8 and V9. V8 adds cancellation records while retaining trip and booking IDs. V9 adds
+an index for bounded session cleanup. Stop writers before restoring a backup or
+rolling back to an older API. Revoke restored sessions, verify bookings,
+boarding and observer grants, and review cancellations before reopening
+traffic. Use a disposable environment for the recovery drill.
+
+The dispatcher metrics endpoint reports bounded operation distributions.
+See [measurement and capacity guidance](../../operations-metrics.md) for
+units, admission limits and reproduction. Restrict the endpoint to the
+administrative network.
+
+Successful logins remove up to 100 expired session rows using an expiry index.
+Expired tokens are rejected immediately, even before cleanup. Session records
+are retained only until a later successful login removes them.
+
 ---
 
 [English](../en/operations.md) · [简体中文](../zh-CN/operations.md) · [日本語](../ja/operations.md)

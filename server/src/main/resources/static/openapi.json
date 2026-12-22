@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Campus Shuttle API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "security": [
     {
@@ -747,6 +747,138 @@
             }
           }
         },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/trip-cancellations": {
+      "get": {
+        "operationId": "get_trip-cancellations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripCancellation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        }
+      }
+    },
+    "/api/trips/{id}/availability": {
+      "get": {
+        "operationId": "get_trips_id_availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Availability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/trips/{id}/cancel": {
+      "post": {
+        "operationId": "post_trips_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripCancelRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "Requires the DISPATCHER role."
       }
     },
@@ -2733,11 +2865,109 @@
               "zh-CN",
               "ja"
             ]
+          },
+          "originId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destinationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "departure": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "question",
           "allowExternal"
+        ],
+        "additionalProperties": false
+      },
+      "Resolution": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "departure": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "intent",
+          "origin",
+          "destination",
+          "departure",
+          "zone"
         ],
         "additionalProperties": false
       },
@@ -2771,6 +3001,16 @@
             "items": {
               "$ref": "#/components/schemas/Notice"
             }
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2778,7 +3018,58 @@
           "sources",
           "provider",
           "journey",
-          "notices"
+          "notices",
+          "resolution"
+        ],
+        "additionalProperties": false
+      },
+      "TripCancellation": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "tripId",
+          "reason",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "TripCancelRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Availability": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "availableSeats": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "state",
+          "availableSeats"
         ],
         "additionalProperties": false
       },

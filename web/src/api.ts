@@ -12,16 +12,27 @@ export interface Notice { id: string; body: string; createdAt: number }
 export interface Observation { passengerId: string; tripId: string; state: string; observedAt: number | null }
 export interface Grant { observerId: string; observerName: string; expiresAt: number }
 export interface TripStatus { tripId: string; scheduledArrival: number; predictedArrival: number; observedAt: number | null; stale: boolean; delaySeconds: number; latitude: number | null; longitude: number | null }
-export interface Answer { text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
+export interface Resolution { intent: string; origin: string | null; destination: string | null; departure: number | null; zone: string | null }
+export interface Answer { resolution: Resolution | null; text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
 
 export class ApiError extends Error {
   constructor(public status: number) { super(`Request failed (${status})`) }
 }
 
+export class StaleSessionError extends Error {}
+
 export class Api {
-  token = ''
+  onUnauthorized?: () => void
+  private session = ''
+  private generation = 0
+  get token() { return this.session }
+  set token(value: string) {
+    this.session = value
+    this.generation++
+  }
 
   async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    const generation = this.generation
     const response = await fetch('/api' + path, {
       method,
       headers: {
@@ -30,8 +41,13 @@ export class Api {
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
-    if (!response.ok) throw new ApiError(response.status)
     const text = await response.text()
+    if (generation !== this.generation) throw new StaleSessionError()
+    if (response.status === 401 && this.session && this.onUnauthorized) {
+      this.onUnauthorized()
+      throw new StaleSessionError()
+    }
+    if (!response.ok) throw new ApiError(response.status)
     return (text ? JSON.parse(text) : undefined) as T
   }
 }

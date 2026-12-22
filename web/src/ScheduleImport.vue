@@ -32,7 +32,10 @@ async function confirm() {
       <button :disabled="busy" @click="inspect">Preview</button>
       <button :disabled="busy || !preview || !!preview.issues.length" @click="confirm">Confirm publication</button>
     </div>
-    <p v-if="preview">{{ preview.rows }} rows</p>
+    <div v-if="preview">
+      <p>{{ preview.rows }} {{ preview.rows === 1 ? 'row' : 'rows' }} ready for review</p>
+      <ol><li v-for="(line, index) in csv.trim().split(/\r?\n/).slice(1, 6)" :key="index">{{ line }}</li></ol>
+    </div>
     <p v-for="issue in preview?.issues" :key="issue.line" class="error">Line {{ issue.line }} · {{ issue.message }}</p>
     <p role="status">{{ message }}</p>
   </section>

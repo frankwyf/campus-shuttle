@@ -60,6 +60,20 @@ class AuthService {
             db.update("INSERT INTO sessions(token_hash, account_id, expires_at) VALUES (?, ?, ?)", hash(token), account.id(), expiry);
             return new Login(token, account, expiry);
         });
+        // Expired tokens have no authentication value. Bound each cleanup to keep login work small.
+        try {
+            long cutoff = Instant.now().getEpochSecond();
+            var expired = db.query("SELECT token_hash FROM sessions WHERE expires_at<=? ORDER BY expires_at LIMIT 100",
+                (r,n) -> r.getString(1), cutoff);
+            if (!expired.isEmpty()) {
+                String placeholders = String.join(",", java.util.Collections.nCopies(expired.size(), "?"));
+                var args = new java.util.ArrayList<Object>();
+                args.add(cutoff); args.addAll(expired);
+                db.update("DELETE FROM sessions WHERE expires_at<=? AND token_hash IN (" + placeholders + ")", args.toArray());
+            }
+        } catch (org.springframework.dao.DataAccessException unavailable) {
+            org.slf4j.LoggerFactory.getLogger(AuthService.class).warn("Expired session cleanup failed");
+        }
         return login;
     }
 

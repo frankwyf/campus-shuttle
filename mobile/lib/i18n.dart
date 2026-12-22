@@ -1,5 +1,10 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Specify journey details': '指定行程详情',
+    'Origin': '出发站',
+    'Destination': '目的站',
+    'Choose departure time': '选择出发时间',
+    'Use current time': '使用当前时间',
     'Sign in': '登录',
     'Username': '用户名',
     'Password': '密码',
@@ -23,6 +28,11 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Specify journey details': '経路の詳細を指定',
+    'Origin': '出発駅',
+    'Destination': '到着駅',
+    'Choose departure time': '出発時刻を選択',
+    'Use current time': '現在時刻を使用',
     'Sign in': 'ログイン',
     'Username': 'ユーザー名',
     'Password': 'パスワード',

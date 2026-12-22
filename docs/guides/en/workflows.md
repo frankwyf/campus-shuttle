@@ -34,6 +34,18 @@ The passenger grants an observer access for one hour under **Share journey statu
 
 For the server-side sequence and other flows, see [Business flows](../../flows.md).
 
+## Account and trip changes
+
+Dispatchers can disable eligible accounts and reset passwords. Both revoke
+existing sessions. Historical bookings and audit records remain. Resetting
+your own password requires signing in again.
+
+To cancel a future trip, select it in **Trip operations**, enter a reason and
+confirm. Confirmed bookings become cancelled and their tickets expire
+immediately. Boarded records remain. Passengers refresh bookings to see the
+reason and can select another available trip. Seat availability is advisory
+until the reservation succeeds.
+
 ---
 
 [English](../en/workflows.md) · [简体中文](../zh-CN/workflows.md) · [日本語](../ja/workflows.md)

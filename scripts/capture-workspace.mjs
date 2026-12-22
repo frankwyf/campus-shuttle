@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const chrome = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const url = process.env.WORKSPACE_URL || 'http://127.0.0.1:5173'
-const env = await readFile(join(root, '.env'), 'utf8')
+const env = await readFile(join(root, '.env'), 'utf8').catch(() => '')
 const password = process.env.SHUTTLE_DEMO_PASSWORD || env.match(/^SHUTTLE_DEMO_PASSWORD=(.+)$/m)?.[1]
 if (!password) throw Error('Run make setup or provide the local demo password.')
 if (!['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw Error('Use a loopback demo URL.')
@@ -100,6 +100,11 @@ try {
   await evaluate("document.querySelector('main form').requestSubmit()")
   await wait("document.body.innerText.includes('Source ·')")
   await capture('assistant-workspace')
+  await tab('My bookings')
+  await wait("!!document.querySelector('select[aria-label=Trip]')")
+  await evaluate("(()=>{const s=document.querySelector('select[aria-label=Trip]');s.value='trip-1';s.dispatchEvent(new Event('change',{bubbles:true}));s.closest('form').requestSubmit()})()")
+  await wait("document.body.innerText.includes('CONFIRMED')")
+  await capture('reservation-workspace')
   await evaluate("Array.from(document.querySelectorAll('button')).find(x=>x.textContent.includes('Sign out')).click()")
   await login('dispatcher')
   await tab('Operations')
@@ -108,6 +113,16 @@ try {
   await capture('operations')
   await evaluate("Array.from(document.querySelectorAll('h2')).find(x=>x.textContent==='Service routes and vehicles').scrollIntoView({block:'start'})")
   await capture('service-editor')
+  if (process.env.CAPTURE_IMPORT_CSV) {
+    const csv = await readFile(process.env.CAPTURE_IMPORT_CSV, 'utf8')
+    await evaluate("(()=>{const e=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e," +
+      JSON.stringify(csv) + ");e.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    await evaluate("Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='Preview').click()")
+    await wait("document.body.innerText.includes('1 row ready for review')")
+    await evaluate("document.querySelector('textarea').scrollIntoView({block:'center'})")
+    await capture('import-preview')
+  }
+
 } finally {
   ws?.close()
   if (browser.pid && browser.exitCode === null) {

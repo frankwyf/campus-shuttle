@@ -38,8 +38,14 @@ schemas = {
     "Leg": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer),
     "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
     "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
-    "Question": obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]}),
-    "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice"))),
+    "Question": {**obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]},
+                        originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string)),
+                 "required": ["question", "allowExternal"]},
+    "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string)),
+    "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
+    "TripCancellation": obj(tripId=string, reason=string, createdAt=integer),
+    "TripCancelRequest": obj(reason=string),
+    "Availability": obj(state=string, availableSeats=integer),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
     "RerouteRequest": obj(destinationId=string, arrival=integer),
@@ -106,6 +112,9 @@ endpoint("/stops/{id}/aliases", "post", body="AliasRequest", role="DISPATCHER")
 endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
 endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
 endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")
+endpoint("/trip-cancellations", "get", array(ref("TripCancellation")))
+endpoint("/trips/{id}/availability", "get", ref("Availability"))
+endpoint("/trips/{id}/cancel", "post", body="TripCancelRequest", role="DISPATCHER")
 endpoint("/trips/{id}/status", "get", ref("TripStatus"))
 endpoint("/trips/{id}/simulate", "post", body="DelayRequest", role="DISPATCHER")
 endpoint("/trips/{id}/reroute", "post", body="RerouteRequest", role="DISPATCHER")
@@ -134,7 +143,7 @@ for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars"
 endpoint("/calendars/{id}/exceptions", "post", body="ExceptionRequest", role="DISPATCHER")
 endpoint("/templates/{id}/publish", "post", obj(published=integer), "PublishRequest", role="DISPATCHER")
 endpoint("/footpaths", "post", body="FootpathRequest", role="DISPATCHER")
-spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.3.0"},
+spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.4.0"},
         "security": [{"bearerAuth": []}], "paths": paths,
         "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
                        "schemas": schemas}}

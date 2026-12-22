@@ -1,0 +1,415 @@
+{
+  "environment": "Apple Silicon, Java 21, separate local H2 2.5.252 TCP, seed 42, 100 stops and 4947 trips",
+  "results": [
+    {
+      "scenario": "dense",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 25.85,
+      "p95_ms": 93.146,
+      "p99_ms": 93.245,
+      "requests_per_second": 120.62,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26558464,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 2,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 17.75,
+      "p95_ms": 20.58,
+      "p99_ms": 22.406,
+      "requests_per_second": 224.72,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26640384,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 19.758,
+      "p95_ms": 33.924,
+      "p99_ms": 34.287,
+      "requests_per_second": 190.19,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26705920,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 2,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 16.26,
+      "p95_ms": 18.837,
+      "p99_ms": 20.254,
+      "requests_per_second": 243.32,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26722304,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 7.486,
+      "p95_ms": 42.946,
+      "p99_ms": 45.214,
+      "requests_per_second": 842.69,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 26820608,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 2,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 5.232,
+      "p95_ms": 29.212,
+      "p99_ms": 29.644,
+      "requests_per_second": 1318.78,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 26886144,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 3.996,
+      "p95_ms": 27.19,
+      "p99_ms": 27.441,
+      "requests_per_second": 1395.45,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 26951680,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "dense",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 2,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 4.732,
+      "p95_ms": 27.327,
+      "p99_ms": 28.393,
+      "requests_per_second": 1073.34,
+      "statuses": {
+        "200": 9,
+        "429": 31
+      },
+      "errorRate": 0.775,
+      "clientMaxRss": 27000832,
+      "serverRssKiB": 434688
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 19.857,
+      "p95_ms": 60.027,
+      "p99_ms": 60.501,
+      "requests_per_second": 143.08,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26394624,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 2,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 14.974,
+      "p95_ms": 17.823,
+      "p99_ms": 17.981,
+      "requests_per_second": 257.72,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26443776,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 18.838,
+      "p95_ms": 36.87,
+      "p99_ms": 37.358,
+      "requests_per_second": 188.06,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26525696,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 2,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 14.563,
+      "p95_ms": 17.963,
+      "p99_ms": 19.39,
+      "requests_per_second": 265.68,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26558464,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 4.902,
+      "p95_ms": 29.56,
+      "p99_ms": 30.571,
+      "requests_per_second": 1218.13,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 27181056,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 2,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 5.462,
+      "p95_ms": 30.183,
+      "p99_ms": 30.683,
+      "requests_per_second": 1259.68,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 27295744,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 3.264,
+      "p95_ms": 23.526,
+      "p99_ms": 24.034,
+      "requests_per_second": 1615.1,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 27361280,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "cross-day",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 2,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 2.482,
+      "p95_ms": 22.528,
+      "p99_ms": 23.446,
+      "requests_per_second": 1622.81,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 27426816,
+      "serverRssKiB": 445744
+    },
+    {
+      "scenario": "dense-import",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": true,
+      "p50_ms": 19.988,
+      "p95_ms": 72.79,
+      "p99_ms": 73.393,
+      "requests_per_second": 97.3,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26476544,
+      "serverRssKiB": 390288
+    },
+    {
+      "scenario": "dense-import",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 4,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 29.895,
+      "p95_ms": 38.199,
+      "p99_ms": 38.592,
+      "requests_per_second": 137.58,
+      "statuses": {
+        "200": 40
+      },
+      "errorRate": 0.0,
+      "clientMaxRss": 26558464,
+      "serverRssKiB": 390288
+    },
+    {
+      "scenario": "dense-import",
+      "mode": "journeys",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": true,
+      "p50_ms": 10.553,
+      "p95_ms": 44.606,
+      "p99_ms": 44.751,
+      "requests_per_second": 192.18,
+      "statuses": {
+        "200": 11,
+        "429": 29
+      },
+      "errorRate": 0.725,
+      "clientMaxRss": 26984448,
+      "serverRssKiB": 390288
+    },
+    {
+      "scenario": "dense-import",
+      "mode": "journeys/options",
+      "seed": 42,
+      "pass": 1,
+      "workers": 16,
+      "queries": 40,
+      "departureOffset": 0,
+      "concurrentImport": false,
+      "p50_ms": 5.474,
+      "p95_ms": 38.877,
+      "p99_ms": 38.932,
+      "requests_per_second": 1012.27,
+      "statuses": {
+        "200": 8,
+        "429": 32
+      },
+      "errorRate": 0.8,
+      "clientMaxRss": 27049984,
+      "serverRssKiB": 390288
+    }
+  ]
+}

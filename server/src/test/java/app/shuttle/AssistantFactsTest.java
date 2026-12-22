@@ -13,6 +13,12 @@ class AssistantFactsTest {
     @Autowired StopNames names;
     @Autowired AssistantService assistant;
     @Autowired tools.jackson.databind.ObjectMapper json;
+    @Autowired TransitService transit;
+    @Autowired JourneyPlanner planner;
+    @Autowired AssistantIntent intents;
+    @Autowired RuntimeBudget budget;
+    @Autowired RuntimeMetrics metrics;
+    record EvaluationCase(String language, String question, String intent, String provider, java.util.List<String> tripIds, String origin, String destination) {}
     record Case(String language, String question, String provider, boolean journey) {}
 
     @Test
@@ -31,6 +37,54 @@ class AssistantFactsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void frozenEvaluationChecksIntentEntitiesTimeAndExactReferences() throws Exception {
+        try (var input = getClass().getResourceAsStream("/assistant-evaluation-v1.json")) {
+            var cases = json.readValue(input, EvaluationCase[].class);
+            for (String language : java.util.List.of("en", "zh-CN", "ja"))
+                assertThat(java.util.Arrays.stream(cases).filter(c -> c.language().equals(language)).count()).isEqualTo(20);
+            for (var c : cases) {
+                var answer = assistant.answer(new AssistantService.Question(c.question(), false, c.language()), "passenger");
+                assertThat(answer.resolution().intent()).as(c.question() + " intent").isEqualTo(c.intent());
+                assertThat(answer.provider()).as(c.question() + " fallback").isEqualTo(c.provider());
+                assertThat(answer.sources()).as(c.question() + " references").extracting(TransitService.Trip::id)
+                    .containsExactlyElementsOf(c.tripIds());
+                assertThat(answer.resolution().origin()).as(c.question() + " origin").isEqualTo(c.origin());
+                assertThat(answer.resolution().destination()).as(c.question() + " destination").isEqualTo(c.destination());
+                if (!c.intent().equals("clarify"))
+                    assertThat(answer.resolution().departure()).as(c.question() + " time").isNotNull();
+            }
+        }
+    }
+
+    @Test
+    void modelCannotAddOrAlterFacts() {
+        var client = org.mockito.Mockito.mock(ModelClient.class);
+        var service = new AssistantService(transit, planner, names, intents, client, json, "synthetic", "test-model", budget, metrics);
+        org.mockito.Mockito.when(client.explain(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(java.util.Optional.of("{\"intent\":\"departures\",\"style\":\"detailed\",\"tripIds\":[\"trip-1\",\"trip-3\"]}"))
+            .thenReturn(java.util.Optional.of("{\"intent\":\"departures\",\"style\":\"detailed\",\"tripIds\":[\"invented\"]}"))
+            .thenReturn(java.util.Optional.of("free text with invented times"))
+            .thenReturn(java.util.Optional.empty());
+        var question = new AssistantService.Question("next North Gate", true, "en");
+        assertThat(service.answer(question, "passenger").provider()).isEqualTo("model");
+        for (int i = 0; i < 3; i++) {
+            var answer = service.answer(question, "passenger");
+            assertThat(answer.provider()).isEqualTo("timetable");
+            assertThat(answer.sources()).extracting(TransitService.Trip::id).containsExactly("trip-1", "trip-3");
+        }
+    }
+
+    @Test
+    void structuredTimeAndMissingZone() {
+        var question = new AssistantService.Question("Plan journey", false, "en", "north", "south",
+            TransitService.now(), "UTC");
+        assertThat(assistant.answer(question, "passenger").resolution().intent()).isEqualTo("journey");
+        var missingZone = new AssistantService.Question("Plan journey", false, "en", "north", "south",
+            TransitService.now(), null);
+        assertThat(assistant.answer(missingZone, "passenger").provider()).isEqualTo("clarify");
     }
 
     @Test

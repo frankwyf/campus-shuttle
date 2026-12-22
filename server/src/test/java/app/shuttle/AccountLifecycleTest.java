@@ -57,6 +57,19 @@ class AccountLifecycleTest {
     }
 
     @Test
+    void expiredSessionsAreRemovedInBoundedBatches() {
+        var rows = new java.util.ArrayList<Object[]>();
+        for (int i = 0; i < 250; i++)
+            rows.add(new Object[]{AuthService.hash("synthetic-expired-" + i), "passenger", 1L});
+        db.batchUpdate("INSERT INTO sessions(token_hash,account_id,expires_at) VALUES (?,?,?)", rows);
+        login("passenger", "integration-test-password");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM sessions WHERE expires_at=1", Integer.class)).isEqualTo(150);
+        login("passenger", "integration-test-password");
+        login("passenger", "integration-test-password");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM sessions WHERE expires_at=1", Integer.class)).isZero();
+    }
+
+    @Test
     void concurrentLoginCannotSurviveDisable() throws Exception {
         var account = accounts.create("race-user", "initial-test-password", "PASSENGER", "dispatcher");
         var start = new CountDownLatch(1);

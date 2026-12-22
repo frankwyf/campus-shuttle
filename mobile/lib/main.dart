@@ -55,11 +55,15 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   int? pendingSeat;
   Map<String, dynamic>? journey, answer;
   List<dynamic> journeyOptions = [];
+  Map<String, String> cancellations = {};
+  String availability = '';
   String selectedObjective = 'EARLIEST_ARRIVAL';
   String? origin, destination, selectedTrip, ticket, error;
   int page = 0, seat = 1;
   String language = 'en';
-  DateTime? planDeparture;
+  DateTime? planDeparture, assistantDeparture;
+  bool confirmJourney = false;
+  String? assistantOrigin, assistantDestination;
   String t(String key) => translate(language, key);
   bool busy = false, external = false, ticketAccepted = false;
 
@@ -111,6 +115,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       await action();
     } catch (e) {
       if (mounted) {
+        if (e is StaleSessionException) return;
         if (e is ApiException && e.status == 401 && api.token.isNotEmpty) {
           clearSession();
           setState(() => error = 'Session expired. Please sign in again.');
@@ -123,15 +128,30 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     }
   }
 
+  Future<void> selectBookingTrip(String? id) async {
+    setState(() { selectedTrip = id; availability = ''; });
+    if (id == null) return;
+    try {
+      final result = await api.request('/trips/$id/availability');
+      if (mounted && selectedTrip == id) {
+        setState(() => availability = "${result['state']} · ${result['availableSeats']}");
+      }
+    } catch (_) {
+      // The reservation endpoint remains authoritative.
+    }
+  }
+
   Future<void> refresh() async {
     final data = await Future.wait([
       api.request('/stops'),
       api.request('/trips?from=$now'),
       api.request('/notices'),
+      api.request('/trip-cancellations'),
     ]);
     stops = data[0] as List;
     trips = data[1] as List;
     notices = data[2] as List;
+    cancellations = {for (final c in data[3] as List) c['tripId'] as String: c['reason'] as String};
     origin ??= trips.isNotEmpty
         ? trips.first['originId'] as String
         : (stops.isEmpty ? null : stops.first['id'] as String);
@@ -186,6 +206,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     journeyOptions = [];
     answer = null;
     bookings = [];
+    cancellations = {}; availability = '';
     observations = [];
     grants = [];
     inspectors = [];
@@ -214,8 +235,13 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     selectedTrip = null;
     inspector = null;
     pendingKey = null;
+    pendingTrip = null;
+    pendingSeat = null;
+    seat = 1;
+    selectedObjective = 'EARLIEST_ARRIVAL';
     tripStatusText = null;
-    planDeparture = null;
+    planDeparture = null; assistantDeparture = null; confirmJourney = false;
+    assistantOrigin = null; assistantDestination = null;
   }
 
   Future<void> logout() => run(() async {
@@ -225,6 +251,22 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       clearSession();
     }
   });
+
+  String _offsetZone(DateTime value) {
+    final minutes = value.timeZoneOffset.inMinutes;
+    final absolute = minutes.abs();
+    return '${minutes < 0 ? '-' : '+'}${(absolute ~/ 60).toString().padLeft(2, '0')}:${(absolute % 60).toString().padLeft(2, '0')}';
+  }
+
+  Future<void> chooseAssistantDeparture() async {
+    final current = assistantDeparture ?? DateTime.now();
+    final date = await showDatePicker(context: context, initialDate: current,
+      firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 30)));
+    if (date == null || !mounted) return;
+    final clock = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(current));
+    if (clock == null || !mounted) return;
+    setState(() => assistantDeparture = DateTime(date.year, date.month, date.day, clock.hour, clock.minute));
+  }
 
   Future<void> chooseDeparture() async {
     final current = planDeparture ?? DateTime.now();
@@ -605,31 +647,55 @@ class _ShuttleHomeState extends State<ShuttleHome> {
               if (pages[page] == 'Assistant')
                 card('Timetable assistant', [
                   field(question, 'Ask about a stop'),
+                  SwitchListTile(title: Text(t('Specify journey details')), value: confirmJourney,
+                    onChanged: (v) => setState(() => confirmJourney = v)),
+                  if (confirmJourney) ...[
+                    DropdownButton<String>(isExpanded: true, value: assistantOrigin, hint: Text(t('Origin')),
+                      items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
+                      onChanged: (v) => setState(() => assistantOrigin = v)),
+                    DropdownButton<String>(isExpanded: true, value: assistantDestination, hint: Text(t('Destination')),
+                      items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
+                      onChanged: (v) => setState(() => assistantDestination = v)),
+                    OutlinedButton(onPressed: chooseAssistantDeparture, child: Text(assistantDeparture == null
+                      ? t('Choose departure time') : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})')),
+                    if (assistantDeparture != null) TextButton(onPressed: () => setState(() => assistantDeparture = null),
+                      child: Text(t('Use current time'))),
+                  ],
                   SwitchListTile(
                     title: const Text('Allow external model for public facts'),
                     value: external,
                     onChanged: (v) => setState(() => external = v),
                   ),
                   FilledButton(
-                    onPressed: busy
+                    onPressed: busy || (confirmJourney && (assistantOrigin == null || assistantDestination == null))
                         ? null
-                        : () => run(() async {
-                            answer = Map<String, dynamic>.from(
-                              await api.request(
-                                    '/assistant',
-                                    method: 'POST',
-                                    body: {
-                                      'question': question.text,
-                                      'allowExternal': external,
-                                      'language': language,
-                                    },
-                                  )
-                                  as Map,
-                            );
-                          }),
+                        : () {
+                            final allowExternal = external;
+                            setState(() => external = false);
+                            run(() async {
+                              answer = Map<String, dynamic>.from(
+                                await api.request(
+                                      '/assistant',
+                                      method: 'POST',
+                                      body: {
+                                        'question': question.text,
+                                        'allowExternal': allowExternal,
+                                        'language': language,
+                                        if (confirmJourney) 'originId': assistantOrigin,
+                                        if (confirmJourney) 'destinationId': assistantDestination,
+                                        if (confirmJourney && assistantDeparture != null) 'departure': assistantDeparture!.millisecondsSinceEpoch ~/ 1000,
+                                        if (confirmJourney && assistantDeparture != null) 'zone': _offsetZone(assistantDeparture!),
+                                      },
+                                    )
+                                    as Map,
+                              );
+                            });
+                          },
                     child: const Text('Ask'),
                   ),
                   if (answer != null) Text(answer!['text'] as String),
+                  if (answer?['resolution']?['departure'] != null && answer?['resolution']?['intent'] != 'general')
+                    Text("${answer!['resolution']['intent']} · ${time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}"),
                   if (answer?['journey'] != null)
                     Text('Arrival ${time(answer!['journey']['arrival'])}'),
                   if (answer != null)
@@ -656,8 +722,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => setState(() => selectedTrip = v),
+                    onChanged: selectBookingTrip,
                   ),
+                  if (availability.isNotEmpty) Text(availability),
                   Row(
                     children: [
                       IconButton(
@@ -684,7 +751,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   for (final b in bookings)
                     ListTile(
                       title: Text('${b['tripId']} · Seat ${b['seat']}'),
-                      subtitle: Text(b['state'] as String),
+                      subtitle: Text(cancellations[b['tripId']] == null
+                          ? b['state'] as String
+                          : "${b['state']} · ${cancellations[b['tripId']]}"),
                       trailing: b['state'] == 'CONFIRMED'
                           ? PopupMenuButton<String>(
                               onSelected: (v) => v == 'ticket'

@@ -10,6 +10,8 @@ class ApiException implements Exception {
   String toString() => 'Request failed ($status)';
 }
 
+class StaleSessionException implements Exception {}
+
 class ShuttleApi {
   ShuttleApi({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
@@ -28,13 +30,20 @@ class ShuttleApi {
 
   final http.Client _client;
   String baseUrl;
-  String token = '';
+  String _token = '';
+  int _generation = 0;
+  String get token => _token;
+  set token(String value) {
+    _token = value;
+    _generation++;
+  }
 
   Future<dynamic> request(
     String path, {
     String method = 'GET',
     Object? body,
   }) async {
+    final generation = _generation;
     final request = http.Request(method, Uri.parse('$baseUrl$path'));
     if (token.isNotEmpty) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
@@ -44,6 +53,7 @@ class ShuttleApi {
     final response = await http.Response.fromStream(
       await _client.send(request).timeout(const Duration(seconds: 20)),
     ).timeout(const Duration(seconds: 20));
+    if (generation != _generation) throw StaleSessionException();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(response.statusCode);
     }

@@ -32,6 +32,10 @@ class StopNames {
             TransitService.id(), actor, "STOP_ALIAS_CREATED", id, TransitService.now());
     }
 
+    private static boolean asciiWord(char c) {
+        return c < 128 && (Character.isLetterOrDigit(c) || c == '_');
+    }
+
     List<Match> match(String query, String language) {
         Map<String, HashSet<String>> names = new HashMap<>();
         for (var stop : transit.stops())
@@ -43,7 +47,13 @@ class StopNames {
         names.forEach((name, ids) -> {
             if (!name.isEmpty()) {
                 int pos = query.indexOf(name);
-                if (pos >= 0) candidates.add(new Match(pos, name, ids.stream().sorted().toList()));
+                while (pos >= 0) {
+                    boolean left = pos == 0 || !asciiWord(name.charAt(0)) || !asciiWord(query.charAt(pos-1));
+                    int end = pos + name.length();
+                    boolean right = end == query.length() || !asciiWord(name.charAt(name.length()-1)) || !asciiWord(query.charAt(end));
+                    if (left && right) candidates.add(new Match(pos, name, ids.stream().sorted().toList()));
+                    pos = query.indexOf(name, pos + name.length());
+                }
             }
         });
         candidates.sort(Comparator.comparingInt(Match::position).thenComparing(

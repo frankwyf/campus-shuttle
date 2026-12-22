@@ -50,7 +50,7 @@ An observer can request status only for a trip with a confirmed or boarded booki
 
 ![Assistant flow](images/assistant.svg)
 
-Local intent recognition selects timetable and notice facts. Two named stops invoke the deterministic planner. An optional provider receives public schedule fields after opt-in. Missing configuration, timeouts and provider errors return a local answer. The assistant cannot modify bookings or schedules.
+Local intent recognition selects timetable and notice facts. Two named stops invoke the deterministic planner. An optional provider receives public schedule fields after per-request opt-in and selects known references and a display style. The server renders the facts. Missing configuration, timeouts and provider errors return a local answer. The assistant cannot modify bookings or schedules.
 
 ## Operations and incident review
 
@@ -79,3 +79,27 @@ flowchart LR
 ```
 
 The release and showcase workflows require maintainer action. See [Release process](release.md).
+
+## Service publication and cancellation
+
+![Service lifecycle](images/publication.svg)
+
+Manual publication and CSV confirmation share a transaction lock and
+service-slot validation. A slot consists of route, vehicle, calendar, local
+departure and service date. Ambiguous or missing local times require a new
+time selection. A cancelled trip is excluded from planning and new bookings.
+
+```mermaid
+sequenceDiagram
+  actor D as Dispatcher
+  participant A as API
+  participant DB as Database
+  D->>A: Cancel future trip with reason
+  A->>DB: Lock trip and confirmed bookings
+  A->>DB: Record cancellation and revoke tickets
+  A->>DB: Release confirmed seat claims and audit
+  A-->>D: Cancellation confirmed
+```
+
+Boarded bookings remain in the history. Passengers can refresh their bookings
+to see the cancellation reason and choose another trip.

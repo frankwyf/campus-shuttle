@@ -6,9 +6,19 @@
 
 ![Local assistant with timetable sources](images/assistant-workspace.png)
 
-The assistant recognizes stop names and common English and Chinese timetable, cancellation and notice questions. Two named stops are sent to the deterministic journey planner in their order of appearance. Timetable entries and notices are returned as sources. Unrecognized questions ask for more specific input.
+The assistant recognizes supported English, Chinese and Japanese stop names and
+service intents. Direction and time ambiguities request clarification. Structured
+origin, destination, departure and zone fields support explicit confirmation.
+Journey sources follow the planner's trip IDs, including walking-only results.
 
-The default provider uses local data. An optional OpenAI integration can explain public timetable facts when `SHUTTLE_AI_KEY` and `SHUTTLE_AI_MODEL` are configured and the user opts in. Requests have a timeout and a per-account in-process limit. Provider errors fall back to the local answer. The model receives schedule fields and stop names. It has no write tools and does not receive the original question or account data. Generated text may contain errors, so the interface displays source records.
+The optional model requires server configuration and a separate opt-in for each
+request. It receives public trip IDs, stop names and times. It selects an
+allowed display style and must return the exact known references. The server
+renders the answer from its own facts. Invalid output, timeouts and provider
+errors fall back to local facts. Questions, credentials and bookings remain local.
+The [fixed evaluation](../server/src/test/resources/assistant-evaluation-v1.json)
+checks 20 cases per language for intent, entities, time presence and exact
+references. It measures the specified cases only.
 
 ## ETA experiment
 
