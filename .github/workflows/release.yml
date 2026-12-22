@@ -95,6 +95,7 @@ jobs:
       actions: read
       attestations: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: release-candidate
@@ -111,4 +112,5 @@ jobs:
           for file in artifacts/*; do
             gh attestation verify "$file" --repo "$REPO" --source-digest "$WORKFLOW_SHA"
           done
-          gh release create "$TAG" artifacts/* --repo "$REPO" --verify-tag --title "$TAG" --generate-notes
+          python3 scripts/build-release-notes.py --tag "$TAG" --repo "$REPO" --sha "$WORKFLOW_SHA" --output "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" artifacts/* --repo "$REPO" --verify-tag --title "$TAG" --notes "$(cat "$RUNNER_TEMP/release-notes.md")" --generate-notes

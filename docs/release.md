@@ -15,6 +15,11 @@ Enable pull requests and required CI checks on the default branch. Enable Depend
 
 Create a version tag on a reviewed commit from `main`. Run the manual release workflow with that existing tag. It verifies the tag is reachable from `main`, rebuilds the API and web, checks the mobile source, and creates a source archive and a CycloneDX inventory of packaged API libraries and locked client packages. It scans the release artifacts for common sensitive paths and credentials before publishing checksums. The workflow requires explicit invocation and repository write permission.
 
+The published body includes the reviewed Chinese, Japanese and English notes
+from `docs/releases/<tag>-<language>.md`, followed by GitHub's generated change
+list. Repository links in the notes are pinned to the release commit. All three
+note files must exist before running the workflow.
+
 Debug APKs are intended for local testing and can contain build paths. Android and iOS distribution signing, HTTPS endpoint configuration and app store submission are separate processes. Never commit signing keys or provisioning profiles. After publication, verify anonymous clone, Quick Start, required checks, tag, release assets and checksums.
 
 The inventory covers packaged Java libraries, npm packages and hosted Dart packages. Native Android and iOS transitive dependencies require separate platform inventories before distributing signed applications.
