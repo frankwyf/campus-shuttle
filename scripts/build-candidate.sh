@@ -5,6 +5,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd)
 sha=${1:?Pass the full main commit SHA}
 output=${2:?Pass a new private output directory}
+# Resolve the caller's path before changing into the temporary source tree.
+case "$output" in /*) ;; *) output="$PWD/$output" ;; esac
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Expected full SHA" >&2; exit 1; }
 [ "$(git -C "$repo" rev-parse refs/remotes/origin/main)" = "$sha" ] || {
   echo "Candidate must match the fetched origin/main commit" >&2; exit 1;
