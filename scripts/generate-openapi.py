@@ -27,6 +27,7 @@ schemas = {
     "Trip": obj(id=string, originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "TripRequest": obj(originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "Booking": obj(id=string, tripId=string, seat=integer, state=string),
+    "Disruption": obj(bookingId=string, tripId=string, originId=string, destinationId=string, departure=integer, category=string, reason=string, cancelledAt=integer),
     "BookingRequest": obj(tripId=string, seat=integer, requestKey=string),
     "Ticket": obj(code=string, expiresAt=integer),
     "BoardRequest": obj(tripId=string, code=string),
@@ -45,7 +46,7 @@ schemas = {
     "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
     "TripCancellation": obj(tripId=string, reason=string, createdAt=integer, category=string),
     "TripCancelRequest": {**obj(reason=string, category={"type": "string", "enum": ["VEHICLE", "WEATHER", "OPERATIONS", "OTHER"]}), "required": ["reason"]},
-    "Availability": obj(state=string, availableSeats=integer),
+    "Availability": obj(state=string, availableSeats=integer, seats=array(integer)),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
     "RerouteRequest": obj(destinationId=string, arrival=integer),
@@ -123,6 +124,8 @@ endpoint("/journeys", "get", ref("Journey"), query=(("origin", string), ("destin
 endpoint("/journeys/options", "get", array(ref("JourneyOption")), query=(("origin", string), ("destination", string), ("departure", integer)))
 endpoint("/bookings", "get", array(ref("Booking")), role="PASSENGER")
 endpoint("/bookings", "post", ref("Booking"), "BookingRequest", role="PASSENGER")
+endpoint("/bookings/disruptions", "get", array(ref("Disruption")), role="PASSENGER")
+endpoint("/bookings/{id}/alternatives", "get", array(ref("JourneyOption")), role="PASSENGER")
 endpoint("/bookings/{id}", "delete", role="PASSENGER")
 endpoint("/bookings/{id}/ticket", "post", ref("Ticket"), role="PASSENGER")
 endpoint("/board", "post", body="BoardRequest", role="INSPECTOR")

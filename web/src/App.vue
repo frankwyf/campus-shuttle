@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
 import { translate, type Language } from './i18n'
-import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
+import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus, type Disruption } from './api'
 
 const api = new Api()
 const language = ref<Language>('en')
@@ -21,6 +21,9 @@ const tab = ref('Overview')
 const stops = ref<Stop[]>([])
 const trips = ref<Trip[]>([])
 const bookings = ref<Booking[]>([])
+const disruptions = ref<Record<string, Disruption>>({})
+const rebooking = ref('')
+const rebookMessage = ref('')
 const notices = ref<Notice[]>([])
 const observations = ref<Observation[]>([])
 const journey = ref<Journey | null>(null)
@@ -74,13 +77,18 @@ const rerouteArrival = ref('')
 const cancelReason = ref('')
 const cancelCategory = ref('OTHER')
 const availability = ref('')
+const availableSeats = ref<number[]>([])
 const cancellations = ref<Record<string, string>>({})
 watch(selectedTrip, async id => {
-  availability.value = ''
+  availability.value = ''; availableSeats.value = []
   if (!id) return
   try {
-    const result = await api.request<{state: string; availableSeats: number}>('/trips/' + id + '/availability')
-    if (selectedTrip.value === id) availability.value = result.state + ' · ' + result.availableSeats
+    const result = await api.request<{state: string; availableSeats: number; seats: number[]}>('/trips/' + id + '/availability')
+    if (selectedTrip.value === id) {
+      availability.value = result.state + ' · ' + result.availableSeats
+      availableSeats.value = result.seats
+      if (result.seats.length) seat.value = result.seats[0]
+    }
   } catch { /* The reservation endpoint remains authoritative. */ }
 })
 const bookingTrips = computed(() => {
@@ -139,7 +147,7 @@ function clearSession() {
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
-  bookings.value = []; observations.value = []; incidents.value = []; grants.value = []
+  bookings.value = []; disruptions.value = {}; rebooking.value = ''; rebookMessage.value = ''; observations.value = []; incidents.value = []; grants.value = []
   inspectors.value = []; accounts.value = []; resetPassword.value = ''; resetAccount.value = ''
   tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null
   selectedTrip.value = ''; origin.value = ''; destination.value = ''; departure.value = ''; seat.value = 1
@@ -148,6 +156,7 @@ function clearSession() {
 }
 
 async function run(action: () => Promise<void>) {
+  if (busy.value) return
   error.value = ''
   busy.value = true
   try { await action() } catch (e) {
@@ -170,6 +179,8 @@ async function refresh() {
   destination.value ||= t[0]?.destinationId ?? s[1]?.id ?? ''
   if (account.value?.role === 'PASSENGER') {
     bookings.value = await api.request<Booking[]>('/bookings')
+    const interrupted = await api.request<Disruption[]>('/bookings/disruptions')
+    disruptions.value = Object.fromEntries(interrupted.map(d => [d.bookingId, d]))
     grants.value = await api.request<Grant[]>('/grants')
   }
   if (['PASSENGER', 'DISPATCHER'].includes(account.value?.role ?? '')) incidents.value = await api.request('/incidents')
@@ -204,6 +215,25 @@ async function plan() {
     journey.value = journeyOptions.value[0]?.journey ?? null
   })
 }
+async function replan(booking: string) {
+  await run(async () => {
+    const disruption = disruptions.value[booking]
+    if (!disruption) return
+    rebooking.value = booking
+    rebookMessage.value = ''
+    journey.value = null; journeyOptions.value = []
+    origin.value = disruption.originId; destination.value = disruption.destinationId
+    departure.value = ''; tab.value = 'Journey planner'
+    const options = await api.request<JourneyOption[]>('/bookings/' + encodeURIComponent(booking) + '/alternatives')
+    journeyOptions.value = options
+    selectedObjective.value = 'EARLIEST_ARRIVAL'
+    journey.value = options[0]?.journey ?? null
+    if (!options.length) rebookMessage.value = 'No available alternative'
+  })
+}
+function publicCategory(category: string) {
+  return t(({ VEHICLE: 'Vehicle unavailable', WEATHER: 'Weather disruption', OPERATIONS: 'Operational disruption' } as Record<string, string>)[category] ?? 'Service disruption')
+}
 function selectJourney(option: JourneyOption) {
   selectedObjective.value = option.objective
   journey.value = option.journey
@@ -215,6 +245,7 @@ async function book() {
     }
     await api.request('/bookings', 'POST', pendingBooking)
     pendingBooking = null
+    rebooking.value = ''; rebookMessage.value = ''
     await refresh(); tab.value = 'My bookings'
   })
 }
@@ -366,6 +397,7 @@ onMounted(() => { error.value = '' })
           <section class="card"><h2>Notices</h2><p v-for="notice in notices" :key="notice.id">{{ notice.body }}</p></section>
         </template>
         <section v-if="tab === 'Journey planner'" class="card">
+          <p v-if="rebooking" role="status">{{ t('Your original ticket is invalid. Confirm each new seat separately.') }} {{ rebookMessage ? t(rebookMessage) : '' }}</p>
           <form @submit.prevent="plan">
             <div class="fields">
               <label>{{ t('From') }}<select v-model="origin"><option v-for="stop in stops" :key="stop.id" :value="stop.id">{{ stop.name }}</option></select></label>
@@ -402,13 +434,14 @@ onMounted(() => { error.value = '' })
                 <option v-for="trip in bookingTrips" :key="trip.id" :value="trip.id">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</option>
               </select></label>
               <small v-if="availability">{{ availability }}</small>
-              <label>{{ t('Seat') }}<input v-model.number="seat" type="number" min="1" max="100" required></label>
-              <button :disabled="busy">{{ t('Reserve') }}</button>
+              <label>{{ t('Seat') }}<select v-model.number="seat" required><option v-for="number in availableSeats" :key="number" :value="number">{{ number }}</option></select></label>
+              <button :disabled="busy || !availableSeats.length">{{ t('Reserve') }}</button>
             </form>
           </section>
           <section class="card"><h2>My reservations</h2>
             <div v-for="booking in bookings" :key="booking.id" class="row">
-              <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }} {{ cancellations[booking.tripId] ? "· " + cancellations[booking.tripId] : "" }}</small></div>
+              <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }} {{ disruptions[booking.id] ? "· " + publicCategory(disruptions[booking.id].category) : "" }}</small></div>
+              <button v-if="disruptions[booking.id]" class="secondary" :disabled="busy" @click="replan(booking.id)">{{ t('Find replacement') }}</button>
               <div v-if="booking.state === 'CONFIRMED'" class="actions">
                 <button class="secondary" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
                 <button class="secondary" @click="cancel(booking.id)">{{ t('Cancel') }}</button>

@@ -214,6 +214,16 @@ class TransitController {
     @PreAuthorize("hasRole('PASSENGER')")
     List<TransitService.Booking> bookings(@AuthenticationPrincipal AuthService.Account account) { return transit.bookings(account.id()); }
 
+    @GetMapping("/bookings/disruptions") @PreAuthorize("hasRole('PASSENGER')")
+    List<TransitService.Disruption> disruptions(@AuthenticationPrincipal AuthService.Account account) {
+        return transit.disruptions(account.id());
+    }
+
+    @GetMapping("/bookings/{id}/alternatives") @PreAuthorize("hasRole('PASSENGER')")
+    List<JourneyPlanner.JourneyOption> alternatives(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return planner.alternatives(transit.disruption(account.id(), id));
+    }
+
     @DeleteMapping("/bookings/{id}")
     @PreAuthorize("hasRole('PASSENGER')")
     void cancel(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) { transit.cancel(account.id(), id); }

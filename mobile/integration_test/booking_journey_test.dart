@@ -243,6 +243,34 @@ void main() {
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
       await waitFor(tester, find.text('BOARDED'));
+
+      final passengerLogin = await api.request('/login', method: 'POST',
+        body: {'username': 'passenger', 'password': demoPassword}) as Map;
+      api.token = passengerLogin['token'] as String;
+      await api.request('/bookings', method: 'POST', body: {
+        'tripId': tripIdExpected, 'seat': 2, 'requestKey': 'mobile-rebook-original',
+      });
+      final dispatcherLogin = await api.request('/login', method: 'POST',
+        body: {'username': 'dispatcher', 'password': demoPassword}) as Map;
+      api.token = dispatcherLogin['token'] as String;
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final trips = await api.request('/trips?from=$now') as List;
+      final original = trips.firstWhere((t) => t['id'] == tripIdExpected) as Map;
+      await api.request('/trips', method: 'POST', body: {
+        'originId': original['originId'], 'destinationId': original['destinationId'],
+        'departure': now+86400, 'arrival': now+87000, 'capacity': 2, 'vehicle': 'Mobile replacement',
+      });
+      await api.request('/trips/$tripIdExpected/cancel', method: 'POST',
+        body: {'reason': 'Synthetic note', 'category': 'WEATHER'});
+      await api.request('/logout', method: 'POST');
+      await tapVisible(tester, find.byTooltip('Sign out'));
+      await signIn(tester, 'passenger');
+      await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
+      await tapVisible(tester, find.text('Find replacement'));
+      await waitFor(tester, find.textContaining('Your original ticket is invalid.'));
+      await tapVisible(tester, find.text('Book').first);
+      await tapVisible(tester, find.text('Reserve'));
+      await waitFor(tester, find.text('CONFIRMED'));
     } finally {
       api.close();
     }

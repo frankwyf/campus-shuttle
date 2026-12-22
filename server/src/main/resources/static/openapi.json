@@ -1274,6 +1274,94 @@
         "description": "Requires the PASSENGER role."
       }
     },
+    "/api/bookings/disruptions": {
+      "get": {
+        "operationId": "get_bookings_disruptions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Disruption"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/bookings/{id}/alternatives": {
+      "get": {
+        "operationId": "get_bookings_id_alternatives",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JourneyOption"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
     "/api/bookings/{id}": {
       "delete": {
         "operationId": "delete_bookings_id",
@@ -2653,6 +2741,48 @@
         ],
         "additionalProperties": false
       },
+      "Disruption": {
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "originId": {
+            "type": "string"
+          },
+          "destinationId": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "category": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "bookingId",
+          "tripId",
+          "originId",
+          "destinationId",
+          "departure",
+          "category",
+          "reason",
+          "cancelledAt"
+        ],
+        "additionalProperties": false
+      },
       "BookingRequest": {
         "type": "object",
         "properties": {
@@ -3117,11 +3247,19 @@
           "availableSeats": {
             "type": "integer",
             "format": "int64"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         },
         "required": [
           "state",
-          "availableSeats"
+          "availableSeats",
+          "seats"
         ],
         "additionalProperties": false
       },

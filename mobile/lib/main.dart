@@ -56,6 +56,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   Map<String, dynamic>? journey, answer;
   List<dynamic> journeyOptions = [];
   Map<String, String> cancellations = {};
+  Map<String, dynamic> disruptions = {};
+  String? rebooking;
+  String rebookMessage = '';
+  List<int> availableSeats = [];
   String availability = '';
   String selectedObjective = 'EARLIEST_ARRIVAL';
   String? origin, destination, selectedTrip, ticket, error;
@@ -129,12 +133,20 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   }
 
   Future<void> selectBookingTrip(String? id) async {
-    setState(() { selectedTrip = id; availability = ''; });
+    setState(() {
+      selectedTrip = id;
+      availability = '';
+      availableSeats = [];
+    });
     if (id == null) return;
     try {
       final result = await api.request('/trips/$id/availability');
       if (mounted && selectedTrip == id) {
-        setState(() => availability = "${result['state']} · ${result['availableSeats']}");
+        setState(() {
+          availability = "${result['state']} · ${result['availableSeats']}";
+          availableSeats = List<int>.from(result['seats'] as List);
+          if (availableSeats.isNotEmpty) seat = availableSeats.first;
+        });
       }
     } catch (_) {
       // The reservation endpoint remains authoritative.
@@ -151,7 +163,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     stops = data[0] as List;
     trips = data[1] as List;
     notices = data[2] as List;
-    cancellations = {for (final c in data[3] as List) c['tripId'] as String: c['reason'] as String};
+    cancellations = {
+      for (final c in data[3] as List)
+        c['tripId'] as String: c['reason'] as String,
+    };
     origin ??= trips.isNotEmpty
         ? trips.first['originId'] as String
         : (stops.isEmpty ? null : stops.first['id'] as String);
@@ -164,6 +179,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     }
     if (role == 'PASSENGER') {
       bookings = await api.request('/bookings') as List;
+      final interrupted = await api.request('/bookings/disruptions') as List;
+      disruptions = {for (final d in interrupted) d['bookingId'] as String: d};
       grants = await api.request('/grants') as List;
     }
     if (role == 'DISPATCHER') {
@@ -206,7 +223,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     journeyOptions = [];
     answer = null;
     bookings = [];
-    cancellations = {}; availability = '';
+    cancellations = {};
+    availability = '';
+    disruptions = {};
+    rebooking = null;
+    rebookMessage = '';
+    availableSeats = [];
     observations = [];
     grants = [];
     inspectors = [];
@@ -240,8 +262,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     seat = 1;
     selectedObjective = 'EARLIEST_ARRIVAL';
     tripStatusText = null;
-    planDeparture = null; assistantDeparture = null; confirmJourney = false;
-    assistantOrigin = null; assistantDestination = null;
+    planDeparture = null;
+    assistantDeparture = null;
+    confirmJourney = false;
+    assistantOrigin = null;
+    assistantDestination = null;
   }
 
   Future<void> logout() => run(() async {
@@ -260,12 +285,27 @@ class _ShuttleHomeState extends State<ShuttleHome> {
 
   Future<void> chooseAssistantDeparture() async {
     final current = assistantDeparture ?? DateTime.now();
-    final date = await showDatePicker(context: context, initialDate: current,
-      firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 30)));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 30)),
+    );
     if (date == null || !mounted) return;
-    final clock = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(current));
+    final clock = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
     if (clock == null || !mounted) return;
-    setState(() => assistantDeparture = DateTime(date.year, date.month, date.day, clock.hour, clock.minute));
+    setState(
+      () => assistantDeparture = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        clock.hour,
+        clock.minute,
+      ),
+    );
   }
 
   Future<void> chooseDeparture() async {
@@ -293,6 +333,40 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     );
   }
 
+  String publicCategory(String category) => t(
+    {
+          'VEHICLE': 'Vehicle unavailable',
+          'WEATHER': 'Weather disruption',
+          'OPERATIONS': 'Operational disruption',
+        }[category] ??
+        'Service disruption',
+  );
+
+  Future<void> replan(String booking) => run(() async {
+    final d = disruptions[booking];
+    if (d == null) return;
+    rebooking = booking;
+    rebookMessage = '';
+    origin = d['originId'] as String;
+    destination = d['destinationId'] as String;
+    planDeparture = null;
+    journey = null;
+    journeyOptions = [];
+    page = pages.indexOf('Planner');
+    final options =
+        await api.request(
+              '/bookings/${Uri.encodeComponent(booking)}/alternatives',
+            )
+            as List;
+    journeyOptions = options;
+    selectedObjective = 'EARLIEST_ARRIVAL';
+    if (options.isNotEmpty) {
+      journey = Map<String, dynamic>.from(options.first['journey'] as Map);
+    } else {
+      rebookMessage = 'No available alternative';
+    }
+  });
+
   Future<void> reserve() => run(() async {
     if (pendingKey == null ||
         pendingTrip != selectedTrip ||
@@ -307,7 +381,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       body: {'tripId': selectedTrip, 'seat': seat, 'requestKey': pendingKey},
     );
     pendingKey = null;
+    rebooking = null;
+    rebookMessage = '';
     await refresh();
+    page = pages.indexOf('Bookings');
   });
 
   Future<void> issue(String id) => run(() async {
@@ -441,17 +518,18 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     ),
   );
 
+  List<String> get pages => [
+    'Overview',
+    'Planner',
+    'Assistant',
+    if (role == 'PASSENGER') 'Bookings',
+    if (role == 'OBSERVER') 'Shared',
+    if (role == 'INSPECTOR') 'Check in',
+    if (role == 'DISPATCHER') 'Operations',
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      'Overview',
-      'Planner',
-      'Assistant',
-      if (role == 'PASSENGER') 'Bookings',
-      if (role == 'OBSERVER') 'Shared',
-      if (role == 'INSPECTOR') 'Check in',
-      if (role == 'DISPATCHER') 'Operations',
-    ];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Campus Shuttle'),
@@ -525,10 +603,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                       trailing: role == 'PASSENGER'
                           ? IconButton(
                               icon: const Icon(Icons.event_seat),
-                              onPressed: () => setState(() {
-                                selectedTrip = trip['id'] as String;
-                                page = pages.indexOf('Bookings');
-                              }),
+                              onPressed: () {
+                                setState(
+                                  () => page = pages.indexOf('Bookings'),
+                                );
+                                selectBookingTrip(trip['id'] as String);
+                              },
                             )
                           : null,
                     ),
@@ -540,6 +620,13 @@ class _ShuttleHomeState extends State<ShuttleHome> {
               ],
               if (pages[page] == 'Planner')
                 card(t('Earliest arrival'), [
+                  if (rebooking != null)
+                    Text(
+                      t(
+                        'Your original ticket is invalid. Confirm each new seat separately.',
+                      ),
+                    ),
+                  if (rebookMessage.isNotEmpty) Text(t(rebookMessage)),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: origin,
@@ -634,11 +721,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                                   (trip) => trip['id'] == leg['tripId'],
                                 )
                             ? TextButton(
-                                onPressed: () => setState(() {
-                                  selectedTrip = leg['tripId'] as String;
-                                  page = pages.indexOf('Bookings');
-                                  seat = 1;
-                                }),
+                                onPressed: () {
+                                  setState(
+                                    () => page = pages.indexOf('Bookings'),
+                                  );
+                                  selectBookingTrip(leg['tripId'] as String);
+                                },
                                 child: Text(t('Book')),
                               )
                             : null,
@@ -647,19 +735,53 @@ class _ShuttleHomeState extends State<ShuttleHome> {
               if (pages[page] == 'Assistant')
                 card('Timetable assistant', [
                   field(question, 'Ask about a stop'),
-                  SwitchListTile(title: Text(t('Specify journey details')), value: confirmJourney,
-                    onChanged: (v) => setState(() => confirmJourney = v)),
+                  SwitchListTile(
+                    title: Text(t('Specify journey details')),
+                    value: confirmJourney,
+                    onChanged: (v) => setState(() => confirmJourney = v),
+                  ),
                   if (confirmJourney) ...[
-                    DropdownButton<String>(isExpanded: true, value: assistantOrigin, hint: Text(t('Origin')),
-                      items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
-                      onChanged: (v) => setState(() => assistantOrigin = v)),
-                    DropdownButton<String>(isExpanded: true, value: assistantDestination, hint: Text(t('Destination')),
-                      items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
-                      onChanged: (v) => setState(() => assistantDestination = v)),
-                    OutlinedButton(onPressed: chooseAssistantDeparture, child: Text(assistantDeparture == null
-                      ? t('Choose departure time') : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})')),
-                    if (assistantDeparture != null) TextButton(onPressed: () => setState(() => assistantDeparture = null),
-                      child: Text(t('Use current time'))),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: assistantOrigin,
+                      hint: Text(t('Origin')),
+                      items: [
+                        for (final s in stops)
+                          DropdownMenuItem(
+                            value: s['id'] as String,
+                            child: Text(s['name'] as String),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => assistantOrigin = v),
+                    ),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: assistantDestination,
+                      hint: Text(t('Destination')),
+                      items: [
+                        for (final s in stops)
+                          DropdownMenuItem(
+                            value: s['id'] as String,
+                            child: Text(s['name'] as String),
+                          ),
+                      ],
+                      onChanged: (v) =>
+                          setState(() => assistantDestination = v),
+                    ),
+                    OutlinedButton(
+                      onPressed: chooseAssistantDeparture,
+                      child: Text(
+                        assistantDeparture == null
+                            ? t('Choose departure time')
+                            : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})',
+                      ),
+                    ),
+                    if (assistantDeparture != null)
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => assistantDeparture = null),
+                        child: Text(t('Use current time')),
+                      ),
                   ],
                   SwitchListTile(
                     title: const Text('Allow external model for public facts'),
@@ -667,7 +789,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                     onChanged: (v) => setState(() => external = v),
                   ),
                   FilledButton(
-                    onPressed: busy || (confirmJourney && (assistantOrigin == null || assistantDestination == null))
+                    onPressed:
+                        busy ||
+                            (confirmJourney &&
+                                (assistantOrigin == null ||
+                                    assistantDestination == null))
                         ? null
                         : () {
                             final allowExternal = external;
@@ -681,10 +807,21 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                                         'question': question.text,
                                         'allowExternal': allowExternal,
                                         'language': language,
-                                        if (confirmJourney) 'originId': assistantOrigin,
-                                        if (confirmJourney) 'destinationId': assistantDestination,
-                                        if (confirmJourney && assistantDeparture != null) 'departure': assistantDeparture!.millisecondsSinceEpoch ~/ 1000,
-                                        if (confirmJourney && assistantDeparture != null) 'zone': _offsetZone(assistantDeparture!),
+                                        if (confirmJourney)
+                                          'originId': assistantOrigin,
+                                        if (confirmJourney)
+                                          'destinationId': assistantDestination,
+                                        if (confirmJourney &&
+                                            assistantDeparture != null)
+                                          'departure':
+                                              assistantDeparture!
+                                                  .millisecondsSinceEpoch ~/
+                                              1000,
+                                        if (confirmJourney &&
+                                            assistantDeparture != null)
+                                          'zone': _offsetZone(
+                                            assistantDeparture!,
+                                          ),
                                       },
                                     )
                                     as Map,
@@ -694,8 +831,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                     child: const Text('Ask'),
                   ),
                   if (answer != null) Text(answer!['text'] as String),
-                  if (answer?['resolution']?['departure'] != null && answer?['resolution']?['intent'] != 'general')
-                    Text("${answer!['resolution']['intent']} · ${time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}"),
+                  if (answer?['resolution']?['departure'] != null &&
+                      answer?['resolution']?['intent'] != 'general')
+                    Text(
+                      "${answer!['resolution']['intent']} · ${time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}",
+                    ),
                   if (answer?['journey'] != null)
                     Text('Arrival ${time(answer!['journey']['arrival'])}'),
                   if (answer != null)
@@ -728,22 +868,40 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   Row(
                     children: [
                       IconButton(
-                        onPressed: seat > 1
-                            ? () => setState(() => seat--)
+                        onPressed: availableSeats.indexOf(seat) > 0
+                            ? () => setState(
+                                () => seat =
+                                    availableSeats[availableSeats.indexOf(
+                                          seat,
+                                        ) -
+                                        1],
+                              )
                             : null,
                         icon: const Icon(Icons.remove),
                       ),
                       Text('Seat $seat'),
                       IconButton(
-                        onPressed: seat < 100
-                            ? () => setState(() => seat++)
+                        onPressed:
+                            availableSeats.contains(seat) &&
+                                availableSeats.indexOf(seat) <
+                                    availableSeats.length - 1
+                            ? () => setState(
+                                () => seat =
+                                    availableSeats[availableSeats.indexOf(
+                                          seat,
+                                        ) +
+                                        1],
+                              )
                             : null,
                         icon: const Icon(Icons.add),
                       ),
                     ],
                   ),
                   FilledButton(
-                    onPressed: busy || selectedTrip == null ? null : reserve,
+                    onPressed:
+                        busy || selectedTrip == null || availableSeats.isEmpty
+                        ? null
+                        : reserve,
                     child: Text(t('Reserve')),
                   ),
                 ]),
@@ -751,10 +909,19 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   for (final b in bookings)
                     ListTile(
                       title: Text('${b['tripId']} · Seat ${b['seat']}'),
-                      subtitle: Text(cancellations[b['tripId']] == null
-                          ? b['state'] as String
-                          : "${b['state']} · ${cancellations[b['tripId']]}"),
-                      trailing: b['state'] == 'CONFIRMED'
+                      subtitle: Text(
+                        disruptions[b['id']] == null
+                            ? b['state'] as String
+                            : "${b['state']} · ${publicCategory(disruptions[b['id']]['category'] as String)}",
+                      ),
+                      trailing: disruptions[b['id']] != null
+                          ? TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => replan(b['id'] as String),
+                              child: Text(t('Find replacement')),
+                            )
+                          : b['state'] == 'CONFIRMED'
                           ? PopupMenuButton<String>(
                               onSelected: (v) => v == 'ticket'
                                   ? issue(b['id'])

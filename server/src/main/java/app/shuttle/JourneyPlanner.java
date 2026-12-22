@@ -63,12 +63,18 @@ class JourneyPlanner {
     private record Network(List<TransitService.Trip> trips, List<Footpath> paths) {}
 
     private Network network(String origin, String destination, long departure) {
+        return network(origin, destination, departure, false);
+    }
+
+    private Network network(String origin, String destination, long departure, boolean seatsOnly) {
         if (origin == null || destination == null || origin.length() > 36 || destination.length() > 36 || departure < 0)
             throw new ResponseStatusException(BAD_REQUEST);
         int found = db.queryForObject("SELECT COUNT(*) FROM stops WHERE id IN (?,?)", Integer.class, origin, destination);
         if (found != (origin.equals(destination) ? 1 : 2)) throw new ResponseStatusException(BAD_REQUEST);
         long horizon = Math.addExact(departure, 172800);
-        var trips = db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure>=? AND departure<=? ORDER BY departure,id LIMIT 20001",
+        var trips = db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure>=? AND departure<=?" +
+            (seatsOnly ? " AND (SELECT COUNT(*) FROM seat_claims s WHERE s.trip_id=trips.id)<capacity" : "") +
+            " ORDER BY departure,id LIMIT 20001",
             (r,n) -> new TransitService.Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)),
             departure, horizon);
         metrics.observe(RuntimeMetrics.Operation.PLAN_CANDIDATES, trips.size());
@@ -90,6 +96,21 @@ class JourneyPlanner {
             var network = metrics.measure(RuntimeMetrics.Operation.PLAN_QUERY, () -> network(origin, destination, departure));
             return measuredSolve(() -> solveOptions(origin, destination, departure, network.trips(), network.paths()));
         });
+    }
+
+    List<JourneyOption> alternatives(TransitService.Disruption disruption) {
+        try {
+            return budget.plan(() -> {
+                long now = TransitService.now();
+                var network = metrics.measure(RuntimeMetrics.Operation.PLAN_QUERY,
+                    () -> network(disruption.originId(), disruption.destinationId(), now, true));
+                return measuredSolve(() -> solveOptions(disruption.originId(), disruption.destinationId(),
+                    now, network.trips(), network.paths()));
+            });
+        } catch (ResponseStatusException error) {
+            if (error.getStatusCode().value() == 404) return List.of();
+            throw error;
+        }
     }
 
     static List<JourneyOption> solveOptions(String origin, String destination, long departure,
