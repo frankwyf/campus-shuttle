@@ -24,8 +24,12 @@ jobs:
           cache: maven
       - run: bash ../scripts/retry-maven.sh -B -ntp verify
         working-directory: server
-      - name: Verify synthetic upgrade, recovery and rollback
-        run: bash scripts/test-pilot-recovery.sh "$PWD/server/target/campus-shuttle-api-0.4.0.jar"
+      - name: Verify synthetic H2 upgrade, recovery and rollback
+        run: bash scripts/test-pilot-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
+      - name: Verify synthetic MySQL recovery from v0.4.0
+        run: bash scripts/test-mysql-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
+      - name: Verify single-instance TLS deployment
+        run: bash scripts/test-pilot-deployment.sh
   mysql:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest

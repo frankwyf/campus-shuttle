@@ -1,0 +1,6 @@
+services:
+  server:
+    environment:
+      SHUTTLE_DB_USER: shuttle_migrate
+      SHUTTLE_DB_PASSWORD: ${SHUTTLE_MIGRATION_PASSWORD:?Set migration password}
+      SPRING_FLYWAY_ENABLED: "true"

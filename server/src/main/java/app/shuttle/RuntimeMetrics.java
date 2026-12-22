@@ -118,10 +118,16 @@ class RuntimeMetrics extends OncePerRequestFilter {
 class RuntimeController {
     private final JdbcTemplate db;
     private final RuntimeMetrics metrics;
-    RuntimeController(JdbcTemplate db, RuntimeMetrics metrics) { this.db = db; this.metrics = metrics; }
+    private final org.springframework.boot.availability.ApplicationAvailability availability;
+    RuntimeController(JdbcTemplate db, RuntimeMetrics metrics,
+                      org.springframework.boot.availability.ApplicationAvailability availability) {
+        this.db = db; this.metrics = metrics; this.availability = availability;
+    }
 
     @GetMapping("/api/ready")
     ResponseEntity<Map<String, String>> ready() {
+        if (availability.getReadinessState() != org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC)
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("status", "starting"));
         try {
             db.queryForObject("SELECT 1", Integer.class);
             return ResponseEntity.ok(Map.of("status", "ready"));

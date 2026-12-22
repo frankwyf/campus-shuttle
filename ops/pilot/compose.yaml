@@ -1,0 +1,61 @@
+services:
+  db:
+    image: mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    environment:
+      MYSQL_DATABASE: shuttle
+      MYSQL_USER: shuttle_migrate
+      MYSQL_PASSWORD: ${SHUTTLE_MIGRATION_PASSWORD:?Set migration password}
+      MYSQL_ROOT_PASSWORD: ${SHUTTLE_DB_ROOT_PASSWORD:?Set root password}
+      MYSQL_RUNTIME_PASSWORD: ${SHUTTLE_DB_PASSWORD:?Set runtime password}
+    volumes:
+      - pilot-db:/var/lib/mysql
+      - ./init-runtime.sh:/docker-entrypoint-initdb.d/10-runtime.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  server:
+    build: ../../server
+    environment:
+      SHUTTLE_DB_URL: jdbc:mysql://db:3306/shuttle?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SHUTTLE_DB_USER: shuttle_runtime
+      SHUTTLE_DB_PASSWORD: ${SHUTTLE_DB_PASSWORD:?Set runtime password}
+      SPRING_FLYWAY_ENABLED: "false"
+      SHUTTLE_WEB_ORIGIN: ${SHUTTLE_WEB_ORIGIN:?Set HTTPS origin}
+    networks: [database, service]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build: ../../web
+    networks: [service]
+    depends_on: [server]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  edge:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    ports:
+      - "127.0.0.1:${SHUTTLE_EDGE_PORT:-8443}:8443"
+    volumes:
+      - ./edge.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${SHUTTLE_TLS_DIR:?Set TLS directory}:/run/tls:ro
+    networks: [service, edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+networks:
+  database:
+    internal: true
+  service:
+    internal: true
+  edge: {}
+volumes:
+  pilot-db: {}

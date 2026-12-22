@@ -86,4 +86,22 @@ class MySqlIntegrationTest {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM sessions WHERE expires_at=1", Integer.class)).isZero();
     }
 
+    @Autowired AccountService accounts;
+
+    @Test
+    void mysqlDisabledPassengerLosesSharingAndFutureSeat() {
+        var passenger = accounts.create("mysql-lifecycle-" + java.util.UUID.randomUUID(), "synthetic-test-password", "PASSENGER", "dispatcher");
+        var observer = accounts.create("mysql-observer-" + java.util.UUID.randomUUID(), "synthetic-test-password", "OBSERVER", "dispatcher");
+        String trip = TransitService.id();
+        long departure = TransitService.now() + 3600;
+        db.update("INSERT INTO trips(id,origin_id,destination_id,departure,arrival,capacity,vehicle) VALUES (?,?,?,?,?,?,?)",
+            trip, "north", "south", departure, departure+600, 5, "Synthetic");
+        transit.book(passenger.id(), trip, 1, TransitService.id());
+        transit.grant(passenger.id(), observer.username(), TransitService.now()+600);
+        assertThat(transit.observations(observer.id())).isNotEmpty();
+        accounts.disable(passenger.id(), "dispatcher");
+        assertThat(transit.observations(observer.id())).isEmpty();
+        assertThat(transit.availability(trip).availableSeats()).isEqualTo(5);
+    }
+
 }

@@ -1,0 +1,5 @@
+services:
+  server:
+    environment:
+      SHUTTLE_BOOTSTRAP_USERNAME: ${SHUTTLE_BOOTSTRAP_USERNAME:?Set initial dispatcher name}
+      SHUTTLE_BOOTSTRAP_PASSWORD: ${SHUTTLE_BOOTSTRAP_PASSWORD:?Set initial dispatcher password}
