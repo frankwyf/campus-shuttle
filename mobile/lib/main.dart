@@ -111,6 +111,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       await action();
     } catch (e) {
       if (mounted) {
+        if (e is StaleSessionException) return;
         if (e is ApiException && e.status == 401 && api.token.isNotEmpty) {
           clearSession();
           setState(() => error = 'Session expired. Please sign in again.');
@@ -214,6 +215,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     selectedTrip = null;
     inspector = null;
     pendingKey = null;
+    pendingTrip = null;
+    pendingSeat = null;
+    seat = 1;
+    selectedObjective = 'EARLIEST_ARRIVAL';
     tripStatusText = null;
     planDeparture = null;
   }
@@ -613,20 +618,24 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   FilledButton(
                     onPressed: busy
                         ? null
-                        : () => run(() async {
-                            answer = Map<String, dynamic>.from(
-                              await api.request(
-                                    '/assistant',
-                                    method: 'POST',
-                                    body: {
-                                      'question': question.text,
-                                      'allowExternal': external,
-                                      'language': language,
-                                    },
-                                  )
-                                  as Map,
-                            );
-                          }),
+                        : () {
+                            final allowExternal = external;
+                            setState(() => external = false);
+                            run(() async {
+                              answer = Map<String, dynamic>.from(
+                                await api.request(
+                                      '/assistant',
+                                      method: 'POST',
+                                      body: {
+                                        'question': question.text,
+                                        'allowExternal': allowExternal,
+                                        'language': language,
+                                      },
+                                    )
+                                    as Map,
+                              );
+                            });
+                          },
                     child: const Text('Ask'),
                   ),
                   if (answer != null) Text(answer!['text'] as String),

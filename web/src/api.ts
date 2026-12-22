@@ -18,10 +18,19 @@ export class ApiError extends Error {
   constructor(public status: number) { super(`Request failed (${status})`) }
 }
 
+export class StaleSessionError extends Error {}
+
 export class Api {
-  token = ''
+  private session = ''
+  private generation = 0
+  get token() { return this.session }
+  set token(value: string) {
+    this.session = value
+    this.generation++
+  }
 
   async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    const generation = this.generation
     const response = await fetch('/api' + path, {
       method,
       headers: {
@@ -30,8 +39,9 @@ export class Api {
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
-    if (!response.ok) throw new ApiError(response.status)
     const text = await response.text()
+    if (generation !== this.generation) throw new StaleSessionError()
+    if (!response.ok) throw new ApiError(response.status)
     return (text ? JSON.parse(text) : undefined) as T
   }
 }

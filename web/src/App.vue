@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
 import { translate, type Language } from './i18n'
-import { Api, ApiError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
+import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
 
 const api = new Api()
 const language = ref<Language>('en')
@@ -51,6 +51,9 @@ const tripStatus = ref<TripStatus | null>(null)
 const newUsername = ref('')
 const newPassword = ref('')
 const newRole = ref('PASSENGER')
+const accounts = ref<(Account & { enabled: boolean })[]>([])
+const resetPassword = ref('')
+const resetAccount = ref('')
 let pendingBooking: { tripId: string; seat: number; requestKey: string } | null = null
 const inspectorId = ref('')
 const delay = ref(0)
@@ -108,14 +111,27 @@ const tabs = computed(() => {
 })
 const stopLabel = (id: string) => stops.value.find(stop => stop.id === id)?.name ?? id
 
+function clearSession() {
+  api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
+  username.value = ''; password.value = ''; question.value = ''; external.value = false
+  code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
+  observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
+  incidentKey = ''; incidentSignature = ''; pendingBooking = null
+  bookings.value = []; observations.value = []; incidents.value = []; grants.value = []
+  inspectors.value = []; accounts.value = []; resetPassword.value = ''; resetAccount.value = ''
+  tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null
+  selectedTrip.value = ''; origin.value = ''; destination.value = ''; departure.value = ''; seat.value = 1
+  rerouteDestination.value = ''; rerouteArrival.value = ''; newPassword.value = ''
+  stopName.value = ''; vehicle.value = ''; newDeparture.value = ''; newArrival.value = ''
+}
+
 async function run(action: () => Promise<void>) {
   error.value = ''
   busy.value = true
   try { await action() } catch (e) {
+    if (e instanceof StaleSessionError) return
     if (e instanceof ApiError && e.status === 401 && api.token) {
-      api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
-      bookings.value = []; journey.value = null; journeyOptions.value = []; answer.value = null
-      pendingBooking = null; grants.value = []; observations.value = []; incidents.value = []
+      clearSession()
       error.value = 'Session expired. Please sign in again.'
     } else error.value = e instanceof Error ? e.message : 'Request failed'
   }
@@ -133,7 +149,10 @@ async function refresh() {
     grants.value = await api.request<Grant[]>('/grants')
   }
   if (['PASSENGER', 'DISPATCHER'].includes(account.value?.role ?? '')) incidents.value = await api.request('/incidents')
-  if (account.value?.role === 'DISPATCHER') inspectors.value = await api.request<Account[]>('/inspectors')
+  if (account.value?.role === 'DISPATCHER') {
+    inspectors.value = await api.request<Account[]>('/inspectors')
+    accounts.value = await api.request('/accounts')
+  }
   if (account.value?.role === 'OBSERVER') observations.value = await api.request<Observation[]>('/observations')
 }
 async function login() {
@@ -148,13 +167,7 @@ async function login() {
 async function logout() {
   await run(async () => {
     try { await api.request('/logout', 'POST') }
-    finally {
-      api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
-      username.value = ''; password.value = ''; question.value = ''; external.value = false
-      code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''; observerName.value = ''
-      observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
-      bookings.value = []; observations.value = []; incidents.value = []; incidentKey = ''; grants.value = []; inspectors.value = []; tripStatus.value = null; pendingBooking = null; journey.value = null; journeyOptions.value = []; answer.value = null
-    }
+    finally { clearSession() }
   })
 }
 async function plan() {
@@ -206,6 +219,17 @@ async function createAccount() {
     newPassword.value = ''; newUsername.value = ''; await refresh()
   })
 }
+async function manageAccount(id: string, action: 'disable' | 'reset-password') {
+  await run(async () => {
+    await api.request('/accounts/' + id + '/' + action, 'POST',
+      action === 'reset-password' ? { password: resetPassword.value } : {})
+    resetPassword.value = ''; resetAccount.value = ''
+    if (action === 'reset-password' && id === account.value?.id) {
+      clearSession()
+      error.value = 'Password reset. Please sign in again.'
+    } else await refresh()
+  })
+}
 async function board() {
   await run(async () => {
     boardSuccess.value = false
@@ -220,7 +244,9 @@ async function cancel(id: string) {
   await run(async () => { await api.request('/bookings/' + id, 'DELETE'); ticket.value = ''; await refresh() })
 }
 async function ask() {
-  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', { question: question.value, allowExternal: external.value, language: language.value }) })
+  const allowExternal = external.value
+  external.value = false
+  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', { question: question.value, allowExternal, language: language.value }) })
 }
 async function post(path: string, body: unknown) {
   await run(async () => { await api.request(path, 'POST', body); await refresh() })
@@ -409,6 +435,19 @@ onMounted(() => { error.value = '' })
               <label>Initial password<input v-model="newPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
               <label>Role<select v-model="newRole"><option>PASSENGER</option><option>OBSERVER</option><option>INSPECTOR</option></select></label>
               <button>Create account</button>
+            </form>
+          </section>
+          <section class="card"><h2>Account management</h2>
+            <div v-for="item in accounts" :key="item.id" class="row">
+              <span>{{ item.username }} · {{ item.role }} · {{ item.enabled ? 'Enabled' : 'Disabled' }}</span>
+              <button v-if="item.enabled && item.role !== 'DISPATCHER'" class="secondary" :disabled="busy"
+                @click="manageAccount(item.id, 'disable')">Disable account</button>
+              <button v-if="item.enabled" class="secondary" @click="resetAccount = item.id; resetPassword = ''">Reset password</button>
+            </div>
+            <form v-if="resetAccount" class="fields" @submit.prevent="manageAccount(resetAccount, 'reset-password')">
+              <label>New password<input v-model="resetPassword" type="password" minlength="12" maxlength="72" required autocomplete="new-password"></label>
+              <button :disabled="busy">Confirm reset</button>
+              <button type="button" class="secondary" @click="resetAccount = ''; resetPassword = ''">Cancel</button>
             </form>
           </section>
           <section class="card"><h2>Trip operations</h2>
