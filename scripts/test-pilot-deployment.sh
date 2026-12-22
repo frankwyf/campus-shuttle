@@ -24,7 +24,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tmp/tls.key" -out "$tmp/tls.
 # Remove bootstrap and migration credentials from the application container.
 "${compose[@]}" up -d --wait web edge
 python3 - <<'PY'
-import json, os, ssl, urllib.request, urllib.error
+import json, os, ssl, time, urllib.request, urllib.error
 base=os.environ["SHUTTLE_WEB_ORIGIN"]
 # Only the ephemeral test certificate is untrusted.
 context=ssl._create_unverified_context()
@@ -33,7 +33,13 @@ def request(path, data=None):
         data=None if data is None else json.dumps(data).encode())
     with urllib.request.urlopen(req, context=context, timeout=15) as response:
         return json.loads(response.read() or b"null")
-assert request("/api/ready")["status"] == "ready"
+for attempt in range(30):
+    try:
+        assert request("/api/ready")["status"] == "ready"
+        break
+    except (urllib.error.URLError, AssertionError):
+        if attempt == 29: raise
+        time.sleep(1)
 login=request("/api/login", {"username":os.environ["SHUTTLE_BOOTSTRAP_USERNAME"],
     "password":os.environ["SHUTTLE_BOOTSTRAP_PASSWORD"]})
 assert login["account"]["role"] == "DISPATCHER"
