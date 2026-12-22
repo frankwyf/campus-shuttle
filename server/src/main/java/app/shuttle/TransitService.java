@@ -15,8 +15,10 @@ class TransitService {
     record Stop(String id, String name, Double latitude, Double longitude) {}
     record Trip(String id, String originId, String destinationId, long departure, long arrival, int capacity, String vehicle) {}
     record Booking(String id, String tripId, int seat, String state) {}
-    record Availability(String state, int availableSeats) {}
+    record Availability(String state, int availableSeats, List<Integer> seats) {}
     record TripCancellation(String tripId, String reason, long createdAt, String category) {}
+    record Disruption(String bookingId, String tripId, String originId, String destinationId,
+                      long departure, String category, String reason, long cancelledAt) {}
     record Ticket(String code, long expiresAt) {}
     record Notice(String id, String body, long createdAt) {}
     record Grant(String observerId, String observerName, long expiresAt) {}
@@ -136,7 +138,7 @@ class TransitService {
         String state = lockBooking(booking, account);
         if (state.equals("CANCELLED")) return;
         if (!state.equals("CONFIRMED")) throw conflict();
-        db.update("UPDATE bookings SET booking_state='CANCELLED', ticket_hash=NULL, ticket_expires=NULL WHERE id=?", booking);
+        db.update("UPDATE bookings SET booking_state='CANCELLED', cancellation_source='PASSENGER', ticket_hash=NULL, ticket_expires=NULL WHERE id=?", booking);
         db.update("DELETE FROM seat_claims WHERE booking_id=?", booking);
         audit(account, "CANCELLED", booking);
     }
@@ -154,19 +156,37 @@ class TransitService {
         return new Ticket(code, expiry);
     }
 
+    private List<Disruption> disruptions(String passenger, String booking) {
+        String sql = "SELECT b.id,t.id,t.origin_id,t.destination_id,t.departure,c.public_category,c.created_at " +
+            "FROM bookings b JOIN trips t ON t.id=b.trip_id JOIN trip_cancellations c ON c.trip_id=t.id " +
+            "WHERE b.account_id=? AND b.booking_state='CANCELLED' AND b.cancellation_source='TRIP'";
+        if (booking != null) sql += " AND b.id=?";
+        sql += " ORDER BY c.created_at DESC,b.id";
+        Object[] args = booking == null ? new Object[]{passenger} : new Object[]{passenger, booking};
+        return db.query(sql, (r,n) -> new Disruption(r.getString(1),r.getString(2),r.getString(3),r.getString(4),
+            r.getLong(5),r.getString(6),publicReason(r.getString(6)),r.getLong(7)), args);
+    }
+
+    List<Disruption> disruptions(String passenger) { return disruptions(passenger, null); }
+
+    Disruption disruption(String passenger, String booking) {
+        return disruptions(passenger, booking).stream().findFirst().orElseThrow(TransitService::missing);
+    }
+
     private boolean cancelled(String trip) {
         return db.queryForObject("SELECT COUNT(*) FROM trip_cancellations WHERE trip_id=?", Integer.class, trip) > 0;
     }
 
     Availability availability(String trip) {
-        var rows = db.query("SELECT capacity,departure,(SELECT COUNT(*) FROM seat_claims s WHERE s.trip_id=t.id) FROM trips t WHERE id=?",
-            (r,n) -> new long[]{r.getInt(1),r.getLong(2),r.getLong(3)}, trip);
+        var rows = db.query("SELECT capacity,departure FROM trips WHERE id=?",
+            (r,n) -> new long[]{r.getInt(1),r.getLong(2)}, trip);
         if (rows.isEmpty()) throw missing();
         var row = rows.getFirst();
-        if (cancelled(trip)) return new Availability("CANCELLED", 0);
-        if (row[1] <= now()) return new Availability("DEPARTED", 0);
-        int seats = Math.max(0, (int)(row[0]-row[2]));
-        return new Availability(seats == 0 ? "FULL" : "AVAILABLE", seats);
+        if (cancelled(trip)) return new Availability("CANCELLED", 0, List.of());
+        if (row[1] <= now()) return new Availability("DEPARTED", 0, List.of());
+        var occupied = db.query("SELECT seat_number FROM seat_claims WHERE trip_id=?", (r,n) -> r.getInt(1), trip);
+        var free = java.util.stream.IntStream.rangeClosed(1, (int)row[0]).filter(n -> !occupied.contains(n)).boxed().toList();
+        return new Availability(free.isEmpty() ? "FULL" : "AVAILABLE", free.size(), free);
     }
 
     private static String publicReason(String category) {
@@ -202,7 +222,7 @@ class TransitService {
         db.query("SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED' FOR UPDATE",
             (r,n) -> r.getString(1), trip);
         db.update("DELETE FROM seat_claims WHERE trip_id=? AND booking_id IN (SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED')", trip, trip);
-        db.update("UPDATE bookings SET booking_state='CANCELLED',ticket_hash=NULL,ticket_expires=NULL WHERE trip_id=? AND booking_state='CONFIRMED'", trip);
+        db.update("UPDATE bookings SET booking_state='CANCELLED',cancellation_source='TRIP',ticket_hash=NULL,ticket_expires=NULL WHERE trip_id=? AND booking_state='CONFIRMED'", trip);
         audit(actor, "TRIP_CANCELLED", trip);
     }
 

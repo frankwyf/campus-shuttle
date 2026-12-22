@@ -80,7 +80,7 @@ class AccountService {
             (r,n) -> r.getString(1), id);
         db.update("DELETE FROM seat_claims WHERE booking_id IN (SELECT b.id FROM bookings b JOIN trips t ON t.id=b.trip_id WHERE b.account_id=? AND b.booking_state='CONFIRMED' AND t.departure>?)",
             id, TransitService.now());
-        db.update("UPDATE bookings SET booking_state='CANCELLED',ticket_hash=NULL,ticket_expires=NULL WHERE account_id=? AND booking_state='CONFIRMED' AND trip_id IN (SELECT id FROM trips WHERE departure>?)",
+        db.update("UPDATE bookings SET booking_state='CANCELLED',cancellation_source='ACCOUNT',ticket_hash=NULL,ticket_expires=NULL WHERE account_id=? AND booking_state='CONFIRMED' AND trip_id IN (SELECT id FROM trips WHERE departure>?)",
             id, TransitService.now());
         db.update("UPDATE bookings SET ticket_hash=NULL,ticket_expires=NULL WHERE account_id=? AND booking_state='CONFIRMED'", id);
         revoke(id, actor, "ACCOUNT_DISABLED");

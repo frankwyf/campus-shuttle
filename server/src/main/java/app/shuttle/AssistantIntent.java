@@ -10,8 +10,10 @@ class AssistantIntent {
     record Resolution(String intent, String origin, String destination, Long departure, String zone) {}
     private static final Pattern CLOCK = Pattern.compile("(?<![0-9])[0-2]?[0-9]:[0-5][0-9](?![0-9])");
     private static final Pattern OFFSET = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?(?:Z|[+-][0-9]{2}:[0-9]{2})", Pattern.CASE_INSENSITIVE);
-    private final StopNames names;
-    AssistantIntent(StopNames names) { this.names = names; }
+    private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired
+    AssistantIntent(StopNames names) { this(Clock.systemUTC()); }
+    AssistantIntent(Clock clock) { this.clock = clock; }
 
     Resolution resolve(AssistantService.Question input, String query, String lang, List<StopNames.Match> matches) {
         if (input.originId() == null && input.destinationId() == null &&
@@ -23,16 +25,19 @@ class AssistantIntent {
             if (zone != null) ZoneId.of(zone);
             var offset = OFFSET.matcher(input.question());
             if (offset.find()) {
-                long parsed = OffsetDateTime.parse(offset.group().toUpperCase(java.util.Locale.ROOT)).toEpochSecond();
-                if (time != null && time != parsed) throw new DateTimeException("Conflicting time");
-                time = parsed;
-                if (zone == null) zone = OffsetDateTime.parse(offset.group().toUpperCase(java.util.Locale.ROOT)).getOffset().getId();
+                var parsed = OffsetDateTime.parse(offset.group().toUpperCase(java.util.Locale.ROOT));
+                long epoch = parsed.toEpochSecond();
+                if (time != null && time != epoch) throw new DateTimeException("Conflicting time");
+                if (zone != null && !ZoneId.of(zone).getRules().getOffset(parsed.toInstant()).equals(parsed.getOffset()))
+                    throw new DateTimeException("Conflicting zone offset");
+                time = epoch;
+                if (zone == null) zone = parsed.getOffset().getId();
             } else if (time == null && CLOCK.matcher(query).find()) throw new DateTimeException("Incomplete time");
             if (time != null && (time < 0 || time > 4102444800L || zone == null)) throw new DateTimeException("Incomplete zone");
         } catch (DateTimeException invalid) {
             return new Resolution("clarify", null, null, null, null);
         }
-        if (time == null) { time = TransitService.now(); zone = "UTC"; }
+        if (time == null) { time = clock.instant().getEpochSecond(); zone = "UTC"; }
         String origin = input.originId(), destination = input.destinationId();
         if (origin != null || destination != null) {
             if (origin == null || destination == null || origin.equals(destination))

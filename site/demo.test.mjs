@@ -33,3 +33,18 @@ test('all displayed labels have translations in each language', async () => {
     assert.deepEqual(Object.keys(labels).sort(), Object.keys(translations.en).sort())
   }
 })
+
+test('showcase links and labels use the published version', async () => {
+  const { publishedVersion } = await import('./version.mjs')
+  const { translations } = await import('./demo.mjs')
+  const { readFile } = await import('node:fs/promises')
+  const versions = JSON.parse(await readFile(new URL('../project-versions.json', import.meta.url), 'utf8'))
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8')
+  assert.equal(publishedVersion, versions.published)
+  assert.ok(html.includes('/releases/tag/v' + publishedVersion))
+  assert.ok(html.includes('/tree/v' + publishedVersion + '/docs/guides/'))
+  for (const labels of Object.values(translations)) {
+    assert.ok(labels.badge.includes('v' + publishedVersion))
+    assert.ok(labels.release.includes('v' + publishedVersion))
+  }
+})

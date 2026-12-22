@@ -153,11 +153,20 @@ def evaluate_routes():
             return {"maeNoWorse": linear["maeSeconds"] <= recent["maeSeconds"],
                     "p90Within10Percent": linear["p90Seconds"] <= 1.1 * recent["p90Seconds"],
                     "coverageAtLeast80Percent": linear["coverage"] >= .8}
-        gates = {"unseenRoute": gate(groups["3"])}
+        all_scores = {}
+        for name, fn in (("recent", lambda r: r["recent"] if r["age"] <= 120 else 0),
+                         ("linear", lambda r: predict(r, coefficients))):
+            errors = [abs(r["actual"] - fn(r)) for r in test]
+            all_scores[name] = {"maeSeconds": round(mean(errors), 2),
+                                "p90Seconds": round(percentile(errors, .9), 2)}
+        all_scores["linear"]["coverage"] = round(mean(
+            abs(r["actual"] - predict(r, coefficients)) <= radius for r in test), 4)
+        gates = {"unseenRoute": gate(groups["3"]), "allRoutes": gate(all_scores)}
         result[scenario] = {"intervalRadiusSeconds": round(radius, 2), "routes": groups,
                             "serviceDays": days, "gates": gates}
-    checks = [*result["sparse"]["gates"]["unseenRoute"].values()]
-    result["deploymentGate"] = {"criteria": "Sparse unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
+    checks = [check for scenario in ("stable", "drift", "sparse")
+              for group in result[scenario]["gates"].values() for check in group.values()]
+    result["deploymentGate"] = {"criteria": "Each scenario and unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
                                 "passed": all(checks)}
     return result
 

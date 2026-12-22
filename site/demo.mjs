@@ -1,3 +1,4 @@
+import { publishedVersion } from './version.mjs'
 export const stops = ['North Gate', 'Library', 'South Hall']
 export const trips = [
   { id: 'DEMO-101', from: 0, to: 1, departure: 550, arrival: 560 },
@@ -54,9 +55,9 @@ export const translations = {
     sectionsLabel: 'Sections', languageLabel: 'Language', screensLabel: 'Workspace screenshots', questionsLabel: 'Example questions', openImage: 'Open full-size screenshot',
     designAlt: 'Web and mobile clients connect to the API and database, with an optional model boundary.', north: 'North Gate', library: 'Library', south: 'South Hall',
     skip: 'Skip to content', navDemo: 'Demo', navWorkspace: 'Workspace', navAssistant: 'Assistant',
-    badge: 'Self-hosted pilot · v0.4.0', heroTitle: 'Campus transit, from timetable to boarding.',
+    badge: `Self-hosted pilot · v${publishedVersion}`, heroTitle: 'Campus transit, from timetable to boarding.',
     heroText: 'Plan journeys, reserve seats and manage service changes in one self-hosted workspace for passengers and operators.',
-    tryDemo: 'Explore the demo', release: 'View v0.4.0 release', sampleNetwork: 'Sample network', earliest: 'Earliest arrival',
+    tryDemo: 'Explore the demo', release: `View v${publishedVersion} release`, sampleNetwork: 'Sample network', earliest: 'Earliest arrival',
     interactive: 'Interactive demo', planner: 'Journey planner', synthetic: 'Synthetic data',
     plannerText: 'Explore a fixed sample timetable in your browser. No account or live service is connected.',
     from: 'From', to: 'To', departure: 'Departure', find: 'Find earliest arrival',
@@ -86,9 +87,9 @@ export const translations = {
     sectionsLabel: '页面导航', languageLabel: '语言', screensLabel: '工作台截图', questionsLabel: '示例问题', openImage: '打开完整截图',
     designAlt: 'Web 和移动客户端连接 API 与数据库，模型访问有独立边界。', north: '北门', library: '图书馆', south: '南楼',
     skip: '跳至正文', navDemo: '演示', navWorkspace: '工作台', navAssistant: '助手',
-    badge: '自托管试点 · v0.4.0', heroTitle: '校园交通，从班表到登车。',
+    badge: `自托管试点 · v${publishedVersion}`, heroTitle: '校园交通，从班表到登车。',
     heroText: '面向乘客和运营人员的自托管工作台，支持行程规划、座位预约和班次变更管理。',
-    tryDemo: '体验互动演示', release: '查看 v0.4.0 发布', sampleNetwork: '示例网络', earliest: '最早到达',
+    tryDemo: '体验互动演示', release: `查看 v${publishedVersion} 发布`, sampleNetwork: '示例网络', earliest: '最早到达',
     interactive: '互动演示', planner: '行程规划器', synthetic: '合成数据',
     plannerText: '在浏览器中体验固定的示例班表。演示未连接账号或实时服务。',
     from: '出发站', to: '到达站', departure: '出发时间', find: '查找最早到达',
@@ -116,9 +117,9 @@ export const translations = {
     sectionsLabel: 'ページ内ナビゲーション', languageLabel: '言語', screensLabel: '画面のスクリーンショット', questionsLabel: '質問例', openImage: '画像を原寸で開く',
     designAlt: 'Web とモバイルは API とデータベースに接続し、モデルアクセスには境界があります。', north: '北門', library: '図書館', south: '南館',
     skip: '本文へ移動', navDemo: 'デモ', navWorkspace: '画面紹介', navAssistant: 'アシスタント',
-    badge: 'セルフホスト試験導入 · v0.4.0', heroTitle: '時刻表から乗車まで、キャンパス交通を支援。',
+    badge: `セルフホスト試験導入 · v${publishedVersion}`, heroTitle: '時刻表から乗車まで、キャンパス交通を支援。',
     heroText: '乗客と運行担当者向けのセルフホスト型ワークスペースで、経路検索、座席予約、運行変更を管理します。',
-    tryDemo: 'デモを試す', release: 'v0.4.0 リリースを見る', sampleNetwork: 'サンプル路線', earliest: '最早到着',
+    tryDemo: 'デモを試す', release: `v${publishedVersion} リリースを見る`, sampleNetwork: 'サンプル路線', earliest: '最早到着',
     interactive: '操作デモ', planner: '行程プランナー', synthetic: '合成データ',
     plannerText: 'ブラウザーで固定のサンプル時刻表を試せます。アカウントや実運行には接続しません。',
     from: '出発地', to: '目的地', departure: '出発時刻', find: '最早到着を検索',
@@ -228,7 +229,7 @@ if (typeof document !== 'undefined') {
     for (const element of document.querySelectorAll('[data-i18n-alt]')) element.alt = t[element.dataset.i18nAlt]
     for (const button of document.querySelectorAll('[data-language]'))
       button.setAttribute('aria-pressed', String(button.dataset.language === lang))
-    document.querySelector('#guide').href = 'https://github.com/frankwyf/campus-shuttle/tree/v0.4.0/docs/guides/' + lang
+    document.querySelector('#guide').href = `https://github.com/frankwyf/campus-shuttle/tree/v${publishedVersion}/docs/guides/${lang}`
     for (const select of [origin, destination]) {
       const selected = select.value
       select.replaceChildren(...localizedStops[lang].map((name, i) => new Option(name, i)))

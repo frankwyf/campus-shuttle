@@ -52,6 +52,18 @@ flowchart LR
 
 Publishing is idempotent per template and service date. A future trip can be rerouted before active bookings exist. Simulated observations older than 120 seconds fall back to scheduled arrival.
 
+## Cancellation and rebooking
+
+```mermaid
+flowchart TD
+  A[Dispatcher cancels a future trip] --> B[API invalidates unboarded tickets]
+  B --> C[Passenger reviews own disruption]
+  C --> D[Planner finds seats without holding them]
+  D --> E[Passenger confirms each new booking]
+```
+
+AI may suggest a replacement using the same facts. It cannot reserve seats. A full or cancelled replacement requires a fresh search.
+
 ---
 
 [English](../en/flows.md) · [简体中文](../zh-CN/flows.md) · [日本語](../ja/flows.md)

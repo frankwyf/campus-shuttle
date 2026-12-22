@@ -88,8 +88,8 @@ jobs:
         working-directory: mobile
   ios:
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
@@ -107,30 +107,29 @@ jobs:
         run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
       - name: Run iOS simulator journey
         shell: bash
-        run: |
-          set -euo pipefail
-          device=$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          candidates = [(runtime, d["udid"]) for runtime, group in devices.items()
-                        if "iOS" in runtime for d in group if d["name"].startswith("iPhone") and d.get("isAvailable")]
-          if not candidates: raise SystemExit("No available iPhone simulator")
-          print(sorted(candidates)[-1][1])
-          ')
-          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device" || true
-          trap 'xcrun simctl shutdown "$device" 2>/dev/null || true' EXIT
-          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
-          if python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"; then
-            exit 0
-          else
-            result=$?
-          fi
-          if [[ "$result" != 124 ]]; then exit "$result"; fi
-          python3 scripts/run-with-timeout.py 60 xcrun simctl shutdown "$device" || true
-          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device"
-          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
-          SHUTTLE_FLUTTER_VERBOSE=1 python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"
+        run: bash scripts/ci-ios-journey.sh
 
+  benchmark:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: bash ../scripts/retry-maven.sh -B -ntp -DskipTests package
+        working-directory: server
+      - name: Measure isolated MySQL planning and overlapping imports
+        run: bash scripts/test-mysql-benchmark.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)" "$RUNNER_TEMP/benchmark"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-mysql-benchmark
+          path: ${{ runner.temp }}/benchmark/*
+          if-no-files-found: error
+          retention-days: 7
   experiments:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest

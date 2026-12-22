@@ -27,6 +27,7 @@ schemas = {
     "Trip": obj(id=string, originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "TripRequest": obj(originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "Booking": obj(id=string, tripId=string, seat=integer, state=string),
+    "Disruption": obj(bookingId=string, tripId=string, originId=string, destinationId=string, departure=integer, category=string, reason=string, cancelledAt=integer),
     "BookingRequest": obj(tripId=string, seat=integer, requestKey=string),
     "Ticket": obj(code=string, expiresAt=integer),
     "BoardRequest": obj(tripId=string, code=string),
@@ -39,13 +40,13 @@ schemas = {
     "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
     "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
     "Question": {**obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]},
-                        originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string)),
+                        originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string), bookingId=nullable(string)),
                  "required": ["question", "allowExternal"]},
     "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string)),
     "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
     "TripCancellation": obj(tripId=string, reason=string, createdAt=integer, category=string),
     "TripCancelRequest": {**obj(reason=string, category={"type": "string", "enum": ["VEHICLE", "WEATHER", "OPERATIONS", "OTHER"]}), "required": ["reason"]},
-    "Availability": obj(state=string, availableSeats=integer),
+    "Availability": obj(state=string, availableSeats=integer, seats=array(integer)),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
     "RerouteRequest": obj(destinationId=string, arrival=integer),
@@ -123,6 +124,8 @@ endpoint("/journeys", "get", ref("Journey"), query=(("origin", string), ("destin
 endpoint("/journeys/options", "get", array(ref("JourneyOption")), query=(("origin", string), ("destination", string), ("departure", integer)))
 endpoint("/bookings", "get", array(ref("Booking")), role="PASSENGER")
 endpoint("/bookings", "post", ref("Booking"), "BookingRequest", role="PASSENGER")
+endpoint("/bookings/disruptions", "get", array(ref("Disruption")), role="PASSENGER")
+endpoint("/bookings/{id}/alternatives", "get", array(ref("JourneyOption")), role="PASSENGER")
 endpoint("/bookings/{id}", "delete", role="PASSENGER")
 endpoint("/bookings/{id}/ticket", "post", ref("Ticket"), role="PASSENGER")
 endpoint("/board", "post", body="BoardRequest", role="INSPECTOR")
@@ -144,7 +147,7 @@ for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars"
 endpoint("/calendars/{id}/exceptions", "post", body="ExceptionRequest", role="DISPATCHER")
 endpoint("/templates/{id}/publish", "post", obj(published=integer), "PublishRequest", role="DISPATCHER")
 endpoint("/footpaths", "post", body="FootpathRequest", role="DISPATCHER")
-spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.4.0"},
+spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": json.loads((root / "project-versions.json").read_text())["development"]},
         "security": [{"bearerAuth": []}], "paths": paths,
         "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
                        "schemas": schemas}}
