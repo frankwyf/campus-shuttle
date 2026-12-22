@@ -4,9 +4,9 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 candidate=${1:?Pass the absolute path of the candidate API JAR}
 tmp=$(mktemp -d /tmp/campus-pilot-recovery.XXXXXX)
-dbpid= oldpid= newpid=
+dbpid= oldpid= newpid= started=
 cleanup() {
-  for pid in "$oldpid" "$newpid" "$dbpid"; do [ -z "$pid" ] || kill "$pid" 2>/dev/null || true; done
+  for pid in "$started" "$dbpid"; do [ -z "$pid" ] || kill "$pid" 2>/dev/null || true; done
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -33,7 +33,10 @@ start_api() {
   java -jar "$jar" --spring.profiles.active=demo "--spring.datasource.url=$url" --spring.datasource.username=sa --spring.datasource.password= --server.address=127.0.0.1 "--server.port=$port" > "$log" 2>&1 &
   started=$!
   for i in $(seq 1 90); do
-    if curl -fsS "http://127.0.0.1:$port/api/ready" >/dev/null 2>&1; then return; fi
+    if curl -fsS "http://127.0.0.1:$port/api/ready" >/dev/null 2>&1 &&
+       curl -fsS -H 'Content-Type: application/json' \
+         --data "{\"username\":\"dispatcher\",\"password\":\"$SHUTTLE_DEMO_PASSWORD\"}" \
+         "http://127.0.0.1:$port/api/login" >/dev/null 2>&1; then return; fi
     kill -0 "$started" 2>/dev/null || { tail -20 "$log"; return 1; }
     sleep 1
   done
@@ -60,7 +63,7 @@ for seat in (1,2):
         req("/board",{"tripId":"trip-1","code":ticket["code"]},inspector)
 Path(os.environ["RECOVERY_DIR"],"token").write_text(p)
 PY
-kill "$oldpid"; wait "$oldpid" || true; oldpid=
+kill "$oldpid"; wait "$oldpid" || true; oldpid=; started=
 java -cp "$tmp/h2.jar" org.h2.tools.Script -url "$oldurl" -user sa -script "$tmp/backup.sql"
 java -cp "$tmp/h2.jar" org.h2.tools.RunScript -url "$newurl" -user sa -script "$tmp/backup.sql"
 # Revoke sessions in the restored database before reopening traffic.
