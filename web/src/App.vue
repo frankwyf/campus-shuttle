@@ -72,6 +72,7 @@ const stopLongitude = ref<number | null>(null)
 const rerouteDestination = ref('')
 const rerouteArrival = ref('')
 const cancelReason = ref('')
+const cancelCategory = ref('OTHER')
 const availability = ref('')
 const cancellations = ref<Record<string, string>>({})
 watch(selectedTrip, async id => {
@@ -467,6 +468,7 @@ onMounted(() => { error.value = '' })
             </form>
           </section>
           <section class="card"><h2>Account management</h2>
+            <p>Disabling an account revokes sharing and assignments, cancels future confirmed bookings and invalidates unused tickets. Historical records remain.</p>
             <div v-for="item in accounts" :key="item.id" class="row">
               <span>{{ item.username }} · {{ item.role }} · {{ item.enabled ? 'Enabled' : 'Disabled' }}</span>
               <button v-if="item.enabled && item.role !== 'DISPATCHER'" class="secondary" :disabled="busy"
@@ -481,8 +483,9 @@ onMounted(() => { error.value = '' })
           </section>
           <section class="card"><h2>Trip operations</h2>
             <label>{{ t('Trip') }}<select v-model="selectedTrip"><option disabled value="">{{ t('Select a trip') }}</option><option v-for="t in trips" :key="t.id" :value="t.id">{{ t.id }} · {{ displayTime(t.departure) }}</option></select></label>
-            <form @submit.prevent="post('/trips/' + selectedTrip + '/cancel', { reason: cancelReason }).then(() => { cancelReason = ''; selectedTrip = '' })">
-              <label>Cancellation reason visible to passengers<input v-model="cancelReason" maxlength="300" required></label>
+            <form @submit.prevent="post('/trips/' + selectedTrip + '/cancel', { reason: cancelReason, category: cancelCategory }).then(() => { cancelReason = ''; selectedTrip = '' })">
+              <label>Public cancellation category<select v-model="cancelCategory"><option value="OTHER">Service disruption</option><option value="VEHICLE">Vehicle unavailable</option><option value="WEATHER">Weather disruption</option><option value="OPERATIONS">Operational disruption</option></select></label>
+              <label>Internal cancellation note<input v-model="cancelReason" maxlength="300" required></label>
               <button :disabled="!selectedTrip">Cancel trip and reservations</button>
             </form>
             <form @submit.prevent="post('/trips/' + selectedTrip + '/simulate', { seconds: delay, progress })">

@@ -73,6 +73,16 @@ class AccountService {
         // An older server does not check enabled. Invalidate the hash as well so
         // a rollback cannot authenticate the disabled account with its old password.
         db.update("UPDATE accounts SET enabled=FALSE, password_hash='!disabled' WHERE id=?", id);
+        // Preserve historical records while removing future access and capacity claims.
+        db.update("UPDATE observer_grants SET revoked=1 WHERE passenger_id=? OR observer_id=?", id, id);
+        db.update("DELETE FROM inspector_assignments WHERE inspector_id=?", id);
+        db.query("SELECT id FROM bookings WHERE account_id=? AND booking_state='CONFIRMED' FOR UPDATE",
+            (r,n) -> r.getString(1), id);
+        db.update("DELETE FROM seat_claims WHERE booking_id IN (SELECT b.id FROM bookings b JOIN trips t ON t.id=b.trip_id WHERE b.account_id=? AND b.booking_state='CONFIRMED' AND t.departure>?)",
+            id, TransitService.now());
+        db.update("UPDATE bookings SET booking_state='CANCELLED',ticket_hash=NULL,ticket_expires=NULL WHERE account_id=? AND booking_state='CONFIRMED' AND trip_id IN (SELECT id FROM trips WHERE departure>?)",
+            id, TransitService.now());
+        db.update("UPDATE bookings SET ticket_hash=NULL,ticket_expires=NULL WHERE account_id=? AND booking_state='CONFIRMED'", id);
         revoke(id, actor, "ACCOUNT_DISABLED");
     }
 

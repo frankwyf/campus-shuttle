@@ -46,3 +46,9 @@ are retained only until a later successful login removes them.
 ---
 
 [English](../en/operations.md) · [简体中文](../zh-CN/operations.md) · [日本語](../ja/operations.md)
+
+## Account and cancellation lifecycle
+
+Disabling an account revokes its sessions, sharing grants and inspector assignments. Future confirmed bookings are cancelled and seats released. Unused tickets are invalidated. Boarded records and audit history remain. Password reset revokes sessions and preserves bookings and grants. A disabled account cannot be restored through the API.
+
+Dispatchers select a public cancellation category and may enter an internal note. The public endpoint returns a fixed description. Legacy free-text reasons are mapped to a general service disruption. Dispatchers can review internal notes through the restricted cancellation endpoint.

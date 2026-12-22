@@ -45,7 +45,8 @@ class TransitController {
     record NoticeRequest(@NotBlank @Size(max=500) String body) {}
     record GrantRequest(@NotBlank @Size(max=80) String observerName, long expiresAt) {}
     record DelayRequest(@Min(0) @Max(3600) int seconds, Double progress) {}
-    record TripCancelRequest(@NotBlank @Size(max=300) String reason) {}
+    record TripCancelRequest(@NotBlank @Size(max=300) String reason,
+        @jakarta.validation.constraints.Pattern(regexp="VEHICLE|WEATHER|OPERATIONS|OTHER") String category) {}
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
@@ -277,12 +278,15 @@ class TransitController {
     TransitService.Availability availability(@PathVariable String id) { return transit.availability(id); }
 
     @GetMapping("/trip-cancellations")
-    List<TransitService.TripCancellation> cancellations() { return transit.cancellations(); }
+    List<TransitService.TripCancellation> cancellations() { return transit.cancellations(false); }
+
+    @GetMapping("/dispatch/cancellations") @PreAuthorize("hasRole('DISPATCHER')")
+    List<TransitService.TripCancellation> internalCancellations() { return transit.cancellations(true); }
 
     @PostMapping("/trips/{id}/cancel") @PreAuthorize("hasRole('DISPATCHER')")
     void cancelTrip(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
                     @Valid @RequestBody TripCancelRequest input) {
-        transit.cancelTrip(id, input.reason(), account.id());
+        transit.cancelTrip(id, input.reason(), input.category() == null ? "OTHER" : input.category(), account.id());
     }
 
     @PostMapping("/trips/{id}/simulate")
