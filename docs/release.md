@@ -28,6 +28,12 @@ The inventory covers packaged Java libraries, npm packages and hosted Dart packa
 
 Configure GitHub Pages to use Actions and manually run the Publish showcase workflow on `main` after approving the public content. It deploys a static, synthetic planner and a product screenshot. Preview locally with `python3 scripts/build-site.py --output /tmp/campus-showcase` and serve that directory with a local HTTP server.
 
+The showcase includes a browser-only cancellation scenario, timetable references
+for fixed assistant examples, and screenshots of passenger, operations, import,
+reservation and assistant workflows. Language selection covers English, Chinese
+and Japanese. The showcase makes no API or model requests. Product guides and
+the release link point to the published v0.4.0 version.
+
 ## Public repository settings
 
 After the owner approves publication and the public repository exists, run the ruleset preview with `python3 scripts/configure-github.py OWNER/REPO`. Applying it requires an authenticated GitHub CLI with repository administration access and an explicit `--apply` flag. The script refuses non-public repositories. Main requires a pull request and successful checks. The approval count is zero for a single-maintainer project. Increase it when independent reviewers are available. Release tags are protected against update and deletion.
