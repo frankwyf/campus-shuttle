@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 class RebookingTest {
     @Autowired TransitService transit;
     @Autowired JourneyPlanner planner;
+    @Autowired AssistantService assistant;
     @Autowired JdbcTemplate db;
 
     private void trip(String id, String origin, String destination, long departure, int seats) {
@@ -34,6 +35,11 @@ class RebookingTest {
         assertThatThrownBy(() -> transit.disruption("observer", booking.id())).isInstanceOf(ResponseStatusException.class);
         var disruption = transit.disruption("passenger", booking.id());
         assertThat(disruption.reason()).isEqualTo("Weather disruption");
+        var question = new AssistantService.Question("Find replacement", true, "en", null, null, null, null, booking.id());
+        var answer = assistant.answer(question, "passenger");
+        assertThat(answer.resolution().intent()).isEqualTo("rebook");
+        assertThat(answer.sources()).extracting(TransitService.Trip::id).containsExactly(replacement);
+        assertThatThrownBy(() -> assistant.answer(question, "observer")).isInstanceOf(ResponseStatusException.class);
         var options = planner.alternatives(disruption);
         assertThat(options.getFirst().journey().legs()).anyMatch(l -> replacement.equals(l.tripId()));
         assertThat(transit.availability(replacement).seats()).containsExactly(1);

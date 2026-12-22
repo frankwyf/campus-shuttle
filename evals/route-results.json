@@ -161,6 +161,11 @@
         "maeNoWorse": true,
         "p90Within10Percent": true,
         "coverageAtLeast80Percent": true
+      },
+      "allRoutes": {
+        "maeNoWorse": true,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": true
       }
     }
   },
@@ -320,6 +325,11 @@
     },
     "gates": {
       "unseenRoute": {
+        "maeNoWorse": true,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": false
+      },
+      "allRoutes": {
         "maeNoWorse": true,
         "p90Within10Percent": true,
         "coverageAtLeast80Percent": false
@@ -485,11 +495,16 @@
         "maeNoWorse": false,
         "p90Within10Percent": true,
         "coverageAtLeast80Percent": true
+      },
+      "allRoutes": {
+        "maeNoWorse": true,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": true
       }
     }
   },
   "deploymentGate": {
-    "criteria": "Sparse unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
+    "criteria": "Each scenario and unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
     "passed": false
   }
 }

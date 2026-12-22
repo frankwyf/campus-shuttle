@@ -231,6 +231,14 @@ async function replan(booking: string) {
     if (!options.length) rebookMessage.value = 'No available alternative'
   })
 }
+async function askRebook(booking: string) {
+  await run(async () => {
+    answer.value = await api.request<Answer>('/assistant', 'POST', {
+      question: 'Find replacement', bookingId: booking, language: language.value, allowExternal: false
+    })
+    tab.value = 'Assistant'
+  })
+}
 function publicCategory(category: string) {
   return t(({ VEHICLE: 'Vehicle unavailable', WEATHER: 'Weather disruption', OPERATIONS: 'Operational disruption' } as Record<string, string>)[category] ?? 'Service disruption')
 }
@@ -441,7 +449,10 @@ onMounted(() => { error.value = '' })
           <section class="card"><h2>My reservations</h2>
             <div v-for="booking in bookings" :key="booking.id" class="row">
               <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }} {{ disruptions[booking.id] ? "· " + publicCategory(disruptions[booking.id].category) : "" }}</small></div>
-              <button v-if="disruptions[booking.id]" class="secondary" :disabled="busy" @click="replan(booking.id)">{{ t('Find replacement') }}</button>
+              <div v-if="disruptions[booking.id]" class="actions">
+                <button class="secondary" :disabled="busy" @click="replan(booking.id)">{{ t('Find replacement') }}</button>
+                <button class="secondary" :disabled="busy" @click="askRebook(booking.id)">{{ t('Ask assistant') }}</button>
+              </div>
               <div v-if="booking.state === 'CONFIRMED'" class="actions">
                 <button class="secondary" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
                 <button class="secondary" @click="cancel(booking.id)">{{ t('Cancel') }}</button>

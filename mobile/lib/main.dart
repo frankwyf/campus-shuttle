@@ -367,6 +367,21 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     }
   });
 
+  Future<void> askRebook(String booking) => run(() async {
+    final result = await api.request(
+      '/assistant',
+      method: 'POST',
+      body: {
+        'question': 'Find replacement',
+        'bookingId': booking,
+        'language': language,
+        'allowExternal': false,
+      },
+    );
+    answer = Map<String, dynamic>.from(result as Map);
+    page = pages.indexOf('Assistant');
+  });
+
   Future<void> reserve() => run(() async {
     if (pendingKey == null ||
         pendingTrip != selectedTrip ||
@@ -938,6 +953,13 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                               ],
                             )
                           : null,
+                    ),
+                  for (final d in disruptions.values)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => askRebook(d['bookingId'] as String),
+                      child: Text('${t('Ask assistant')} · ${d['tripId']}'),
                     ),
                   if (ticket != null)
                     Center(child: QrImageView(data: ticket!, size: 200)),

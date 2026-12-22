@@ -3075,6 +3075,16 @@
                 "type": "null"
               }
             ]
+          },
+          "bookingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

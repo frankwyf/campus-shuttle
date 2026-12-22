@@ -1,7 +1,7 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
-    'Find replacement': '查找改乘方案', 'No available alternative': '暂无可预约的替代方案',
+    'Find replacement': '查找改乘方案', 'Ask assistant': '询问助手', 'No available alternative': '暂无可预约的替代方案',
     'Your original ticket is invalid. Confirm each new seat separately.': '原车票已失效，请逐段确认新座位。',
     'Vehicle unavailable': '车辆不可用', 'Weather disruption': '天气影响', 'Operational disruption': '运营调整', 'Service disruption': '服务中断',
     'Specify journey details': '指定行程详情', 'Origin': '出发站', 'Destination': '目的站', 'Departure in local time': '本地出发时间',
@@ -13,7 +13,7 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
   },
   ja: {
-    'Find replacement': '代替便を検索', 'No available alternative': '予約可能な代替便がありません',
+    'Find replacement': '代替便を検索', 'Ask assistant': 'アシスタントに質問', 'No available alternative': '予約可能な代替便がありません',
     'Your original ticket is invalid. Confirm each new seat separately.': '元の乗車券は無効です。新しい座席を区間ごとに確認してください。',
     'Vehicle unavailable': '車両利用不可', 'Weather disruption': '悪天候', 'Operational disruption': '運行上の変更', 'Service disruption': '運行中断',
     'Specify journey details': '経路の詳細を指定', 'Origin': '出発駅', 'Destination': '到着駅', 'Departure in local time': '現地の出発時刻',

@@ -7,7 +7,7 @@ import re
 from urllib.request import Request, urlopen
 
 REQUIRED = {
-    "ci.yml": {"server", "mysql", "web", "mobile", "ios", "experiments", "browser"},
+    "ci.yml": {"server", "mysql", "web", "mobile", "ios", "experiments", "browser", "benchmark"},
     "security.yml": {"osv", "codeql (java-kotlin)", "codeql (javascript-typescript)"},
     "mobile-journeys.yml": {"android-journey"},
 }

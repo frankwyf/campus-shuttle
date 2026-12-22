@@ -6,11 +6,13 @@ import json
 import os
 import random
 import resource
-import math
+import runpy
 from pathlib import Path
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+summarize = runpy.run_path(str(Path(__file__).with_name("benchmark-stats.py")))["summarize"]
 
 p = argparse.ArgumentParser()
 p.add_argument("--base", default="http://127.0.0.1:8080/api")
@@ -61,19 +63,23 @@ for mode in ("journeys", "journeys/options"):
         start = time.perf_counter()
         with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
             pending = None
+            overlap = []
             if import_payload and mode == "journeys" and run == 0:
-                pending = pool.submit(post, "/schedule-import/confirm", *import_payload)
-            results = list(pool.map(query, destinations))
-            if pending: pending.result()
+                def confirm():
+                    try:
+                        return {"status": 200, "result": post("/schedule-import/confirm", *import_payload)}
+                    except HTTPError as error:
+                        return {"status": error.code}
+                with concurrent.futures.ThreadPoolExecutor(2) as publishers:
+                    pending = [publishers.submit(confirm) for _ in range(2)]
+                    results = list(pool.map(query, destinations))
+                    overlap = [future.result() for future in pending]
+            else:
+                results = list(pool.map(query, destinations))
         elapsed = time.perf_counter() - start
-        latencies = sorted(t for t, _ in results)
-        statuses = {}
-        for _, status in results: statuses[status] = statuses.get(status, 0) + 1
-        percentile = lambda q: round(latencies[max(0, math.ceil(q * len(latencies)) - 1)], 3)
         print(json.dumps({"mode": mode, "seed": args.seed, "pass": run + 1,
             "workers": args.workers, "queries": args.queries, "departureOffset": args.departure_offset,
             "concurrentImport": bool(import_payload and mode == "journeys" and run == 0),
-            "p50_ms": percentile(.5), "p95_ms": percentile(.95), "p99_ms": percentile(.99),
-            "requests_per_second": round(len(results)/elapsed, 2), "statuses": statuses,
-            "errorRate": round(sum(s == 0 or s >= 400 for _, s in results)/len(results), 4),
+            "importResults": overlap,
+            **summarize(results, elapsed),
             "clientMaxRss": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}))

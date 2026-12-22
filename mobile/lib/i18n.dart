@@ -1,6 +1,7 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
     'Find replacement': '查找改乘方案',
+    'Ask assistant': '询问助手',
     'No available alternative': '暂无可预约的替代方案',
     'Your original ticket is invalid. Confirm each new seat separately.':
         '原车票已失效，请逐段确认新座位。',
@@ -37,6 +38,7 @@ const translations = <String, Map<String, String>>{
   },
   'ja': {
     'Find replacement': '代替便を検索',
+    'Ask assistant': 'アシスタントに質問',
     'No available alternative': '予約可能な代替便がありません',
     'Your original ticket is invalid. Confirm each new seat separately.':
         '元の乗車券は無効です。新しい座席を区間ごとに確認してください。',

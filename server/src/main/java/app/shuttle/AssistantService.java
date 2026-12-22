@@ -17,9 +17,12 @@ class AssistantService {
     record Question(@NotBlank @Size(max=500) String question, boolean allowExternal,
                     @Pattern(regexp="en|zh-CN|ja") String language,
                     @Size(max=36) String originId, @Size(max=36) String destinationId,
-                    Long departure, @Size(max=80) String zone) {
-        Question(String question, boolean allowExternal) { this(question, allowExternal, null, null, null, null, null); }
-        Question(String question, boolean allowExternal, String language) { this(question, allowExternal, language, null, null, null, null); }
+                    Long departure, @Size(max=80) String zone, @Size(max=36) String bookingId) {
+        Question(String question, boolean allowExternal) { this(question, allowExternal, null, null, null, null, null, null); }
+        Question(String question, boolean allowExternal, String language) { this(question, allowExternal, language, null, null, null, null, null); }
+        Question(String question, boolean allowExternal, String language, String origin, String destination, Long departure, String zone) {
+            this(question, allowExternal, language, origin, destination, departure, zone, null);
+        }
     }
     record Answer(String text, List<TransitService.Trip> sources, String provider,
                   JourneyPlanner.Journey journey, List<TransitService.Notice> notices, AssistantIntent.Resolution resolution) {
@@ -71,6 +74,19 @@ class AssistantService {
                 Character.UnicodeScript.of(c) == Character.UnicodeScript.KATAKANA);
             boolean han = query.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN);
             lang = kana ? "ja" : han ? "zh-CN" : "en";
+        }
+        if (question.bookingId() != null) {
+            var disruption = transit.disruption(account, question.bookingId());
+            var options = planner.alternatives(disruption);
+            var journey = options.isEmpty() ? null : options.getFirst().journey();
+            var sources = journey == null ? List.<TransitService.Trip>of() : transit.referencedTrips(
+                journey.legs().stream().map(JourneyPlanner.Leg::tripId).filter(java.util.Objects::nonNull).toList());
+            var resolution = new AssistantIntent.Resolution("rebook", disruption.originId(), disruption.destinationId(),
+                TransitService.now(), "UTC");
+            return new Answer(journey == null ? say(lang, "No replacement is available.", "暂无可预约的替代方案。", "予約可能な代替便がありません。") :
+                say(lang, "Review the replacement and confirm each seat in My bookings.", "请在我的预约中查看改乘方案并逐段确认座位。",
+                    "予約一覧で代替経路を確認し、区間ごとに座席を確定してください。"),
+                sources, "planner", journey, List.of(), resolution);
         }
         var matches = names.match(query, lang);
         var resolution = intents.resolve(question, query, lang, matches);

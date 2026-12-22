@@ -1,0 +1,146 @@
+[
+  {
+    "language": "en",
+    "question": "North Gate to South Hall 2030-01-02T09:00:00+09:00",
+    "zone": "Asia/Tokyo",
+    "intent": "journey",
+    "epoch": 1893542400,
+    "expectedZone": "Asia/Tokyo"
+  },
+  {
+    "language": "en",
+    "question": "North Gate to South Hall 2030-11-03T01:30:00-04:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919914200,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "en",
+    "question": "North Gate to South Hall 2030-11-03T01:30:00-05:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919917800,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "en",
+    "question": "North Gate to South Hall 2030-11-03T01:30:00-06:00",
+    "zone": "America/New_York",
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "en",
+    "question": "North Gate to South Hall 01:30",
+    "zone": null,
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "en",
+    "question": "North Gate to South Hall",
+    "zone": null,
+    "intent": "journey",
+    "epoch": 1893456000,
+    "expectedZone": "UTC"
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅 2030-01-02T09:00:00+09:00",
+    "zone": "Asia/Tokyo",
+    "intent": "journey",
+    "epoch": 1893542400,
+    "expectedZone": "Asia/Tokyo"
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅 2030-11-03T01:30:00-04:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919914200,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅 2030-11-03T01:30:00-05:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919917800,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅 2030-11-03T01:30:00-06:00",
+    "zone": "America/New_York",
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅 01:30",
+    "zone": null,
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "zh-CN",
+    "question": "北门到南厅",
+    "zone": null,
+    "intent": "journey",
+    "epoch": 1893456000,
+    "expectedZone": "UTC"
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール 2030-01-02T09:00:00+09:00",
+    "zone": "Asia/Tokyo",
+    "intent": "journey",
+    "epoch": 1893542400,
+    "expectedZone": "Asia/Tokyo"
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール 2030-11-03T01:30:00-04:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919914200,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール 2030-11-03T01:30:00-05:00",
+    "zone": "America/New_York",
+    "intent": "journey",
+    "epoch": 1919917800,
+    "expectedZone": "America/New_York"
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール 2030-11-03T01:30:00-06:00",
+    "zone": "America/New_York",
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール 01:30",
+    "zone": null,
+    "intent": "clarify",
+    "epoch": null,
+    "expectedZone": null
+  },
+  {
+    "language": "ja",
+    "question": "北門から南ホール",
+    "zone": null,
+    "intent": "journey",
+    "epoch": 1893456000,
+    "expectedZone": "UTC"
+  }
+]

@@ -35,3 +35,19 @@ database's MySQL client. Set `SHUTTLE_BENCH_PASSWORD` to the synthetic demo
 password and run `python3 scripts/benchmark-http.py --workers 4 --queries 100`.
 Do not seed a shared database. The benchmark does not cover real fleet traffic
 or multi-instance capacity. Repeat on the target hardware before setting SLOs.
+
+## MySQL 8.4 synthetic capacity drill
+
+Run `bash scripts/test-mysql-benchmark.sh /absolute/path/to/candidate.jar /tmp/campus-benchmark`
+with Docker, Java 21 and Python. The script creates and removes a uniquely named
+MySQL container. It uses seed 42, dense and cross-day timetables, 4 and 16
+workers, and two overlapping confirmations of each synthetic import. Each mode
+reports successful throughput and successful P50/P95/P99 separately from 429,
+other HTTP errors and connection failures. The output includes query plans,
+container memory, JVM heap information where available and runner details.
+
+CI uploads the aggregate `synthetic-mysql-benchmark` artifact. Compare runs
+with matching hardware and seeds. A high rejection rate signals the configured
+planning budget. These results do not establish production capacity. The
+existing query and scheduling strategy remains in use until a measured change
+also passes freshness checks after imports and cancellations.
