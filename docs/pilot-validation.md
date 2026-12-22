@@ -15,8 +15,12 @@ with real users remain separate decisions.
 2. Build the API with `mvn -B -ntp verify` in `server/`. Run the web and
    Flutter checks in [contributor guidance](../AGENTS.md).
 3. Run `scripts/test-pilot-recovery.sh` with the absolute candidate JAR path.
-   The drill builds v0.3.0 from the local tag, backs up an isolated H2 database,
-   restores it, revokes sessions and checks bookings and grants after migration.
+   The drill builds v0.3.0 from the tag, backs up an isolated H2 database,
+   restores it, revokes sessions and checks bookings, boarding, grants and audit
+   events after migration. It disables a passenger, revokes sessions again and
+   verifies the account remains disabled after rolling back to v0.3.0. The CI
+   server job runs this drill on the candidate. Rollback is tested without
+   cancelled trips, which require separate reconciliation.
    Use [the MySQL recovery drill](../scripts/test-recovery.sh) on a disposable
    Docker host for database-specific verification.
 4. Review [capacity measurements](operations-metrics.md), CI, security and
