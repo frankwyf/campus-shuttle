@@ -24,6 +24,8 @@ class MySqlIntegrationTest {
     @Autowired TransitService transit;
     @Autowired ServicePlanning planning;
     @Autowired IncidentService incidents;
+    @Autowired ScheduleImport imports;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     @Test
     void mysqlMigrationsAndTransactionalLifecycle() {
@@ -43,4 +45,32 @@ class MySqlIntegrationTest {
         assertThat(planning.publish(template.id(), date, "dispatcher")).isEqualTo(1);
         assertThat(planning.publish(template.id(), date, "dispatcher")).isZero();
     }
+    @Test
+    void concurrentPublicationAndCancellationOnMySql() throws Exception {
+        var route = planning.route("Concurrent route", "north", "south", "dispatcher");
+        var vehicle = planning.vehicle("Concurrent vehicle", 12, "dispatcher");
+        String date = LocalDate.now(ZoneOffset.UTC).plusDays(5).toString();
+        var calendar = planning.calendar("Concurrent calendar", "UTC", date, date, 127, "dispatcher");
+        String csv = "route_id,vehicle_id,calendar_id,local_departure,duration_seconds,service_date\n" +
+            route.id() + "," + vehicle.id() + "," + calendar.id() + ",12:00,600," + date;
+        String digest = imports.preview(csv).digest();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> imports.confirm(csv, digest, "dispatcher").created());
+            var b = pool.submit(() -> imports.confirm(csv, digest, "dispatcher").created());
+            assertThat(a.get() + b.get()).isEqualTo(1);
+        }
+        var template = planning.template(route.id(), vehicle.id(), calendar.id(), "12:00", 600, "dispatcher");
+        assertThat(planning.publish(template.id(), date, "dispatcher")).isZero();
+        String trip = db.queryForObject("SELECT t.id FROM trips t JOIN trip_templates s ON s.id=t.template_id WHERE s.route_id=?", String.class, route.id());
+        var booking = transit.book("passenger", trip, 1, "mysql-cancel-booking");
+        String ticket = transit.ticket("passenger", booking.id()).code();
+        transit.assign("inspector", trip, "dispatcher");
+        transit.cancelTrip(trip, "Synthetic disruption", "dispatcher");
+        assertThat(transit.availability(trip).state()).isEqualTo("CANCELLED");
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> transit.board("inspector", trip, ticket));
+        assertThat(transit.bookings("passenger")).filteredOn(b -> b.id().equals(booking.id()))
+            .singleElement().extracting(TransitService.Booking::state).isEqualTo("CANCELLED");
+    }
+
 }

@@ -136,7 +136,29 @@ def evaluate_routes():
             scores["linear"]["coverage"] = round(mean(abs(r["actual"] - predict(r, coefficients)) <= radius for r in subset), 4)
             scores["samples"] = len(subset)
             groups[str(route)] = scores
-        result[scenario] = {"intervalRadiusSeconds": round(radius, 2), "routes": groups}
+        days = {}
+        for day in range(48, 60):
+            subset = [r for r in test if r["day"] == day]
+            if not subset:
+                continue
+            errors = [abs(r["actual"] - predict(r, coefficients)) for r in subset]
+            recent = [abs(r["actual"] - (r["recent"] if r["age"] <= 120 else 0)) for r in subset]
+            days[str(day)] = {"samples": len(subset), "linearMaeSeconds": round(mean(errors), 2),
+                              "linearP90Seconds": round(percentile(errors, .9), 2),
+                              "recentMaeSeconds": round(mean(recent), 2),
+                              "coverage": round(mean(e <= radius for e in errors), 4)}
+        # The held-out route and sparse scenario must both pass before considering deployment.
+        def gate(scores):
+            linear, recent = scores["linear"], scores["recent"]
+            return {"maeNoWorse": linear["maeSeconds"] <= recent["maeSeconds"],
+                    "p90Within10Percent": linear["p90Seconds"] <= 1.1 * recent["p90Seconds"],
+                    "coverageAtLeast80Percent": linear["coverage"] >= .8}
+        gates = {"unseenRoute": gate(groups["3"])}
+        result[scenario] = {"intervalRadiusSeconds": round(radius, 2), "routes": groups,
+                            "serviceDays": days, "gates": gates}
+    checks = [*result["sparse"]["gates"]["unseenRoute"].values()]
+    result["deploymentGate"] = {"criteria": "Sparse unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
+                                "passed": all(checks)}
     return result
 
 

@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.4.0
+
+- Add audited trip cancellation, seat availability and consistent service publication.
+- Clear client sessions consistently and expose account operations in the workspace.
+- Ground multilingual assistant output in verified timetable references.
+- Add bounded runtime metrics and reproducible synthetic capacity measurements.
+
 ## 0.3.0
 
 - Add account disable and password reset with session revocation.

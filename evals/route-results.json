@@ -69,6 +69,99 @@
         },
         "samples": 192
       }
+    },
+    "serviceDays": {
+      "48": {
+        "samples": 64,
+        "linearMaeSeconds": 172.61,
+        "linearP90Seconds": 379.96,
+        "recentMaeSeconds": 175.44,
+        "coverage": 0.875
+      },
+      "49": {
+        "samples": 64,
+        "linearMaeSeconds": 146.79,
+        "linearP90Seconds": 322.48,
+        "recentMaeSeconds": 148.11,
+        "coverage": 0.9219
+      },
+      "50": {
+        "samples": 64,
+        "linearMaeSeconds": 149.34,
+        "linearP90Seconds": 363.14,
+        "recentMaeSeconds": 150.08,
+        "coverage": 0.8906
+      },
+      "51": {
+        "samples": 64,
+        "linearMaeSeconds": 157.82,
+        "linearP90Seconds": 361.78,
+        "recentMaeSeconds": 159.05,
+        "coverage": 0.8906
+      },
+      "52": {
+        "samples": 64,
+        "linearMaeSeconds": 165.41,
+        "linearP90Seconds": 352.35,
+        "recentMaeSeconds": 166.41,
+        "coverage": 0.8906
+      },
+      "53": {
+        "samples": 64,
+        "linearMaeSeconds": 130.51,
+        "linearP90Seconds": 310.07,
+        "recentMaeSeconds": 133.35,
+        "coverage": 0.9219
+      },
+      "54": {
+        "samples": 64,
+        "linearMaeSeconds": 168.56,
+        "linearP90Seconds": 398.63,
+        "recentMaeSeconds": 170.0,
+        "coverage": 0.8594
+      },
+      "55": {
+        "samples": 64,
+        "linearMaeSeconds": 140.81,
+        "linearP90Seconds": 344.05,
+        "recentMaeSeconds": 148.66,
+        "coverage": 0.9062
+      },
+      "56": {
+        "samples": 64,
+        "linearMaeSeconds": 136.2,
+        "linearP90Seconds": 346.12,
+        "recentMaeSeconds": 138.13,
+        "coverage": 0.9062
+      },
+      "57": {
+        "samples": 64,
+        "linearMaeSeconds": 148.18,
+        "linearP90Seconds": 295.06,
+        "recentMaeSeconds": 146.34,
+        "coverage": 0.9531
+      },
+      "58": {
+        "samples": 64,
+        "linearMaeSeconds": 141.47,
+        "linearP90Seconds": 372.91,
+        "recentMaeSeconds": 147.84,
+        "coverage": 0.8594
+      },
+      "59": {
+        "samples": 64,
+        "linearMaeSeconds": 156.03,
+        "linearP90Seconds": 333.63,
+        "recentMaeSeconds": 156.92,
+        "coverage": 0.9375
+      }
+    },
+    "gates": {
+      "unseenRoute": {
+        "maeNoWorse": true,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": true
+      }
     }
   },
   "drift": {
@@ -137,6 +230,99 @@
           "coverage": 0.625
         },
         "samples": 192
+      }
+    },
+    "serviceDays": {
+      "48": {
+        "samples": 64,
+        "linearMaeSeconds": 309.35,
+        "linearP90Seconds": 552.17,
+        "recentMaeSeconds": 318.92,
+        "coverage": 0.6406
+      },
+      "49": {
+        "samples": 64,
+        "linearMaeSeconds": 314.41,
+        "linearP90Seconds": 522.07,
+        "recentMaeSeconds": 321.42,
+        "coverage": 0.6406
+      },
+      "50": {
+        "samples": 64,
+        "linearMaeSeconds": 306.45,
+        "linearP90Seconds": 533.66,
+        "recentMaeSeconds": 314.67,
+        "coverage": 0.6562
+      },
+      "51": {
+        "samples": 64,
+        "linearMaeSeconds": 299.79,
+        "linearP90Seconds": 505.63,
+        "recentMaeSeconds": 312.03,
+        "coverage": 0.6562
+      },
+      "52": {
+        "samples": 64,
+        "linearMaeSeconds": 317.46,
+        "linearP90Seconds": 528.56,
+        "recentMaeSeconds": 323.83,
+        "coverage": 0.6094
+      },
+      "53": {
+        "samples": 64,
+        "linearMaeSeconds": 273.72,
+        "linearP90Seconds": 496.14,
+        "recentMaeSeconds": 285.8,
+        "coverage": 0.6875
+      },
+      "54": {
+        "samples": 64,
+        "linearMaeSeconds": 332.46,
+        "linearP90Seconds": 548.74,
+        "recentMaeSeconds": 341.9,
+        "coverage": 0.5938
+      },
+      "55": {
+        "samples": 64,
+        "linearMaeSeconds": 296.06,
+        "linearP90Seconds": 506.24,
+        "recentMaeSeconds": 304.61,
+        "coverage": 0.6562
+      },
+      "56": {
+        "samples": 64,
+        "linearMaeSeconds": 265.65,
+        "linearP90Seconds": 501.74,
+        "recentMaeSeconds": 277.75,
+        "coverage": 0.75
+      },
+      "57": {
+        "samples": 64,
+        "linearMaeSeconds": 320.66,
+        "linearP90Seconds": 545.62,
+        "recentMaeSeconds": 329.94,
+        "coverage": 0.5781
+      },
+      "58": {
+        "samples": 64,
+        "linearMaeSeconds": 299.03,
+        "linearP90Seconds": 510.66,
+        "recentMaeSeconds": 308.02,
+        "coverage": 0.6406
+      },
+      "59": {
+        "samples": 64,
+        "linearMaeSeconds": 315.39,
+        "linearP90Seconds": 562.66,
+        "recentMaeSeconds": 325.8,
+        "coverage": 0.6875
+      }
+    },
+    "gates": {
+      "unseenRoute": {
+        "maeNoWorse": true,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": false
       }
     }
   },
@@ -207,6 +393,103 @@
         },
         "samples": 64
       }
+    },
+    "serviceDays": {
+      "48": {
+        "samples": 13,
+        "linearMaeSeconds": 177.19,
+        "linearP90Seconds": 333.29,
+        "recentMaeSeconds": 186.07,
+        "coverage": 0.9231
+      },
+      "49": {
+        "samples": 19,
+        "linearMaeSeconds": 96.83,
+        "linearP90Seconds": 274.77,
+        "recentMaeSeconds": 110.22,
+        "coverage": 0.9474
+      },
+      "50": {
+        "samples": 22,
+        "linearMaeSeconds": 169.51,
+        "linearP90Seconds": 411.07,
+        "recentMaeSeconds": 165.3,
+        "coverage": 0.8636
+      },
+      "51": {
+        "samples": 21,
+        "linearMaeSeconds": 113.53,
+        "linearP90Seconds": 181.99,
+        "recentMaeSeconds": 112.08,
+        "coverage": 0.9048
+      },
+      "52": {
+        "samples": 21,
+        "linearMaeSeconds": 119.34,
+        "linearP90Seconds": 278.7,
+        "recentMaeSeconds": 120.19,
+        "coverage": 0.9524
+      },
+      "53": {
+        "samples": 25,
+        "linearMaeSeconds": 168.69,
+        "linearP90Seconds": 350.43,
+        "recentMaeSeconds": 166.33,
+        "coverage": 0.84
+      },
+      "54": {
+        "samples": 27,
+        "linearMaeSeconds": 163.91,
+        "linearP90Seconds": 381.26,
+        "recentMaeSeconds": 163.47,
+        "coverage": 0.8519
+      },
+      "55": {
+        "samples": 26,
+        "linearMaeSeconds": 122.04,
+        "linearP90Seconds": 364.45,
+        "recentMaeSeconds": 123.68,
+        "coverage": 0.8462
+      },
+      "56": {
+        "samples": 24,
+        "linearMaeSeconds": 127.61,
+        "linearP90Seconds": 294.23,
+        "recentMaeSeconds": 130.08,
+        "coverage": 0.9583
+      },
+      "57": {
+        "samples": 19,
+        "linearMaeSeconds": 144.51,
+        "linearP90Seconds": 359.16,
+        "recentMaeSeconds": 142.98,
+        "coverage": 0.8947
+      },
+      "58": {
+        "samples": 26,
+        "linearMaeSeconds": 161.06,
+        "linearP90Seconds": 426.48,
+        "recentMaeSeconds": 165.24,
+        "coverage": 0.8462
+      },
+      "59": {
+        "samples": 22,
+        "linearMaeSeconds": 217.47,
+        "linearP90Seconds": 377.3,
+        "recentMaeSeconds": 222.39,
+        "coverage": 0.7273
+      }
+    },
+    "gates": {
+      "unseenRoute": {
+        "maeNoWorse": false,
+        "p90Within10Percent": true,
+        "coverageAtLeast80Percent": true
+      }
     }
+  },
+  "deploymentGate": {
+    "criteria": "Sparse unseen route: MAE <= recent, P90 <= 110% of recent, coverage >= 80%",
+    "passed": false
   }
 }

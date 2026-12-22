@@ -133,7 +133,12 @@ class ServicePlanning {
             (r,n) -> r.getInt(1)==1, row[4], dateText);
         if (!active(date,LocalDate.parse((String)row[6]),LocalDate.parse((String)row[7]),(int)row[8],
             exceptions.isEmpty()?null:exceptions.getFirst())) return 0;
-        if (occupied((String)row[11], (String)row[12], (String)row[4], (String)row[9], dateText) != 0) return 0;
+        var existing = db.query("SELECT t.arrival-t.departure FROM trips t JOIN trip_templates s ON s.id=t.template_id WHERE s.route_id=? AND s.vehicle_id=? AND s.calendar_id=? AND s.local_departure=? AND t.service_date=?",
+            (r,n) -> r.getLong(1), row[11], row[12], row[4], row[9], dateText);
+        if (!existing.isEmpty()) {
+            if (existing.getFirst() != (int)row[10]) throw TransitService.conflict();
+            return 0;
+        }
         long departure = departure(date, (String)row[9], (String)row[5]);
         String id = TransitService.id();
         db.update("INSERT INTO trips(id,origin_id,destination_id,departure,arrival,capacity,vehicle,template_id,service_date) VALUES (?,?,?,?,?,?,?,?,?)",

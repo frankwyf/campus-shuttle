@@ -26,6 +26,19 @@ Report vulnerabilities through the private channel described in [SECURITY.md](..
 
 Further guidance is in [Operations](../../operations.md).
 
+## Pilot upgrade and recovery
+
+Back up the database before V8. The migration adds cancellation records while
+retaining trip and booking IDs. Stop writers before restoring a backup or
+rolling back to an older API. Revoke restored sessions, verify bookings,
+boarding and observer grants, and review cancellations before reopening
+traffic. Use a disposable environment for the recovery drill.
+
+The dispatcher metrics endpoint reports bounded operation distributions.
+See [measurement and capacity guidance](../../operations-metrics.md) for
+units, admission limits and reproduction. Restrict the endpoint to the
+administrative network.
+
 ---
 
 [English](../en/operations.md) · [简体中文](../zh-CN/operations.md) · [日本語](../ja/operations.md)

@@ -52,7 +52,7 @@ jobs:
           mkdir -p artifacts
           (cd server && mvn -B -ntp verify)
           (cd web && npm ci && npm test && npm run build && npm audit --audit-level=high)
-          (cd mobile && flutter pub get --enforce-lockfile && flutter analyze && flutter test && flutter build apk --debug)
+          (cd mobile && flutter pub get --enforce-lockfile && flutter analyze && flutter test && bash ../scripts/retry-mobile-build.sh)
           (cd mobile/android && ./gradlew -I ../../scripts/android-inventory.gradle :app:shuttleNativeInventory -PshuttleInventory="$RUNNER_TEMP/android-resolved.json")
           python3 scripts/check-android-inventory.py "$RUNNER_TEMP/android-resolved.json"
           cp server/target/campus-shuttle-api-*.jar artifacts/api.jar

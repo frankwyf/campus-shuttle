@@ -42,7 +42,7 @@ class TripLifecycleTest {
         var template = planning.template(route.id(), vehicle.id(), calendar.id(), "14:00", 600, "dispatcher");
         var duplicate = planning.template(route.id(), vehicle.id(), calendar.id(), "14:00", 700, "dispatcher");
         assertThat(planning.publish(template.id(), date, "dispatcher")).isEqualTo(1);
-        assertThat(planning.publish(duplicate.id(), date, "dispatcher")).isZero();
+        assertThatThrownBy(() -> planning.publish(duplicate.id(), date, "dispatcher")).isInstanceOf(ResponseStatusException.class);
         String csv = "route_id,vehicle_id,calendar_id,local_departure,duration_seconds,service_date\n" +
             route.id()+","+vehicle.id()+","+calendar.id()+",14:00,700,"+date;
         assertThat(imports.preview(csv).issues()).hasSize(1);

@@ -32,6 +32,17 @@ describe('API client', () => {
     vi.unstubAllGlobals()
   })
 
+  it('clears the active session on an unauthorized response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 401 })))
+    const api = new Api()
+    api.token = 'active'
+    api.onUnauthorized = vi.fn(() => { api.token = '' })
+    await expect(api.request('/routes')).rejects.toBeInstanceOf(StaleSessionError)
+    expect(api.onUnauthorized).toHaveBeenCalledOnce()
+    expect(api.token).toBe('')
+    vi.unstubAllGlobals()
+  })
+
   it('formats epoch seconds', () => {
     expect(displayTime(1700000000)).toBeTruthy()
   })

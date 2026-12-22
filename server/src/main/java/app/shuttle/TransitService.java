@@ -168,6 +168,9 @@ class TransitService {
         if (cancelled(trip)) return;
         if (departures.getFirst() <= now()) throw conflict();
         db.update("INSERT INTO trip_cancellations(trip_id,actor_id,reason,created_at) VALUES (?,?,?,?)", trip, actor, reason, now());
+        // Lock bookings before claims, matching passenger cancellation and ticket operations.
+        db.query("SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED' FOR UPDATE",
+            (r,n) -> r.getString(1), trip);
         db.update("DELETE FROM seat_claims WHERE trip_id=? AND booking_id IN (SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED')", trip, trip);
         db.update("UPDATE bookings SET booking_state='CANCELLED',ticket_hash=NULL,ticket_expires=NULL WHERE trip_id=? AND booking_state='CONFIRMED'", trip);
         audit(actor, "TRIP_CANCELLED", trip);

@@ -647,19 +647,19 @@ class _ShuttleHomeState extends State<ShuttleHome> {
               if (pages[page] == 'Assistant')
                 card('Timetable assistant', [
                   field(question, 'Ask about a stop'),
-                  SwitchListTile(title: const Text('Specify journey details'), value: confirmJourney,
+                  SwitchListTile(title: Text(t('Specify journey details')), value: confirmJourney,
                     onChanged: (v) => setState(() => confirmJourney = v)),
                   if (confirmJourney) ...[
-                    DropdownButton<String>(isExpanded: true, value: assistantOrigin, hint: const Text('Origin'),
+                    DropdownButton<String>(isExpanded: true, value: assistantOrigin, hint: Text(t('Origin')),
                       items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
                       onChanged: (v) => setState(() => assistantOrigin = v)),
-                    DropdownButton<String>(isExpanded: true, value: assistantDestination, hint: const Text('Destination'),
+                    DropdownButton<String>(isExpanded: true, value: assistantDestination, hint: Text(t('Destination')),
                       items: [for (final s in stops) DropdownMenuItem(value: s['id'] as String, child: Text(s['name'] as String))],
                       onChanged: (v) => setState(() => assistantDestination = v)),
                     OutlinedButton(onPressed: chooseAssistantDeparture, child: Text(assistantDeparture == null
-                      ? 'Choose departure time' : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})')),
+                      ? t('Choose departure time') : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})')),
                     if (assistantDeparture != null) TextButton(onPressed: () => setState(() => assistantDeparture = null),
-                      child: const Text('Use current time')),
+                      child: Text(t('Use current time'))),
                   ],
                   SwitchListTile(
                     title: const Text('Allow external model for public facts'),
@@ -751,7 +751,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   for (final b in bookings)
                     ListTile(
                       title: Text('${b['tripId']} · Seat ${b['seat']}'),
-                      subtitle: Text("${b['state']} ${cancellations[b['tripId']] ?? ''}"),
+                      subtitle: Text(cancellations[b['tripId']] == null
+                          ? b['state'] as String
+                          : "${b['state']} · ${cancellations[b['tripId']]}"),
                       trailing: b['state'] == 'CONFIRMED'
                           ? PopupMenuButton<String>(
                               onSelected: (v) => v == 'ticket'

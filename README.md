@@ -32,7 +32,11 @@ Campus Shuttle brings passengers, dispatchers and inspectors into one workflow. 
 | ![Assistant workspace](docs/images/assistant-workspace.png) | ![Service editor](docs/images/service-editor.png) |
 | Ask about public timetable facts and inspect the sources. | Prepare and publish service templates with explicit dates. |
 
-The assistant works locally by default. An optional model can explain public schedule facts after opt-in. ETA and capacity experiments use synthetic data and remain advisory.
+| Reservation workspace | Import preview |
+| --- | --- |
+| ![Reservation workspace](docs/images/reservation-workspace.png) | ![Import preview](docs/images/import-preview.png) |
+
+The assistant works locally by default. An optional model can select a display style for verified public schedule facts after opt-in. ETA and capacity experiments use synthetic data and remain advisory.
 
 ## Get started
 
@@ -70,3 +74,5 @@ The demo uses fictional stops, accounts and simulated vehicle observations. Live
 For a complete synthetic timetable import and booking walkthrough, see [Schedule import](docs/schedule-import.md).
 
 [v0.3.0 release notes](docs/releases/v0.3.0-en.md)
+
+[v0.4.0 pilot candidate notes](docs/releases/v0.4.0-en.md)

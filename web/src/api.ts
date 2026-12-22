@@ -22,6 +22,7 @@ export class ApiError extends Error {
 export class StaleSessionError extends Error {}
 
 export class Api {
+  onUnauthorized?: () => void
   private session = ''
   private generation = 0
   get token() { return this.session }
@@ -42,6 +43,10 @@ export class Api {
     })
     const text = await response.text()
     if (generation !== this.generation) throw new StaleSessionError()
+    if (response.status === 401 && this.session && this.onUnauthorized) {
+      this.onUnauthorized()
+      throw new StaleSessionError()
+    }
     if (!response.ok) throw new ApiError(response.status)
     return (text ? JSON.parse(text) : undefined) as T
   }

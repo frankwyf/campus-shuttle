@@ -12,6 +12,11 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const busy = ref(false)
+api.onUnauthorized = () => {
+  clearSession()
+  error.value = 'Session expired. Please sign in again.'
+}
+
 const tab = ref('Overview')
 const stops = ref<Stop[]>([])
 const trips = ref<Trip[]>([])
@@ -511,11 +516,11 @@ onMounted(() => { error.value = '' })
         </section>
         <section v-if="tab === 'Assistant'" class="card"><h2>Timetable assistant</h2>
           <form @submit.prevent="ask"><label>Question<input v-model="question" required maxlength="500" placeholder="Ask about a stop"></label>
-            <label class="check"><input type="checkbox" v-model="confirmJourney"> Specify journey details</label>
+            <label class="check"><input type="checkbox" v-model="confirmJourney"> {{ t('Specify journey details') }}</label>
             <template v-if="confirmJourney">
-              <label>Origin<select v-model="assistantOrigin" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
-              <label>Destination<select v-model="assistantDestination" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
-              <label>Departure in local time<input v-model="assistantDeparture" type="datetime-local"></label>
+              <label>{{ t('Origin') }}<select v-model="assistantOrigin" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>{{ t('Destination') }}<select v-model="assistantDestination" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>{{ t('Departure in local time') }}<input v-model="assistantDeparture" type="datetime-local"></label>
             </template>
             <label class="check"><input type="checkbox" v-model="external"> Allow external model for public timetable facts</label>
             <button :disabled="busy">Ask</button>

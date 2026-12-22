@@ -143,7 +143,7 @@ for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars"
 endpoint("/calendars/{id}/exceptions", "post", body="ExceptionRequest", role="DISPATCHER")
 endpoint("/templates/{id}/publish", "post", obj(published=integer), "PublishRequest", role="DISPATCHER")
 endpoint("/footpaths", "post", body="FootpathRequest", role="DISPATCHER")
-spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.3.0"},
+spec = {"openapi": "3.1.0", "info": {"title": "Campus Shuttle API", "version": "0.4.0"},
         "security": [{"bearerAuth": []}], "paths": paths,
         "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
                        "schemas": schemas}}

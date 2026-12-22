@@ -135,8 +135,8 @@ def assistant():
     s += label(32, 68, "Local timetable facts remain available when the model is disabled or unavailable.", 15, MUTED)
     s += box(32, 119, 200, 92, "Question", ("Recognize stops", "or service intent"))
     s += box(280, 119, 200, 92, "Local planner", ("Query timetable", "Build source facts"))
-    s += box(528, 119, 200, 92, "Optional model", ("Explicit opt-in", "Public facts only"), "#fff8e8", "#e3ce9d")
-    s += box(776, 119, 192, 92, "Answer", ("Text + sources", "Local fallback"))
+    s += box(528, 119, 200, 92, "Optional model", ("Explicit opt-in", "IDs and style only"), "#fff8e8", "#e3ce9d")
+    s += box(776, 119, 192, 92, "Answer", ("Verified references", "Local rendering"))
     for a,b in ((232,280),(480,528),(728,776)):
         s += path(f"M{a} 165 H{b}", arrow=True, dash="5 4" if a == 480 else "")
     s += path("M380 211 V262 H872 V211", arrow=True)
@@ -145,7 +145,23 @@ def assistant():
     save("assistant.svg", 1000, 345, "Read-only assistant flow", "Local planning provides facts to an optional model and always supports a deterministic fallback.", s)
 
 
+def publication():
+    s = label(32, 42, "Service publication and cancellation", 25, INK, 750)
+    s += label(32, 68, "Manual templates and CSV imports share the publication lock and slot rules.", 15, MUTED)
+    for x, title, lines in (
+        (32, "Prepare", ("Route, vehicle, calendar", "Local departure")),
+        (272, "Validate", ("Service date and zone", "Check duplicate slot")),
+        (512, "Publish", ("Create trip", "Retain stable trip ID")),
+        (752, "Cancel", ("Record reason", "Revoke confirmed tickets"))):
+        s += box(x, 119, 216, 100, title, lines)
+    for x in (248, 488, 728):
+        s += path(f"M{x} 169 h24", arrow=True)
+    s += rect(32, 260, 936, 54, "#e0f1eb", LINE)
+    s += label(48, 292, "Boarded records remain available for audit. Cancelled trips leave planning results.", 16, INK, 600)
+    save("publication.svg", 1000, 345, "Service lifecycle", "Shared validation precedes publication and audited cancellation.", s)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for generate in (hero, architecture, booking, routing, assistant):
+    for generate in (hero, architecture, booking, routing, assistant, publication):
         generate()

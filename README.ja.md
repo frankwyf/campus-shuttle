@@ -32,7 +32,11 @@ Campus Shuttle は乗客、運行管理者、検札担当者の作業をつな�
 | ![アシスタント画面](docs/images/assistant-workspace.png) | ![運行編集画面](docs/images/service-editor.png) |
 | 公開時刻表について質問し、根拠を確認できます。 | 日付を指定して運行テンプレートを公開します。 |
 
-アシスタントは標準でローカルデータを使います。外部モデルはサーバー設定と利用者の明示的な選択がある場合に公開時刻表の情報を説明します。到着予測と輸送能力の実験は合成データを使い、人による判断を支援します。
+| 予約画面 | インポートのプレビュー |
+| --- | --- |
+| ![予約画面](docs/images/reservation-workspace.png) | ![インポートのプレビュー](docs/images/import-preview.png) |
+
+アシスタントは標準でローカルデータを使います。外部モデルはサーバー設定と利用者の明示的な選択がある場合に確認済みの公開時刻表の表示形式を選択します。到着予測と輸送能力の実験は合成データを使い、人による判断を支援します。
 
 ## ローカルで試す
 
@@ -68,3 +72,5 @@ make demo
 [ロードマップ](docs/roadmap.md) · [貢献ガイド](CONTRIBUTING.md) · [行動規範](CODE_OF_CONDUCT.md) · [変更履歴](CHANGELOG.md) · [MIT ライセンス](LICENSE) · [第三者ライセンス](THIRD_PARTY.md)
 
 [v0.3.0 評価ガイド](docs/releases/v0.3.0-guide-ja.md)
+
+[v0.4.0 試験導入候補の説明](docs/releases/v0.4.0-ja.md)

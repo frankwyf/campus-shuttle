@@ -76,7 +76,7 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
-      - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test && flutter build apk --debug
+      - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test && bash ../scripts/retry-mobile-build.sh
         working-directory: mobile
   ios:
     if: github.event.repository.visibility == 'public'

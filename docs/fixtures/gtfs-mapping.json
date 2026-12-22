@@ -1,0 +1,9 @@
+{
+  "routes": [{"route_id": "synthetic-r"}],
+  "trips": [{"trip_id": "synthetic-t", "route_id": "synthetic-r", "service_id": "synthetic-day"}],
+  "calendar": [{"service_id": "synthetic-day", "monday": 1}],
+  "stop_times": [
+    {"trip_id": "synthetic-t", "stop_id": "synthetic-a", "stop_sequence": 1, "departure_time": "09:00:00"},
+    {"trip_id": "synthetic-t", "stop_id": "synthetic-b", "stop_sequence": 2, "arrival_time": "09:10:00"}
+  ]
+}

@@ -11,7 +11,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'java -jar ../server/target/campus-shuttle-api-0.3.0.jar',
+      command: 'java -jar ../server/target/campus-shuttle-api-0.4.0.jar',
       url: 'http://127.0.0.1:8080/api/ready',
       env: { SPRING_PROFILES_ACTIVE: 'demo', SHUTTLE_DEMO_PASSWORD: 'synthetic-browser-password', SHUTTLE_WEB_ORIGIN: 'http://127.0.0.1:5173' },
       timeout: 90000, reuseExistingServer: false

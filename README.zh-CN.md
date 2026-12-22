@@ -32,7 +32,11 @@ Campus Shuttle 将乘客、调度员和核销员连接到同一条业务流程�
 | ![助手工作台](docs/images/assistant-workspace.png) | ![服务编辑器](docs/images/service-editor.png) |
 | 查询公开班表信息并查看来源。 | 按日期准备和发布服务模板。 |
 
-助手默认使用本地数据。用户主动选择且服务端配置后，外部模型可解释公开班表信息。到达时间和运力实验使用合成数据，结果供人工参考。
+| 预约工作台 | 导入预览 |
+| --- | --- |
+| ![预约工作台](docs/images/reservation-workspace.png) | ![导入预览](docs/images/import-preview.png) |
+
+助手默认使用本地数据。用户主动选择且服务端配置后，外部模型可为已核对的公开班表选择展示样式。到达时间和运力实验使用合成数据，结果供人工参考。
 
 ## 快速体验
 
@@ -68,3 +72,5 @@ make demo
 [路线图](docs/roadmap.md) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [变更记录](CHANGELOG.md) · [MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY.md)
 
 [v0.3.0 评估指南](docs/releases/v0.3.0-guide-zh-CN.md)
+
+[v0.4.0 试点候选说明](docs/releases/v0.4.0-zh-CN.md)
