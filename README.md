@@ -75,4 +75,4 @@ For a complete synthetic timetable import and booking walkthrough, see [Schedule
 
 [v0.3.0 release notes](docs/releases/v0.3.0-en.md)
 
-[v0.4.0 pilot candidate notes](docs/releases/v0.4.0-en.md)
+[v0.5.0 candidate notes](docs/releases/v0.5.0-en.md) · [v0.4.0 pilot candidate notes](docs/releases/v0.4.0-en.md)

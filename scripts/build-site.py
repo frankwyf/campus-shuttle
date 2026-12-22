@@ -12,7 +12,7 @@ out = Path(args.output)
 if out.exists():
     raise SystemExit("Output directory must not exist")
 out.mkdir(parents=True)
-for name in ("index.html", "style.css", "demo.mjs"):
+for name in ("index.html", "style.css", "demo.mjs", "version.mjs"):
     shutil.copy2(root / "site" / name, out / name)
 for name in ("architecture.svg", "workspace.png", "operations.png", "import-preview.png",
              "reservation-workspace.png", "assistant-workspace.png"):

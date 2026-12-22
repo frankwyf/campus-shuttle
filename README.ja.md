@@ -73,4 +73,4 @@ make demo
 
 [v0.3.0 評価ガイド](docs/releases/v0.3.0-guide-ja.md)
 
-[v0.4.0 試験導入候補の説明](docs/releases/v0.4.0-ja.md)
+[v0.5.0 候補の説明](docs/releases/v0.5.0-ja.md) · [v0.4.0 試験導入候補の説明](docs/releases/v0.4.0-ja.md)

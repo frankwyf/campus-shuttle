@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## 0.5.0 candidate
+
+- Enforce account and sharing revocation, and separate public cancellation categories from dispatch notes.
+- Add a TLS pilot deployment and isolated MySQL recovery and rollback drills.
+- Let passengers replan cancelled bookings and confirm replacement seats.
+- Evaluate multilingual assistant time handling and synthetic MySQL capacity.
+
 ## 0.4.0
 
 - Add audited trip cancellation, seat availability and consistent service publication.

@@ -32,7 +32,24 @@ The showcase includes a browser-only cancellation scenario, timetable references
 for fixed assistant examples, and screenshots of passenger, operations, import,
 reservation and assistant workflows. Language selection covers English, Chinese
 and Japanese. The showcase makes no API or model requests. Product guides and
-the release link point to the published v0.4.0 version.
+the release link use the `published` value in `project-versions.json`. The
+`development` value controls application builds and candidate artifacts. Update
+the published value after the corresponding release exists and Pages has been
+approved. Run `python3 scripts/sync-versions.py` and review the generated changes.
+
+## Private candidate review
+
+Fetch main and use its full SHA with
+`bash scripts/build-candidate.sh FULL_SHA /private/path/to/new-candidate`.
+The script builds from a clean archive and checks the API, Web, Android
+inventory, dependency audit, artifact patterns and checksums. It requires the
+existing Java, Maven, Node, Flutter and Android tools. The output remains local.
+Review the successful exact-SHA CI runs, including the iOS simulator, MySQL
+recovery and benchmark artifact, alongside the generated checksums.
+
+The candidate is not a signed mobile distribution. Provenance attestations are
+created by the manual release workflow after approval. Pages deployment is a
+separate manual action. Neither workflow is triggered by this candidate build.
 
 ## Public repository settings
 

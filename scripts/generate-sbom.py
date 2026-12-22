@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -98,7 +99,7 @@ for block in re.split(r"(?m)^  (?=[a-zA-Z0-9_]+:\s*$)", lock)[1:]:
         add(name, v, f"pkg:pub/{escape(name)}@{escape(v)}", digest.group(1))
 
 bom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
-       "metadata": {"component": {"type": "application", "name": "Campus Shuttle", "version": "0.4.0"}},
+       "metadata": {"component": {"type": "application", "name": "Campus Shuttle", "version": json.loads((root / "project-versions.json").read_text())["development"]}},
        "components": [components[k] for k in sorted(components)]}
 Path(args.output).write_text(json.dumps(bom, indent=2) + "\n")
 print(f"Recorded {len(components)} components.")
