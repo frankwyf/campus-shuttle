@@ -27,6 +27,10 @@ const origin = ref('')
 const destination = ref('')
 const departure = ref('')
 const question = ref('')
+const confirmJourney = ref(false)
+const assistantOrigin = ref('')
+const assistantDestination = ref('')
+const assistantDeparture = ref('')
 const external = ref(false)
 const seat = ref(1)
 const selectedTrip = ref('')
@@ -125,6 +129,7 @@ const stopLabel = (id: string) => stops.value.find(stop => stop.id === id)?.name
 function clearSession() {
   api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
   username.value = ''; password.value = ''; question.value = ''; external.value = false
+  confirmJourney.value = false; assistantOrigin.value = ''; assistantDestination.value = ''; assistantDeparture.value = ''
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
@@ -259,7 +264,12 @@ async function cancel(id: string) {
 async function ask() {
   const allowExternal = external.value
   external.value = false
-  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', { question: question.value, allowExternal, language: language.value }) })
+  await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', {
+    question: question.value, allowExternal, language: language.value,
+    ...(confirmJourney.value ? { originId: assistantOrigin.value, destinationId: assistantDestination.value,
+      ...(assistantDeparture.value ? { departure: Math.floor(new Date(assistantDeparture.value).getTime()/1000),
+        zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}) } : {})
+  }) })
 }
 async function post(path: string, body: unknown) {
   await run(async () => { await api.request(path, 'POST', body); await refresh() })
@@ -501,10 +511,20 @@ onMounted(() => { error.value = '' })
         </section>
         <section v-if="tab === 'Assistant'" class="card"><h2>Timetable assistant</h2>
           <form @submit.prevent="ask"><label>Question<input v-model="question" required maxlength="500" placeholder="Ask about a stop"></label>
+            <label class="check"><input type="checkbox" v-model="confirmJourney"> Specify journey details</label>
+            <template v-if="confirmJourney">
+              <label>Origin<select v-model="assistantOrigin" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>Destination<select v-model="assistantDestination" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+              <label>Departure in local time<input v-model="assistantDeparture" type="datetime-local"></label>
+            </template>
             <label class="check"><input type="checkbox" v-model="external"> Allow external model for public timetable facts</label>
             <button :disabled="busy">Ask</button>
           </form>
           <div v-if="answer"><p>{{ answer.text }}</p><small>Source · {{ answer.provider }}</small>
+            <p v-if="answer.resolution?.departure && answer.resolution.intent !== 'general'">
+              {{ answer.resolution.intent }} · {{ stopLabel(answer.resolution.origin || '') }} → {{ stopLabel(answer.resolution.destination || '') }}
+              · {{ displayTime(answer.resolution.departure) }} · {{ answer.resolution.zone }}
+            </p>
             <p v-for="notice in answer.notices" :key="notice.id">{{ notice.body }}</p>
             <p v-if="answer.journey">Earliest arrival {{ displayTime(answer.journey.arrival) }}</p>
             <div v-for="trip in answer.sources" :key="trip.id" class="row">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</div>

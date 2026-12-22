@@ -12,7 +12,8 @@ export interface Notice { id: string; body: string; createdAt: number }
 export interface Observation { passengerId: string; tripId: string; state: string; observedAt: number | null }
 export interface Grant { observerId: string; observerName: string; expiresAt: number }
 export interface TripStatus { tripId: string; scheduledArrival: number; predictedArrival: number; observedAt: number | null; stale: boolean; delaySeconds: number; latitude: number | null; longitude: number | null }
-export interface Answer { text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
+export interface Resolution { intent: string; origin: string | null; destination: string | null; departure: number | null; zone: string | null }
+export interface Answer { resolution: Resolution | null; text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
 
 export class ApiError extends Error {
   constructor(public status: number) { super(`Request failed (${status})`) }

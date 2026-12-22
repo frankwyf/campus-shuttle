@@ -70,6 +70,16 @@ class TransitService {
             (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), args.toArray());
     }
 
+    List<Trip> matchingTrips(long from, String origin, String destination) {
+        String sql = "SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure>=? AND departure<=?";
+        var args = new java.util.ArrayList<Object>(List.of(from, from + 172800));
+        if (origin != null) { sql += " AND origin_id=?"; args.add(origin); }
+        if (destination != null) { sql += " AND destination_id=?"; args.add(destination); }
+        String order = destination != null && origin == null ? "arrival,id" : "departure,id";
+        return db.query(sql + " ORDER BY " + order + " LIMIT 5",
+            (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), args.toArray());
+    }
+
     @Transactional
     public Booking book(String account, String trip, int seat, String key) {
         var tripRows = db.query("SELECT capacity, departure FROM trips WHERE id=? FOR UPDATE",
