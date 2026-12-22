@@ -84,18 +84,49 @@ jobs:
         working-directory: mobile
   ios:
     if: github.event.repository.visibility == 'public'
-    runs-on: ubuntu-latest
-    timeout-minutes: 55
-    permissions:
-      contents: read
-      actions: read
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Verify the iOS build and journey for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python3 scripts/wait-ios-journey.py
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Build iOS simulator application
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
+      - name: Run iOS simulator journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          candidates = [(runtime, d["udid"]) for runtime, group in devices.items()
+                        if "iOS" in runtime for d in group if d["name"].startswith("iPhone") and d.get("isAvailable")]
+          if not candidates: raise SystemExit("No available iPhone simulator")
+          print(sorted(candidates)[-1][1])
+          ')
+          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device" || true
+          trap 'xcrun simctl shutdown "$device" 2>/dev/null || true' EXIT
+          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
+          if python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"; then
+            exit 0
+          else
+            result=$?
+          fi
+          if [[ "$result" != 124 ]]; then exit "$result"; fi
+          python3 scripts/run-with-timeout.py 60 xcrun simctl shutdown "$device" || true
+          python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device"
+          python3 scripts/run-with-timeout.py 180 xcrun simctl bootstatus "$device" -b
+          SHUTTLE_FLUTTER_VERBOSE=1 python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"
+
   experiments:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
