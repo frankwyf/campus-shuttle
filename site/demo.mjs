@@ -1,96 +1,257 @@
 export const stops = ['North Gate', 'Library', 'South Hall']
-const trips = [
-  { from: 0, to: 1, departure: 550, arrival: 560 },
-  { from: 1, to: 2, departure: 565, arrival: 575 },
-  { from: 0, to: 2, departure: 555, arrival: 585 },
-  { from: 2, to: 0, departure: 600, arrival: 625 },
-  { from: 1, to: 0, departure: 590, arrival: 600 }
+export const trips = [
+  { id: 'DEMO-101', from: 0, to: 1, departure: 550, arrival: 560 },
+  { id: 'DEMO-102', from: 1, to: 2, departure: 565, arrival: 575 },
+  { id: 'DEMO-103', from: 0, to: 2, departure: 555, arrival: 585 },
+  { id: 'DEMO-104', from: 2, to: 0, departure: 600, arrival: 625 },
+  { id: 'DEMO-105', from: 1, to: 0, departure: 590, arrival: 600 }
 ]
-export function plan(origin, destination, departure) {
-  if (!stops[origin] || !stops[destination] || departure < 0 || departure >= 1440) return null
+
+// Fixed, browser-only sample network. Transfers require two minutes.
+export function plan(origin, destination, departure, cancelled = new Set()) {
+  if (![origin, destination, departure].every(Number.isInteger) ||
+      !stops[origin] || !stops[destination] || departure < 0 || departure >= 1440) return null
   const best = new Map([[origin, departure]]), previous = new Map(), queue = [[origin, departure]]
   while (queue.length) {
-    queue.sort((a,b) => a[1] - b[1] || a[0] - b[0])
+    queue.sort((a, b) => a[1] - b[1] || a[0] - b[0])
     const [stop, time] = queue.shift()
     if (time !== best.get(stop)) continue
     if (stop === destination) {
       const legs = []
-      for (let at = stop; at !== origin;) { const leg = previous.get(at); legs.unshift(leg); at = leg.from }
+      for (let at = stop; at !== origin;) {
+        const leg = previous.get(at)
+        legs.unshift(leg)
+        at = leg.from
+      }
       return { arrival: time, legs }
     }
     for (const trip of trips) {
-      if (trip.from !== stop || trip.departure < time + (stop === origin ? 0 : 2)) continue
+      if (cancelled.has(trip.id) || trip.from !== stop ||
+          trip.departure < time + (stop === origin ? 0 : 2)) continue
       if (trip.arrival < (best.get(trip.to) ?? Infinity)) {
-        best.set(trip.to, trip.arrival); previous.set(trip.to, trip); queue.push([trip.to, trip.arrival])
+        best.set(trip.to, trip.arrival)
+        previous.set(trip.to, trip)
+        queue.push([trip.to, trip.arrival])
       }
     }
   }
   return null
 }
-const translations = {
+
+export function nextService(origin, departure, cancelled = new Set()) {
+  if (!Number.isInteger(origin) || !stops[origin] ||
+      !Number.isInteger(departure) || departure < 0 || departure >= 1440) return null
+  return trips.filter(t => t.from === origin && t.departure >= departure && !cancelled.has(t.id))
+    .sort((a, b) => a.departure - b.departure || a.id.localeCompare(b.id))[0] ?? null
+}
+
+export function formatTime(t) {
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')
+}
+
+export const translations = {
   en: {
-    heroTitle: 'Plan the next campus journey.', heroText: 'Explore timetable-aware routing with a fixed synthetic network. The full workspace adds reservations, ticket validation and service operations.',
-    demo: 'Interactive demo', planner: 'Try the journey planner', demoText: 'This offline demonstration uses a fixed synthetic timetable.',
-    from: 'From', to: 'To', departure: 'Departure', find: 'Find earliest arrival', web: 'Web workspace', service: 'Service at a glance',
-    operations: 'Operations workspace', design: 'System design', clients: 'One API, two clients', assistant: 'Read-only assistance',
-    run: 'Run locally', runText: 'From a checkout with Docker Compose, Python 3 and Make, run', local: 'Open the local workspace on port 5173. The bundled data is synthetic.',
-    source: 'Source and documentation', guide: 'Product guide', arrival: 'Arrival', noRoute: 'No remaining journey in the sample timetable.',
-    stops: ['North Gate', 'Library', 'South Hall']
+    sectionsLabel: 'Sections', languageLabel: 'Language', screensLabel: 'Workspace screenshots', questionsLabel: 'Example questions', openImage: 'Open full-size screenshot',
+    designAlt: 'Web and mobile clients connect to the API and database, with an optional model boundary.', north: 'North Gate', library: 'Library', south: 'South Hall',
+    skip: 'Skip to content', navDemo: 'Demo', navWorkspace: 'Workspace', navAssistant: 'Assistant',
+    badge: 'Self-hosted pilot · v0.4.0', heroTitle: 'Campus transit, from timetable to boarding.',
+    heroText: 'Plan journeys, reserve seats and manage service changes in one self-hosted workspace for passengers and operators.',
+    tryDemo: 'Explore the demo', release: 'View v0.4.0 release', sampleNetwork: 'Sample network', earliest: 'Earliest arrival',
+    interactive: 'Interactive demo', planner: 'Journey planner', synthetic: 'Synthetic data',
+    plannerText: 'Explore a fixed sample timetable in your browser. No account or live service is connected.',
+    from: 'From', to: 'To', departure: 'Departure', find: 'Find earliest arrival',
+    scenario: 'Service cancellation', scenarioText: 'Try cancelling the Library to South Hall sample trip. The planner will recalculate and the sample reservation will be cancelled.',
+    cancelTrip: 'Cancel sample trip', reset: 'Reset scenario', confirmed: 'Sample trip active · reservation confirmed',
+    cancelled: 'Sample trip cancelled · reservation cancelled', product: 'Product tour', workspace: 'Inside the workspace',
+    workspaceText: 'Explore the actual web interface with synthetic records. The Flutter client supports Android and iOS passenger journeys.',
+    passenger: 'Passenger', operations: 'Operations', import: 'Schedule import', reservation: 'Reservations', assistant: 'Assistant',
+    passengerCaption: 'Passenger workspace · timetable and journey planning',
+    operationsCaption: 'Dispatcher workspace · routes, vehicles and service calendars',
+    importCaption: 'Schedule import · review the synthetic preview before confirmation',
+    reservationCaption: 'Reservation workspace · review bookings and ticket state',
+    assistantCaption: 'Assistant workspace · answers with verified timetable references',
+    readOnly: 'Read-only assistance', assistantTitle: 'Answers with timetable references',
+    assistantText: 'Try a fixed example of the local assistant. Facts come from the same synthetic timetable. This demo makes no model or API calls.',
+    questionJourney: 'How do I reach South Hall?', questionNext: 'Next service from North Gate?', questionNone: 'Any service after 11:40?',
+    modelLimit: 'The product can optionally use a model to select known references and display styles. External explanation requires a separate opt-in.',
+    design: 'System design', designTitle: 'One API, web and mobile clients',
+    designText: 'The self-hosted API manages authorization, timetables and bookings. Optional model access is bounded by the server.',
+    getStarted: 'Get started', run: 'Run locally', runText: 'With Docker Compose, Python 3 and Make, run this command from the repository.',
+    local: 'Open the local workspace on port 5173. The demo uses synthetic data.',
+    guide: 'Product guide', source: 'Source repository', backTop: 'Back to top',
+    arrival: 'Arrival', noRoute: 'No remaining journey in the sample timetable.', sameStop: 'You are already at this stop.',
+    reference: 'Timetable references', next: 'Next departure', noService: 'No service remains after 11:40 in this sample.'
   },
   'zh-CN': {
-    heroTitle: '规划下一段校园行程。', heroText: '使用固定的合成网络体验班表路径规划。完整工作台还提供座位预约、车票核销和服务运营。',
-    demo: '互动演示', planner: '体验行程规划', demoText: '此离线演示使用固定的合成班表。',
-    from: '出发站', to: '到达站', departure: '出发时间', find: '查找最早到达', web: 'Web 工作台', service: '服务一览',
-    operations: '运营工作台', design: '系统设计', clients: '一个 API，两个客户端', assistant: '只读助手',
-    run: '本地运行', runText: '准备 Docker Compose、Python 3 和 Make 后，在仓库中运行', local: '在 5173 端口打开本地工作台。随附数据为合成数据。',
-    source: '源码与文档', guide: '产品指南', arrival: '到达', noRoute: '示例班表中没有剩余行程。',
-    stops: ['北门', '图书馆', '南楼']
+    sectionsLabel: '页面导航', languageLabel: '语言', screensLabel: '工作台截图', questionsLabel: '示例问题', openImage: '打开完整截图',
+    designAlt: 'Web 和移动客户端连接 API 与数据库，模型访问有独立边界。', north: '北门', library: '图书馆', south: '南楼',
+    skip: '跳至正文', navDemo: '演示', navWorkspace: '工作台', navAssistant: '助手',
+    badge: '自托管试点 · v0.4.0', heroTitle: '校园交通，从班表到登车。',
+    heroText: '面向乘客和运营人员的自托管工作台，支持行程规划、座位预约和班次变更管理。',
+    tryDemo: '体验互动演示', release: '查看 v0.4.0 发布', sampleNetwork: '示例网络', earliest: '最早到达',
+    interactive: '互动演示', planner: '行程规划器', synthetic: '合成数据',
+    plannerText: '在浏览器中体验固定的示例班表。演示未连接账号或实时服务。',
+    from: '出发站', to: '到达站', departure: '出发时间', find: '查找最早到达',
+    scenario: '班次取消', scenarioText: '尝试取消图书馆至南楼的示例班次。规划器将重新计算，示例预约也会取消。',
+    cancelTrip: '取消示例班次', reset: '重置场景', confirmed: '示例班次运行中 · 预约已确认',
+    cancelled: '示例班次已取消 · 预约已取消', product: '产品导览', workspace: '探索工作台',
+    workspaceText: '查看使用合成记录的真实 Web 界面。Flutter 客户端支持 Android 和 iOS 乘客流程。',
+    passenger: '乘客', operations: '运营', import: '班表导入', reservation: '预约', assistant: '助手',
+    passengerCaption: '乘客工作台 · 班表与行程规划', operationsCaption: '调度工作台 · 路线、车辆和服务日历',
+    importCaption: '班表导入 · 确认前检查合成数据预览', reservationCaption: '预约工作台 · 查看预约与票据状态',
+    assistantCaption: '助手工作台 · 带已核对班表引用的回答',
+    readOnly: '只读辅助', assistantTitle: '带班表引用的回答',
+    assistantText: '体验本地助手的固定示例。事实来自同一份合成班表，演示不会调用模型或 API。',
+    questionJourney: '如何到达南楼？', questionNext: '北门下一班是什么？', questionNone: '11:40 后还有班次吗？',
+    modelLimit: '产品可选用模型来选择已知引用和展示样式。外部解释需要单独明确同意。',
+    design: '系统设计', designTitle: '统一 API、Web 与移动客户端',
+    designText: '自托管 API 管理授权、班表和预约。可选模型访问由服务端限制。',
+    getStarted: '开始使用', run: '本地运行', runText: '准备 Docker Compose、Python 3 和 Make 后，在仓库中运行此命令。',
+    local: '在 5173 端口打开本地工作台。演示使用合成数据。',
+    guide: '产品指南', source: '源码仓库', backTop: '返回顶部',
+    arrival: '到达', noRoute: '示例班表中没有剩余行程。', sameStop: '您已在此站。',
+    reference: '班表引用', next: '下一班出发', noService: '此示例中 11:40 后没有剩余班次。'
   },
   ja: {
-    heroTitle: '次のキャンパス行程を計画。', heroText: '固定の合成ネットワークで時刻表に基づく経路検索を試せます。ワークスペースでは座席予約、検札、運行管理も利用できます。',
-    demo: 'インタラクティブデモ', planner: '行程検索を試す', demoText: 'このオフラインデモは固定の合成時刻表を使用します。',
-    from: '出発地', to: '目的地', departure: '出発時刻', find: '最早到着を検索', web: 'Web ワークスペース', service: '運行の概要',
-    operations: '運行管理画面', design: 'システム設計', clients: '一つの API と二つのクライアント', assistant: '読み取り専用支援',
-    run: 'ローカルで実行', runText: 'Docker Compose、Python 3、Make を用意して実行します', local: '5173 番ポートでローカル画面を開きます。付属データは合成データです。',
-    source: 'ソースとドキュメント', guide: '製品ガイド', arrival: '到着', noRoute: 'サンプル時刻表に残りの行程がありません。',
-    stops: ['北門', '図書館', '南館']
+    sectionsLabel: 'ページ内ナビゲーション', languageLabel: '言語', screensLabel: '画面のスクリーンショット', questionsLabel: '質問例', openImage: '画像を原寸で開く',
+    designAlt: 'Web とモバイルは API とデータベースに接続し、モデルアクセスには境界があります。', north: '北門', library: '図書館', south: '南館',
+    skip: '本文へ移動', navDemo: 'デモ', navWorkspace: '画面紹介', navAssistant: 'アシスタント',
+    badge: 'セルフホスト試験導入 · v0.4.0', heroTitle: '時刻表から乗車まで、キャンパス交通を支援。',
+    heroText: '乗客と運行担当者向けのセルフホスト型ワークスペースで、経路検索、座席予約、運行変更を管理します。',
+    tryDemo: 'デモを試す', release: 'v0.4.0 リリースを見る', sampleNetwork: 'サンプル路線', earliest: '最早到着',
+    interactive: '操作デモ', planner: '行程プランナー', synthetic: '合成データ',
+    plannerText: 'ブラウザーで固定のサンプル時刻表を試せます。アカウントや実運行には接続しません。',
+    from: '出発地', to: '目的地', departure: '出発時刻', find: '最早到着を検索',
+    scenario: '運行取消', scenarioText: '図書館から南館へのサンプル便を取り消します。経路を再計算し、サンプル予約も取り消します。',
+    cancelTrip: 'サンプル便を取消', reset: 'シナリオをリセット', confirmed: 'サンプル便は運行中 · 予約確定',
+    cancelled: 'サンプル便を取消済み · 予約取消済み', product: '製品ツアー', workspace: 'ワークスペースを見る',
+    workspaceText: '合成データを使った実際の Web 画面を紹介します。Flutter クライアントは Android と iOS の乗客操作に対応します。',
+    passenger: '乗客', operations: '運行管理', import: '時刻表取込', reservation: '予約', assistant: 'アシスタント',
+    passengerCaption: '乗客画面 · 時刻表と経路検索', operationsCaption: '運行管理画面 · 路線、車両、運行カレンダー',
+    importCaption: '時刻表取込 · 確定前に合成データを確認', reservationCaption: '予約画面 · 予約と乗車券の状態を確認',
+    assistantCaption: 'アシスタント画面 · 確認済み時刻表の参照付き回答',
+    readOnly: '読み取り専用支援', assistantTitle: '時刻表の参照付き回答',
+    assistantText: 'ローカルアシスタントの固定例を試せます。同じ合成時刻表を使用し、モデルや API は呼び出しません。',
+    questionJourney: '南館への行き方は？', questionNext: '北門の次の便は？', questionNone: '11:40 以降の便は？',
+    modelLimit: '製品では任意でモデルを使い、既知の参照と表示形式を選択できます。外部への説明には個別の同意が必要です。',
+    design: 'システム設計', designTitle: '共通 API と Web・モバイルクライアント',
+    designText: 'セルフホスト API が認可、時刻表、予約を管理します。任意のモデルアクセスはサーバーが制限します。',
+    getStarted: '導入方法', run: 'ローカルで実行', runText: 'Docker Compose、Python 3、Make を用意し、リポジトリで実行します。',
+    local: '5173 番ポートで画面を開きます。デモは合成データを使用します。',
+    guide: '製品ガイド', source: 'ソースリポジトリ', backTop: '先頭へ戻る',
+    arrival: '到着', noRoute: 'サンプル時刻表に残りの行程がありません。', sameStop: 'すでにこの停留所にいます。',
+    reference: '時刻表の参照', next: '次の出発', noService: 'このサンプルでは 11:40 以降の便はありません。'
   }
 }
+const views = {
+  passenger: ['workspace.png', 'passengerCaption'],
+  operations: ['operations.png', 'operationsCaption'],
+  import: ['import-preview.png', 'importCaption'],
+  reservation: ['reservation-workspace.png', 'reservationCaption'],
+  assistant: ['assistant-workspace.png', 'assistantCaption']
+}
+const localizedStops = {
+  en: stops, 'zh-CN': ['北门', '图书馆', '南楼'], ja: ['北門', '図書館', '南館']
+}
+
 if (typeof document !== 'undefined') {
   const origin = document.querySelector('#origin'), destination = document.querySelector('#destination')
-  let language = 'en'
+  let language = 'en', view = 'passenger', question = 'journey', cancelled = false, lastQuery = null
+  const cancelledIds = () => new Set(cancelled ? ['DEMO-102'] : [])
+  const time = formatTime
+  function renderLegs(container, route, t) {
+    if (!route) { container.textContent = t.noRoute; return }
+    const heading = document.createElement('strong')
+    heading.textContent = route.legs.length ? t.arrival + ' ' + time(route.arrival) : t.sameStop
+    container.append(heading)
+    if (!route.legs.length) return
+    const list = document.createElement('ul')
+    for (const leg of route.legs) {
+      const item = document.createElement('li')
+      item.textContent = localizedStops[language][leg.from] + ' → ' + localizedStops[language][leg.to] +
+        ' · ' + time(leg.departure) + '–' + time(leg.arrival)
+      list.append(item)
+    }
+    container.append(list)
+  }
+  function renderPlanner() {
+    const output = document.querySelector('#result')
+    output.replaceChildren()
+    if (lastQuery) renderLegs(output, plan(...lastQuery, cancelledIds()), translations[language])
+  }
+  function renderAnswer() {
+    const output = document.querySelector('#answer'), t = translations[language]
+    output.replaceChildren()
+    let refs = []
+    if (question === 'journey') {
+      const route = plan(0, 2, 540, cancelledIds())
+      renderLegs(output, route, t)
+      refs = route?.legs.map(leg => leg.id) ?? []
+    } else if (question === 'next') {
+      const trip = nextService(0, 540, cancelledIds())
+      output.textContent = trip ? t.next + ' · ' + time(trip.departure) + ' · ' + localizedStops[language][trip.to] : t.noRoute
+      if (trip) refs = [trip.id]
+    } else {
+      output.textContent = nextService(0, 700, cancelledIds()) ? t.next : t.noService
+    }
+    if (refs.length) {
+      const p = document.createElement('p')
+      p.className = 'reference'
+      p.textContent = t.reference + ' · ' + refs.join(' · ')
+      output.append(p)
+    }
+    for (const button of document.querySelectorAll('[data-question]'))
+      button.setAttribute('aria-pressed', String(button.dataset.question === question))
+  }
+  function renderView() {
+    const [file, caption] = views[view]
+    const image = document.querySelector('#screen-image')
+    image.src = './' + file
+    image.alt = translations[language][caption]
+    document.querySelector('#screen-link').href = './' + file
+    document.querySelector('#screen-link').setAttribute('aria-label', translations[language].openImage)
+    document.querySelector('#screen-caption').textContent = translations[language][caption]
+    for (const button of document.querySelectorAll('[data-view]'))
+      button.setAttribute('aria-pressed', String(button.dataset.view === view))
+  }
+  function renderScenario() {
+    const t = translations[language], button = document.querySelector('#cancel-trip')
+    button.textContent = cancelled ? t.reset : t.cancelTrip
+    document.querySelector('#scenario-status').textContent = cancelled ? t.cancelled : t.confirmed
+  }
   function selectLanguage(lang) {
     language = lang
     const t = translations[lang]
     document.documentElement.lang = lang
     for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t[element.dataset.i18n]
-    for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed', String(button.dataset.language === lang))
-    document.querySelector('#guide').href = 'https://github.com/frankwyf/campus-shuttle/tree/main/docs/guides/' + lang
+    for (const element of document.querySelectorAll('[data-i18n-aria]')) element.setAttribute('aria-label', t[element.dataset.i18nAria])
+    for (const element of document.querySelectorAll('[data-i18n-alt]')) element.alt = t[element.dataset.i18nAlt]
+    for (const button of document.querySelectorAll('[data-language]'))
+      button.setAttribute('aria-pressed', String(button.dataset.language === lang))
+    document.querySelector('#guide').href = 'https://github.com/frankwyf/campus-shuttle/tree/v0.4.0/docs/guides/' + lang
     for (const select of [origin, destination]) {
       const selected = select.value
-      select.replaceChildren(...t.stops.map((name, i) => new Option(name, i)))
+      select.replaceChildren(...localizedStops[lang].map((name, i) => new Option(name, i)))
       if (selected !== '') select.value = selected
     }
-    document.querySelector('#result').replaceChildren()
+    renderView(); renderScenario(); renderPlanner(); renderAnswer()
   }
   selectLanguage('en')
   destination.value = '2'
-  for (const button of document.querySelectorAll('[data-language]')) button.addEventListener('click', () => selectLanguage(button.dataset.language))
-  const format = t => String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0')
+  for (const button of document.querySelectorAll('[data-language]'))
+    button.addEventListener('click', () => selectLanguage(button.dataset.language))
+  for (const button of document.querySelectorAll('[data-view]'))
+    button.addEventListener('click', () => { view = button.dataset.view; renderView() })
+  for (const button of document.querySelectorAll('[data-question]'))
+    button.addEventListener('click', () => { question = button.dataset.question; renderAnswer() })
+  document.querySelector('#cancel-trip').addEventListener('click', () => {
+    cancelled = !cancelled
+    renderScenario(); renderPlanner(); renderAnswer()
+  })
   document.querySelector('#planner').addEventListener('submit', event => {
     event.preventDefault()
-    const [h,m] = document.querySelector('#departure').value.split(':').map(Number)
-    const result = plan(Number(origin.value), Number(destination.value), h*60+m)
-    const output = document.querySelector('#result'), t = translations[language]
-    output.replaceChildren()
-    if (!result) { output.textContent = t.noRoute; return }
-    const heading = document.createElement('strong'); heading.textContent = t.arrival + ' ' + format(result.arrival); output.append(heading)
-    const list = document.createElement('ul')
-    for (const leg of result.legs) {
-      const item = document.createElement('li')
-      item.textContent = t.stops[leg.from] + ' → ' + t.stops[leg.to] + ' · ' + format(leg.departure) + '–' + format(leg.arrival)
-      list.append(item)
-    }
-    output.append(list)
+    const [h, m] = document.querySelector('#departure').value.split(':').map(Number)
+    lastQuery = [Number(origin.value), Number(destination.value), h * 60 + m]
+    renderPlanner()
   })
 }

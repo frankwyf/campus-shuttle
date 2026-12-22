@@ -3,62 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore the Campus Shuttle product and its synthetic journey planner.">
-  <title>Campus Shuttle</title>
+  <meta name="description" content="Explore Campus Shuttle v0.4.0, a self-hosted transit workspace, with an interactive synthetic timetable.">
+  <meta name="color-scheme" content="light">
+  <title>Campus Shuttle | Product showcase</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header>
-    <strong>Campus Shuttle</strong>
-    <nav aria-label="Language">
-      <button type="button" data-language="en" lang="en">English</button>
-      <button type="button" data-language="zh-CN" lang="zh-CN">简体中文</button>
-      <button type="button" data-language="ja" lang="ja">日本語</button>
-    </nav>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <header class="topbar">
+    <div class="bar wrap">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">C</span> Campus Shuttle</a>
+      <nav class="sections" aria-label="Sections" data-i18n-aria="sectionsLabel">
+        <a href="#planner-section" data-i18n="navDemo">Demo</a>
+        <a href="#workspace" data-i18n="navWorkspace">Workspace</a>
+        <a href="#assistant" data-i18n="navAssistant">Assistant</a>
+      </nav>
+      <nav class="languages" aria-label="Language" data-i18n-aria="languageLabel">
+        <button type="button" data-language="en" lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
+        <button type="button" data-language="ja" lang="ja" aria-pressed="false">日本語</button>
+      </nav>
+    </div>
   </header>
-  <main>
-    <section class="hero">
-      <img src="./hero.svg" alt="Campus Shuttle, a self-hosted transit workspace">
-      <h1 data-i18n="heroTitle">Plan the next campus journey.</h1>
-      <p data-i18n="heroText">Explore timetable-aware routing with a fixed synthetic network. The full workspace adds reservations, ticket validation and service operations.</p>
+  <main id="main" class="wrap">
+    <section id="top" class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> <span data-i18n="badge">Self-hosted pilot · v0.4.0</span></p>
+        <h1 data-i18n="heroTitle">Campus transit, from timetable to boarding.</h1>
+        <p class="lead" data-i18n="heroText">Plan journeys, reserve seats and manage service changes in one self-hosted workspace for passengers and operators.</p>
+        <div class="actions">
+          <a class="primary" href="#planner-section" data-i18n="tryDemo">Explore the demo</a>
+          <a class="secondary" id="release-link" href="https://github.com/frankwyf/campus-shuttle/releases/tag/v0.4.0" data-i18n="release">View v0.4.0 release</a>
+        </div>
+      </div>
+      <div class="route-visual" aria-hidden="true">
+        <div class="visual-top"><span class="visual-light"></span><span data-i18n="sampleNetwork">Sample network</span></div>
+        <div class="route-line"><span></span><span></span><span></span></div>
+        <div class="route-stops"><span data-i18n="north">North Gate</span><span data-i18n="library">Library</span><span data-i18n="south">South Hall</span></div>
+        <div class="visual-bottom"><span data-i18n="earliest">Earliest arrival</span><strong>09:35</strong></div>
+      </div>
     </section>
-    <section class="panel">
-      <p class="eyebrow" data-i18n="demo">Interactive demo</p>
-      <h2 data-i18n="planner">Try the journey planner</h2>
-      <p data-i18n="demoText">This offline demonstration uses a fixed synthetic timetable.</p>
-      <form id="planner">
-        <label><span data-i18n="from">From</span> <select id="origin"></select></label>
-        <label><span data-i18n="to">To</span> <select id="destination"></select></label>
-        <label><span data-i18n="departure">Departure</span> <input id="departure" type="time" value="09:00" required></label>
-        <button data-i18n="find">Find earliest arrival</button>
-      </form>
-      <div id="result" aria-live="polite"></div>
+    <section id="planner-section" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow" data-i18n="interactive">Interactive demo</p><h2 data-i18n="planner">Journey planner</h2></div>
+        <span class="chip" data-i18n="synthetic">Synthetic data</span>
+      </div>
+      <p class="muted" data-i18n="plannerText">Explore a fixed sample timetable in your browser. No account or live service is connected.</p>
+      <div class="panel">
+        <form id="planner">
+          <label><span data-i18n="from">From</span><select id="origin"></select></label>
+          <label><span data-i18n="to">To</span><select id="destination"></select></label>
+          <label><span data-i18n="departure">Departure</span><input id="departure" type="time" value="09:00" required></label>
+          <button class="primary" data-i18n="find">Find earliest arrival</button>
+        </form>
+        <div id="result" class="result" aria-live="polite"></div>
+      </div>
+      <div class="scenario">
+        <div><h3 data-i18n="scenario">Service cancellation</h3><p data-i18n="scenarioText">Try cancelling the Library to South Hall sample trip. The planner will recalculate and the sample reservation will be cancelled.</p></div>
+        <button id="cancel-trip" class="secondary" type="button" data-i18n="cancelTrip">Cancel sample trip</button>
+        <p id="scenario-status" class="status" aria-live="polite"></p>
+      </div>
     </section>
-    <section class="panel">
-      <p class="eyebrow" data-i18n="web">Web workspace</p>
-      <h2 data-i18n="service">Service at a glance</h2>
-      <img src="./workspace.png" alt="Passenger workspace with timetable and service network">
-      <h2 data-i18n="operations">Operations workspace</h2>
-      <img src="./operations.png" alt="Dispatcher route, vehicle and service calendar forms">
+    <section id="workspace" class="section">
+      <p class="eyebrow" data-i18n="product">Product tour</p>
+      <h2 data-i18n="workspace">Inside the workspace</h2>
+      <p class="muted" data-i18n="workspaceText">Explore the actual web interface with synthetic records. The Flutter client supports Android and iOS passenger journeys.</p>
+      <div class="tabs" aria-label="Workspace screenshots" data-i18n-aria="screensLabel">
+        <button type="button" data-view="passenger" data-i18n="passenger">Passenger</button>
+        <button type="button" data-view="operations" data-i18n="operations">Operations</button>
+        <button type="button" data-view="import" data-i18n="import">Schedule import</button>
+        <button type="button" data-view="reservation" data-i18n="reservation">Reservations</button>
+        <button type="button" data-view="assistant" data-i18n="assistant">Assistant</button>
+      </div>
+      <figure class="screen">
+        <a id="screen-link" href="./workspace.png" aria-label="Open full-size screenshot"><img id="screen-image" src="./workspace.png" alt="Passenger workspace" loading="lazy"></a>
+        <figcaption id="screen-caption"></figcaption>
+      </figure>
     </section>
-    <section class="panel">
-      <p class="eyebrow" data-i18n="design">System design</p>
-      <h2 data-i18n="clients">One API, two clients</h2>
-      <img src="./architecture.svg" alt="Web and mobile clients connect to the API and database">
-      <h2 data-i18n="assistant">Read-only assistance</h2>
-      <img src="./assistant.svg" alt="Local timetable facts and optional model explanation">
+    <section id="assistant" class="section">
+      <p class="eyebrow" data-i18n="readOnly">Read-only assistance</p>
+      <h2 data-i18n="assistantTitle">Answers with timetable references</h2>
+      <p class="muted" data-i18n="assistantText">Try a fixed example of the local assistant. Facts come from the same synthetic timetable. This demo makes no model or API calls.</p>
+      <div class="panel">
+        <div class="tabs" aria-label="Example questions" data-i18n-aria="questionsLabel">
+          <button type="button" data-question="journey" data-i18n="questionJourney">How do I reach South Hall?</button>
+          <button type="button" data-question="next" data-i18n="questionNext">Next service from North Gate?</button>
+          <button type="button" data-question="none" data-i18n="questionNone">Any service after 11:40?</button>
+        </div>
+        <div id="answer" class="answer" aria-live="polite"></div>
+      </div>
+      <p class="fine" data-i18n="modelLimit">The product can optionally use a model to select known references and display styles. External explanation requires a separate opt-in.</p>
     </section>
-    <section class="panel">
+    <section class="section design">
+      <div><p class="eyebrow" data-i18n="design">System design</p><h2 data-i18n="designTitle">One API, web and mobile clients</h2><p class="muted" data-i18n="designText">The self-hosted API manages authorization, timetables and bookings. Optional model access is bounded by the server.</p></div>
+      <img src="./architecture.svg" alt="Web and mobile clients connect to the API and database, with an optional model boundary." data-i18n-alt="designAlt">
+    </section>
+    <section class="section start">
+      <p class="eyebrow" data-i18n="getStarted">Get started</p>
       <h2 data-i18n="run">Run locally</h2>
-      <p data-i18n="runText">From a checkout with Docker Compose, Python 3 and Make, run</p>
-      <pre>make demo</pre>
-      <p data-i18n="local">Open the local workspace on port 5173. The bundled data is synthetic.</p>
+      <p data-i18n="runText">With Docker Compose, Python 3 and Make, run this command from the repository.</p>
+      <pre><code>make demo</code></pre>
+      <p class="fine" data-i18n="local">Open the local workspace on port 5173. The demo uses synthetic data.</p>
+      <div class="actions">
+        <a class="primary" id="guide" href="https://github.com/frankwyf/campus-shuttle/tree/v0.4.0/docs/guides/en" data-i18n="guide">Product guide</a>
+        <a class="secondary" href="https://github.com/frankwyf/campus-shuttle" data-i18n="source">Source repository</a>
+      </div>
     </section>
-    <footer>
-      <a href="https://github.com/frankwyf/campus-shuttle" data-i18n="source">Source and documentation</a>
-      · <a id="guide" href="https://github.com/frankwyf/campus-shuttle/tree/main/docs/guides/en" data-i18n="guide">Product guide</a>
-    </footer>
   </main>
+  <footer class="wrap"><span>Campus Shuttle · v0.4.0</span><a href="#top" data-i18n="backTop">Back to top</a></footer>
   <script type="module" src="./demo.mjs"></script>
 </body>
 </html>
