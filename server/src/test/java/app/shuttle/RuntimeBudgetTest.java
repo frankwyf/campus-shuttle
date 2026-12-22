@@ -52,6 +52,8 @@ class RuntimeBudgetTest {
     void readinessReportsDatabaseFailure() {
         var db = mock(JdbcTemplate.class);
         when(db.queryForObject("SELECT 1", Integer.class)).thenThrow(new DataAccessResourceFailureException("unavailable"));
-        assertThat(new RuntimeController(db, new RuntimeMetrics()).ready().getStatusCode().value()).isEqualTo(503);
+        var availability = mock(org.springframework.boot.availability.ApplicationAvailability.class);
+        when(availability.getReadinessState()).thenReturn(org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC);
+        assertThat(new RuntimeController(db, new RuntimeMetrics(), availability).ready().getStatusCode().value()).isEqualTo(503);
     }
 }
