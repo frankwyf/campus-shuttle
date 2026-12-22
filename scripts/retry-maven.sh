@@ -6,7 +6,7 @@ trap 'rm -f "$log"' EXIT
 script_dir=$(cd "$(dirname "$0")" && pwd)
 use_alternate=false
 for attempt in 1 2 3; do
-  options=()
+  options=(-ntp)
   if [ "$attempt" -gt 1 ]; then options+=(-U); fi
   if [ "$use_alternate" = true ] && [ "$attempt" -eq 2 ]; then
     options+=(-s "$script_dir/maven-central-alt.xml")
