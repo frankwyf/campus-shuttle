@@ -32,12 +32,15 @@ export RECOVERY_DIR="$tmp" SHUTTLE_DB_USER=shuttle SHUTTLE_DB_PASSWORD="$MYSQL_P
 export SPRING_PROFILES_ACTIVE=demo SHUTTLE_DEMO_PASSWORD=synthetic-recovery-password
 export RECOVERY_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
 set_database() {
+  database=$1
   export SHUTTLE_DB_URL="jdbc:mysql://127.0.0.1:$dbport/$1?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
 }
 start_api() {
   PORT="$RECOVERY_PORT" java -jar "$1" --server.address=127.0.0.1 > "$tmp/api.log" 2>&1 & pid=$!
   for i in $(seq 1 90); do
-    if curl -fsS "http://127.0.0.1:$RECOVERY_PORT/api/ready" >/dev/null 2>&1; then return; fi
+    # v0.4 readiness can precede its demo seeding runner. Wait for its final seed row.
+    if curl -fsS "http://127.0.0.1:$RECOVERY_PORT/api/ready" >/dev/null 2>&1 &&
+       [ "$(sql "SELECT COUNT(*) FROM $database.telemetry WHERE trip_id='trip-1'" 2>/dev/null || true)" = 1 ]; then return; fi
     kill -0 "$pid" 2>/dev/null || { tail -15 "$tmp/api.log"; return 1; }
     sleep 1
   done
