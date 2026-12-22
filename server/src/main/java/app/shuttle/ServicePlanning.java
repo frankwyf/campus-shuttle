@@ -19,7 +19,12 @@ class ServicePlanning {
     record Footpath(String originId, String destinationId, int seconds) {}
     private final JdbcTemplate db;
 
-    ServicePlanning(JdbcTemplate db) { this.db = db; }
+    private final RuntimeMetrics metrics;
+    ServicePlanning(JdbcTemplate db, RuntimeMetrics metrics) { this.db = db; this.metrics = metrics; }
+    void lockPublication() {
+        metrics.measure(RuntimeMetrics.Operation.PUBLICATION_LOCK,
+            () -> db.queryForObject("SELECT id FROM schedule_import_lock WHERE id=1 FOR UPDATE", Integer.class));
+    }
     private static ResponseStatusException invalid() { return new ResponseStatusException(BAD_REQUEST); }
     private void audit(String actor, String type, String id) {
         db.update("INSERT INTO audit_events(id, actor_id, event_type, resource_id, created_at) VALUES (?,?,?,?,?)",
@@ -117,7 +122,7 @@ class ServicePlanning {
     }
     @Transactional
     public int publish(String templateId, String dateText, String actor) {
-        db.queryForObject("SELECT id FROM schedule_import_lock WHERE id=1 FOR UPDATE", Integer.class);
+        lockPublication();
         LocalDate date;
         try { date = LocalDate.parse(dateText); } catch (DateTimeException bad) { throw invalid(); }
         var rows = db.query("SELECT r.origin_id,r.destination_id,v.name,v.capacity,c.id,c.zone_id,c.start_date,c.end_date,c.weekday_mask,t.local_departure,t.duration_seconds,t.route_id,t.vehicle_id FROM trip_templates t JOIN routes r ON r.id=t.route_id JOIN vehicles v ON v.id=t.vehicle_id JOIN service_calendars c ON c.id=t.calendar_id WHERE t.id=? FOR UPDATE",

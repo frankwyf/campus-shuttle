@@ -36,18 +36,28 @@ class JourneyPlanner {
     private final TransitService transit;
     private final JdbcTemplate db;
     private final RuntimeBudget budget;
+    private final RuntimeMetrics metrics;
 
-    JourneyPlanner(TransitService transit, JdbcTemplate db, RuntimeBudget budget) {
+    JourneyPlanner(TransitService transit, JdbcTemplate db, RuntimeBudget budget, RuntimeMetrics metrics) {
         this.transit = transit;
         this.db = db;
         this.budget = budget;
+        this.metrics = metrics;
     }
 
     Journey plan(String origin, String destination, long departure) {
         return budget.plan(() -> {
-            var network = network(origin, destination, departure);
-            return solve(origin, destination, departure, network.trips(), network.paths());
+            var network = metrics.measure(RuntimeMetrics.Operation.PLAN_QUERY, () -> network(origin, destination, departure));
+            return measuredSolve(() -> solve(origin, destination, departure, network.trips(), network.paths()));
         });
+    }
+
+    private <T> T measuredSolve(java.util.function.Supplier<T> solve) {
+        try { return metrics.measure(RuntimeMetrics.Operation.PLAN_SOLVE, solve); }
+        catch (ResponseStatusException error) {
+            if (error.getStatusCode().value() == 503) metrics.observe(RuntimeMetrics.Operation.PLAN_CAPACITY, 1);
+            throw error;
+        }
     }
 
     private record Network(List<TransitService.Trip> trips, List<Footpath> paths) {}
@@ -61,17 +71,24 @@ class JourneyPlanner {
         var trips = db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure>=? AND departure<=? ORDER BY departure,id LIMIT 20001",
             (r,n) -> new TransitService.Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)),
             departure, horizon);
-        if (trips.size() > MAX_TRIPS) throw capacityExceeded();
+        metrics.observe(RuntimeMetrics.Operation.PLAN_CANDIDATES, trips.size());
+        if (trips.size() > MAX_TRIPS) {
+            metrics.observe(RuntimeMetrics.Operation.PLAN_CAPACITY, 1);
+            throw capacityExceeded();
+        }
         var paths = db.query("SELECT origin_id, destination_id, seconds FROM footpaths LIMIT 10001",
             (r, n) -> new Footpath(r.getString(1), r.getString(2), r.getInt(3)));
-        if (paths.size() > MAX_PATHS) throw capacityExceeded();
+        if (paths.size() > MAX_PATHS) {
+            metrics.observe(RuntimeMetrics.Operation.PLAN_CAPACITY, 1);
+            throw capacityExceeded();
+        }
         return new Network(trips, paths);
     }
 
     List<JourneyOption> options(String origin, String destination, long departure) {
         return budget.plan(() -> {
-            var network = network(origin, destination, departure);
-            return solveOptions(origin, destination, departure, network.trips(), network.paths());
+            var network = metrics.measure(RuntimeMetrics.Operation.PLAN_QUERY, () -> network(origin, destination, departure));
+            return measuredSolve(() -> solveOptions(origin, destination, departure, network.trips(), network.paths()));
         });
     }
 

@@ -94,7 +94,7 @@ class ScheduleImport {
     public Result confirm(String csv, String digest, String actor) {
         var parsed = parse(csv);
         if (!parsed.digest().equals(digest)) throw new ResponseStatusException(BAD_REQUEST);
-        db.queryForObject("SELECT id FROM schedule_import_lock WHERE id=1 FOR UPDATE", Integer.class);
+        planning.lockPublication();
         var batches = db.query("SELECT row_count FROM schedule_import_batches WHERE digest=?",
             (r,n) -> r.getInt(1), digest);
         if (!batches.isEmpty()) return new Result(digest, batches.getFirst(), 0);
