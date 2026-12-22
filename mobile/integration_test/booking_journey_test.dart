@@ -15,19 +15,25 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
   fail('Timed out waiting for $finder');
 }
 
-Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+Future<void> tapVisible(
+  WidgetTester tester,
+  Finder finder, {
+  int index = 0,
+  bool last = false,
+}) async {
   await waitFor(tester, finder);
+  final target = last ? finder.last : finder.at(index);
   for (var i = 0; i < 50; i++) {
     await waitFor(tester, finder);
-    await tester.ensureVisible(finder);
+    await tester.ensureVisible(target);
     await tester.pumpAndSettle();
-    final widgets = finder.evaluate();
+    final widgets = target.evaluate();
     final enabled =
         widgets.isNotEmpty &&
         (widgets.first.widget is! FilledButton ||
             (widgets.first.widget as FilledButton).onPressed != null);
-    if (enabled && finder.hitTestable().evaluate().isNotEmpty) {
-      await tester.tap(finder);
+    if (enabled && target.hitTestable().evaluate().isNotEmpty) {
+      await tester.tap(target);
       await tester.pump();
       return;
     }
@@ -173,10 +179,10 @@ Future<String> publishSyntheticJourney() async {
 }
 
 Future<void> chooseStop(WidgetTester tester, int index, String name) async {
-  final dropdown = find.byType(DropdownButton<String>).at(index);
-  await tapVisible(tester, dropdown);
+  final dropdown = find.byType(DropdownButton<String>);
+  await tapVisible(tester, dropdown, index: index);
   await tester.pumpAndSettle();
-  await tapVisible(tester, find.text(name).last);
+  await tapVisible(tester, find.text(name), last: true);
   await tester.pumpAndSettle();
 }
 
@@ -197,15 +203,16 @@ void main() {
     await tapVisible(tester, find.text('Plan from now'));
     await waitFor(tester, find.textContaining('Earliest arrival ·'));
     await tapVisible(tester, find.text('Book'));
-    final tripDropdown = find.byType(DropdownButton<String>).first;
-    await waitFor(tester, tripDropdown);
+    final dropdowns = find.byType(DropdownButton<String>);
+    await waitFor(tester, dropdowns);
+    final tripDropdown = dropdowns.first;
     expect(
       tester.widget<DropdownButton<String>>(tripDropdown).value,
       tripIdExpected,
     );
     await tapVisible(tester, find.text('Reserve'));
     await waitFor(tester, find.text('CONFIRMED'));
-    await tapVisible(tester, find.byType(PopupMenuButton<String>).first);
+    await tapVisible(tester, find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Get ticket'));
     await waitFor(tester, find.byType(QrImageView));
@@ -244,31 +251,62 @@ void main() {
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
       await waitFor(tester, find.text('BOARDED'));
 
-      final passengerLogin = await api.request('/login', method: 'POST',
-        body: {'username': 'passenger', 'password': demoPassword}) as Map;
+      final passengerLogin =
+          await api.request(
+                '/login',
+                method: 'POST',
+                body: {'username': 'passenger', 'password': demoPassword},
+              )
+              as Map;
       api.token = passengerLogin['token'] as String;
-      await api.request('/bookings', method: 'POST', body: {
-        'tripId': tripIdExpected, 'seat': 2, 'requestKey': 'mobile-rebook-original',
-      });
-      final dispatcherLogin = await api.request('/login', method: 'POST',
-        body: {'username': 'dispatcher', 'password': demoPassword}) as Map;
+      await api.request(
+        '/bookings',
+        method: 'POST',
+        body: {
+          'tripId': tripIdExpected,
+          'seat': 2,
+          'requestKey': 'mobile-rebook-original',
+        },
+      );
+      final dispatcherLogin =
+          await api.request(
+                '/login',
+                method: 'POST',
+                body: {'username': 'dispatcher', 'password': demoPassword},
+              )
+              as Map;
       api.token = dispatcherLogin['token'] as String;
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final trips = await api.request('/trips?from=$now') as List;
-      final original = trips.firstWhere((t) => t['id'] == tripIdExpected) as Map;
-      await api.request('/trips', method: 'POST', body: {
-        'originId': original['originId'], 'destinationId': original['destinationId'],
-        'departure': now+86400, 'arrival': now+87000, 'capacity': 2, 'vehicle': 'Mobile replacement',
-      });
-      await api.request('/trips/$tripIdExpected/cancel', method: 'POST',
-        body: {'reason': 'Synthetic note', 'category': 'WEATHER'});
+      final original =
+          trips.firstWhere((t) => t['id'] == tripIdExpected) as Map;
+      await api.request(
+        '/trips',
+        method: 'POST',
+        body: {
+          'originId': original['originId'],
+          'destinationId': original['destinationId'],
+          'departure': now + 86400,
+          'arrival': now + 87000,
+          'capacity': 2,
+          'vehicle': 'Mobile replacement',
+        },
+      );
+      await api.request(
+        '/trips/$tripIdExpected/cancel',
+        method: 'POST',
+        body: {'reason': 'Synthetic note', 'category': 'WEATHER'},
+      );
       await api.request('/logout', method: 'POST');
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
       await tapVisible(tester, find.text('Find replacement'));
-      await waitFor(tester, find.textContaining('Your original ticket is invalid.'));
-      await tapVisible(tester, find.text('Book').first);
+      await waitFor(
+        tester,
+        find.textContaining('Your original ticket is invalid.'),
+      );
+      await tapVisible(tester, find.text('Book'));
       await tapVisible(tester, find.text('Reserve'));
       await waitFor(tester, find.text('CONFIRMED'));
     } finally {
