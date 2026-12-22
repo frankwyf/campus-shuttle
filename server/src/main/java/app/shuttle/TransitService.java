@@ -16,7 +16,7 @@ class TransitService {
     record Trip(String id, String originId, String destinationId, long departure, long arrival, int capacity, String vehicle) {}
     record Booking(String id, String tripId, int seat, String state) {}
     record Availability(String state, int availableSeats) {}
-    record TripCancellation(String tripId, String reason, long createdAt) {}
+    record TripCancellation(String tripId, String reason, long createdAt, String category) {}
     record Ticket(String code, long expiresAt) {}
     record Notice(String id, String body, long createdAt) {}
     record Grant(String observerId, String observerName, long expiresAt) {}
@@ -24,6 +24,10 @@ class TransitService {
                       int delaySeconds, Double latitude, Double longitude) {}
     record Observation(String passengerId, String tripId, String state, Long observedAt) {}
 
+    // Shared by both observer read paths. Disabled accounts never confer access.
+    private static final String ACTIVE_GRANTS = " FROM observer_grants g " +
+        "JOIN accounts p ON p.id=g.passenger_id AND p.enabled=TRUE " +
+        "JOIN accounts o ON o.id=g.observer_id AND o.enabled=TRUE ";
     private final JdbcTemplate db;
     private final AuthService auth;
 
@@ -36,6 +40,13 @@ class TransitService {
     static String id() { return UUID.randomUUID().toString(); }
     static ResponseStatusException missing() { return new ResponseStatusException(NOT_FOUND); }
     static ResponseStatusException conflict() { return new ResponseStatusException(CONFLICT); }
+
+    private void lockActive(String id, String role) {
+        var found = db.query("SELECT account_role,enabled FROM accounts WHERE id=? FOR UPDATE",
+            (r,n) -> new Object[]{r.getString(1),r.getBoolean(2)}, id);
+        if (found.isEmpty() || !(boolean)found.getFirst()[1] || !role.equals(found.getFirst()[0]))
+            throw new ResponseStatusException(FORBIDDEN);
+    }
 
     List<Stop> stops() {
         return db.query("SELECT id, name, latitude, longitude FROM stops ORDER BY name",
@@ -82,6 +93,7 @@ class TransitService {
 
     @Transactional
     public Booking book(String account, String trip, int seat, String key) {
+        lockActive(account, "PASSENGER");
         var tripRows = db.query("SELECT capacity, departure FROM trips WHERE id=? FOR UPDATE",
             (r, n) -> new long[] { r.getInt(1), r.getLong(2) }, trip);
         if (tripRows.isEmpty()) throw missing();
@@ -131,6 +143,7 @@ class TransitService {
 
     @Transactional
     public Ticket ticket(String account, String booking) {
+        lockActive(account, "PASSENGER");
         if (!lockBooking(booking, account).equals("CONFIRMED")) throw conflict();
         Long departure = db.queryForObject("SELECT t.departure FROM trips t JOIN bookings b ON b.trip_id=t.id WHERE b.id=?", Long.class, booking);
         long expiry = Math.min(now() + 300, departure == null ? 0 : departure);
@@ -156,18 +169,35 @@ class TransitService {
         return new Availability(seats == 0 ? "FULL" : "AVAILABLE", seats);
     }
 
-    List<TripCancellation> cancellations() {
-        return db.query("SELECT trip_id,reason,created_at FROM trip_cancellations ORDER BY created_at DESC LIMIT 100",
-            (r,n) -> new TripCancellation(r.getString(1),r.getString(2),r.getLong(3)));
+    private static String publicReason(String category) {
+        return switch (category) {
+            case "VEHICLE" -> "Vehicle unavailable";
+            case "WEATHER" -> "Weather disruption";
+            case "OPERATIONS" -> "Operational disruption";
+            default -> "Service disruption";
+        };
+    }
+
+    List<TripCancellation> cancellations(boolean internal) {
+        return db.query("SELECT trip_id,reason,created_at,public_category FROM trip_cancellations ORDER BY created_at DESC LIMIT 100",
+            (r,n) -> new TripCancellation(r.getString(1), internal ? r.getString(2) : publicReason(r.getString(4)),
+                r.getLong(3), r.getString(4)));
     }
 
     @Transactional
     public void cancelTrip(String trip, String reason, String actor) {
+        cancelTrip(trip, reason, "OTHER", actor);
+    }
+
+    @Transactional
+    public void cancelTrip(String trip, String reason, String category, String actor) {
         var departures = db.query("SELECT departure FROM trips WHERE id=? FOR UPDATE", (r,n) -> r.getLong(1), trip);
         if (departures.isEmpty()) throw missing();
         if (cancelled(trip)) return;
         if (departures.getFirst() <= now()) throw conflict();
-        db.update("INSERT INTO trip_cancellations(trip_id,actor_id,reason,created_at) VALUES (?,?,?,?)", trip, actor, reason, now());
+        if (!List.of("VEHICLE", "WEATHER", "OPERATIONS", "OTHER").contains(category)) throw conflict();
+        db.update("INSERT INTO trip_cancellations(trip_id,actor_id,reason,created_at,public_category) VALUES (?,?,?,?,?)",
+            trip, actor, reason, now(), category);
         // Lock bookings before claims, matching passenger cancellation and ticket operations.
         db.query("SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED' FOR UPDATE",
             (r,n) -> r.getString(1), trip);
@@ -178,6 +208,7 @@ class TransitService {
 
     @Transactional
     public void board(String inspector, String trip, String code) {
+        lockActive(inspector, "INSPECTOR");
         var trips = db.query("SELECT id FROM trips WHERE id=? FOR UPDATE", (r,n) -> r.getString(1), trip);
         if (trips.isEmpty()) throw missing();
         if (cancelled(trip)) throw conflict();
@@ -230,8 +261,10 @@ class TransitService {
     @Transactional
     public void grant(String passenger, String observerName, long expires) {
         if (expires <= now() || expires > now() + 86400) throw conflict();
-        String observer = db.query("SELECT id FROM accounts WHERE username=? AND account_role='OBSERVER'",
+        lockActive(passenger, "PASSENGER");
+        String observer = db.query("SELECT id FROM accounts WHERE username=? AND account_role='OBSERVER' AND enabled=TRUE",
             (r, n) -> r.getString(1), observerName).stream().findFirst().orElseThrow(TransitService::missing);
+        lockActive(observer, "OBSERVER");
         db.update("DELETE FROM observer_grants WHERE observer_id=? AND passenger_id=?", observer, passenger);
         db.update("INSERT INTO observer_grants(observer_id, passenger_id, expires_at, revoked) VALUES (?, ?, ?, 0)", observer, passenger, expires);
         audit(passenger, "GRANT_CREATED", observer);
@@ -253,13 +286,13 @@ class TransitService {
         Object[] parameters;
         switch (account.role()) {
             case "OBSERVER" -> {
-                restriction = " AND EXISTS (SELECT 1 FROM observer_grants g JOIN bookings b ON b.account_id=g.passenger_id " +
+                restriction = " AND EXISTS (SELECT 1" + ACTIVE_GRANTS + "JOIN bookings b ON b.account_id=g.passenger_id " +
                     "WHERE g.observer_id=? AND g.revoked=0 AND g.expires_at>? AND b.trip_id=t.id " +
                     "AND b.booking_state IN ('CONFIRMED','BOARDED'))";
                 parameters = new Object[]{trip, account.id(), now()};
             }
             case "INSPECTOR" -> {
-                restriction = " AND EXISTS (SELECT 1 FROM inspector_assignments a WHERE a.trip_id=t.id AND a.inspector_id=?)";
+                restriction = " AND EXISTS (SELECT 1 FROM inspector_assignments a JOIN accounts i ON i.id=a.inspector_id AND i.enabled=TRUE WHERE a.trip_id=t.id AND a.inspector_id=?)";
                 parameters = new Object[]{trip, account.id()};
             }
             case "PASSENGER", "DISPATCHER" -> {
@@ -289,7 +322,7 @@ class TransitService {
     }
 
     List<Observation> observations(String observer) {
-        return db.query("SELECT b.account_id, b.trip_id, b.booking_state, t.observed_at FROM observer_grants g JOIN bookings b ON b.account_id=g.passenger_id LEFT JOIN telemetry t ON t.trip_id=b.trip_id WHERE g.observer_id=? AND g.revoked=0 AND g.expires_at>? AND b.booking_state IN ('CONFIRMED','BOARDED')",
+        return db.query("SELECT b.account_id, b.trip_id, b.booking_state, t.observed_at" + ACTIVE_GRANTS + "JOIN bookings b ON b.account_id=g.passenger_id LEFT JOIN telemetry t ON t.trip_id=b.trip_id WHERE g.observer_id=? AND g.revoked=0 AND g.expires_at>? AND b.booking_state IN ('CONFIRMED','BOARDED')",
             (r, n) -> new Observation(r.getString(1), r.getString(2), r.getString(3), (Long) r.getObject(4)), observer, now());
     }
 
@@ -321,9 +354,9 @@ class TransitService {
 
     @Transactional
     public void assign(String inspector, String trip, String actor) {
-        Integer count = db.queryForObject("SELECT COUNT(*) FROM accounts WHERE id=? AND account_role='INSPECTOR'", Integer.class, inspector);
+        lockActive(inspector, "INSPECTOR");
         Integer tripCount = db.queryForObject("SELECT COUNT(*) FROM trips WHERE id=?", Integer.class, trip);
-        if (count == null || count != 1 || tripCount == null || tripCount != 1) throw missing();
+        if (tripCount == null || tripCount != 1 || cancelled(trip)) throw missing();
         db.update("DELETE FROM inspector_assignments WHERE inspector_id=? AND trip_id=?", inspector, trip);
         db.update("INSERT INTO inspector_assignments(inspector_id, trip_id) VALUES (?, ?)", inspector, trip);
         audit(actor, "INSPECTOR_ASSIGNED", trip);

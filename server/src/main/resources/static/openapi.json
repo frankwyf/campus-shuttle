@@ -788,6 +788,45 @@
         }
       }
     },
+    "/api/dispatch/cancellations": {
+      "get": {
+        "operationId": "get_dispatch_cancellations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripCancellation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
     "/api/trips/{id}/availability": {
       "get": {
         "operationId": "get_trips_id_availability",
@@ -3035,12 +3074,16 @@
           "createdAt": {
             "type": "integer",
             "format": "int64"
+          },
+          "category": {
+            "type": "string"
           }
         },
         "required": [
           "tripId",
           "reason",
-          "createdAt"
+          "createdAt",
+          "category"
         ],
         "additionalProperties": false
       },
@@ -3049,6 +3092,15 @@
         "properties": {
           "reason": {
             "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "VEHICLE",
+              "WEATHER",
+              "OPERATIONS",
+              "OTHER"
+            ]
           }
         },
         "required": [
