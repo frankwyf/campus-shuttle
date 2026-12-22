@@ -45,6 +45,7 @@ class TransitController {
     record NoticeRequest(@NotBlank @Size(max=500) String body) {}
     record GrantRequest(@NotBlank @Size(max=80) String observerName, long expiresAt) {}
     record DelayRequest(@Min(0) @Max(3600) int seconds, Double progress) {}
+    record TripCancelRequest(@NotBlank @Size(max=300) String reason) {}
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
@@ -270,6 +271,18 @@ class TransitController {
     @PreAuthorize("hasRole('OBSERVER')")
     List<TransitService.Observation> observations(@AuthenticationPrincipal AuthService.Account account) {
         return transit.observations(account.id());
+    }
+
+    @GetMapping("/trips/{id}/availability")
+    TransitService.Availability availability(@PathVariable String id) { return transit.availability(id); }
+
+    @GetMapping("/trip-cancellations")
+    List<TransitService.TripCancellation> cancellations() { return transit.cancellations(); }
+
+    @PostMapping("/trips/{id}/cancel") @PreAuthorize("hasRole('DISPATCHER')")
+    void cancelTrip(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                    @Valid @RequestBody TripCancelRequest input) {
+        transit.cancelTrip(id, input.reason(), account.id());
     }
 
     @PostMapping("/trips/{id}/simulate")

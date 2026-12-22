@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
 import { translate, type Language } from './i18n'
 import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus } from './api'
@@ -62,6 +62,17 @@ const stopLatitude = ref<number | null>(null)
 const stopLongitude = ref<number | null>(null)
 const rerouteDestination = ref('')
 const rerouteArrival = ref('')
+const cancelReason = ref('')
+const availability = ref('')
+const cancellations = ref<Record<string, string>>({})
+watch(selectedTrip, async id => {
+  availability.value = ''
+  if (!id) return
+  try {
+    const result = await api.request<{state: string; availableSeats: number}>('/trips/' + id + '/availability')
+    if (selectedTrip.value === id) availability.value = result.state + ' · ' + result.availableSeats
+  } catch { /* The reservation endpoint remains authoritative. */ }
+})
 const bookingTrips = computed(() => {
   const byId = new Map(trips.value.map(t => [t.id, t]))
   for (const leg of journey.value?.legs ?? []) {
@@ -121,7 +132,7 @@ function clearSession() {
   inspectors.value = []; accounts.value = []; resetPassword.value = ''; resetAccount.value = ''
   tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null
   selectedTrip.value = ''; origin.value = ''; destination.value = ''; departure.value = ''; seat.value = 1
-  rerouteDestination.value = ''; rerouteArrival.value = ''; newPassword.value = ''
+  rerouteDestination.value = ''; rerouteArrival.value = ''; newPassword.value = ''; cancelReason.value = ''; availability.value = ''
   stopName.value = ''; vehicle.value = ''; newDeparture.value = ''; newArrival.value = ''
 }
 
@@ -142,6 +153,8 @@ async function refresh() {
     api.request<Stop[]>('/stops'), api.request<Trip[]>('/trips?from=' + epoch()), api.request<Notice[]>('/notices')
   ])
   stops.value = s; trips.value = t; notices.value = n
+  const cancelled = await api.request<{tripId: string; reason: string}[]>('/trip-cancellations')
+  cancellations.value = Object.fromEntries(cancelled.map(c => [c.tripId, c.reason]))
   origin.value ||= t[0]?.originId ?? s[0]?.id ?? ''
   destination.value ||= t[0]?.destinationId ?? s[1]?.id ?? ''
   if (account.value?.role === 'PASSENGER') {
@@ -372,13 +385,14 @@ onMounted(() => { error.value = '' })
               <label>{{ t('Trip') }}<select v-model="selectedTrip" aria-label="Trip" required><option disabled value="">{{ t('Select a trip') }}</option>
                 <option v-for="trip in bookingTrips" :key="trip.id" :value="trip.id">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</option>
               </select></label>
+              <small v-if="availability">{{ availability }}</small>
               <label>{{ t('Seat') }}<input v-model.number="seat" type="number" min="1" max="100" required></label>
               <button :disabled="busy">{{ t('Reserve') }}</button>
             </form>
           </section>
           <section class="card"><h2>My reservations</h2>
             <div v-for="booking in bookings" :key="booking.id" class="row">
-              <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }}</small></div>
+              <div><strong>{{ booking.tripId }} · Seat {{ booking.seat }}</strong><small>{{ booking.state }} {{ cancellations[booking.tripId] ? "· " + cancellations[booking.tripId] : "" }}</small></div>
               <div v-if="booking.state === 'CONFIRMED'" class="actions">
                 <button class="secondary" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
                 <button class="secondary" @click="cancel(booking.id)">{{ t('Cancel') }}</button>
@@ -452,6 +466,10 @@ onMounted(() => { error.value = '' })
           </section>
           <section class="card"><h2>Trip operations</h2>
             <label>{{ t('Trip') }}<select v-model="selectedTrip"><option disabled value="">{{ t('Select a trip') }}</option><option v-for="t in trips" :key="t.id" :value="t.id">{{ t.id }} · {{ displayTime(t.departure) }}</option></select></label>
+            <form @submit.prevent="post('/trips/' + selectedTrip + '/cancel', { reason: cancelReason }).then(() => { cancelReason = ''; selectedTrip = '' })">
+              <label>Cancellation reason visible to passengers<input v-model="cancelReason" maxlength="300" required></label>
+              <button :disabled="!selectedTrip">Cancel trip and reservations</button>
+            </form>
             <form @submit.prevent="post('/trips/' + selectedTrip + '/simulate', { seconds: delay, progress })">
               <label>Simulated delay in seconds<input v-model.number="delay" type="number" min="0" max="3600"></label>
               <label>Route progress<input v-model.number="progress" type="range" min="0" max="1" step="0.01"></label><button>Update telemetry</button>

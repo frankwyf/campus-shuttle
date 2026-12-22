@@ -65,9 +65,7 @@ class ScheduleImport {
                 issues.add(new Issue(row.line(), "Unknown route, vehicle or calendar")); continue;
             }
             if (db.queryForObject("SELECT COUNT(*) FROM schedule_import_rows WHERE digest=?", Integer.class, row.digest()) > 0) continue;
-            int occupied = db.queryForObject("SELECT COUNT(*) FROM trips t JOIN trip_templates s ON s.id=t.template_id WHERE s.route_id=? AND s.vehicle_id=? AND s.calendar_id=? AND s.local_departure=? AND t.service_date=?",
-                Integer.class, row.route(), row.vehicle(), row.calendar(), row.time(), row.date());
-            if (occupied > 0) {
+            if (planning.occupied(row.route(), row.vehicle(), row.calendar(), row.time(), row.date()) > 0) {
                 issues.add(new Issue(row.line(), "Published service already occupies this slot")); continue;
             }
             var c = calendar.getFirst();
@@ -76,10 +74,13 @@ class ScheduleImport {
             var date = LocalDate.parse(row.date());
             boolean active = ServicePlanning.active(date, LocalDate.parse(c[1]), LocalDate.parse(c[2]),
                 Integer.parseInt(c[3]), exceptions.isEmpty() ? null : exceptions.getFirst());
-            var local = date.atTime(LocalTime.parse(row.time()));
-            var offsets = ZoneId.of(c[0]).getRules().getValidOffsets(local);
-            if (!active || offsets.size() != 1 || local.toEpochSecond(offsets.getFirst()) <= TransitService.now())
-                issues.add(new Issue(row.line(), "Inactive, past or ambiguous service time"));
+            if (!active) issues.add(new Issue(row.line(), "Inactive service date"));
+            else {
+                try { ServicePlanning.departure(date, row.time(), c[0]); }
+                catch (ResponseStatusException invalid) {
+                    issues.add(new Issue(row.line(), "Past or ambiguous service time"));
+                }
+            }
         }
         return issues;
     }

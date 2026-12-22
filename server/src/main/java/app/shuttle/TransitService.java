@@ -15,6 +15,8 @@ class TransitService {
     record Stop(String id, String name, Double latitude, Double longitude) {}
     record Trip(String id, String originId, String destinationId, long departure, long arrival, int capacity, String vehicle) {}
     record Booking(String id, String tripId, int seat, String state) {}
+    record Availability(String state, int availableSeats) {}
+    record TripCancellation(String tripId, String reason, long createdAt) {}
     record Ticket(String code, long expiresAt) {}
     record Notice(String id, String body, long createdAt) {}
     record Grant(String observerId, String observerName, long expiresAt) {}
@@ -42,7 +44,7 @@ class TransitService {
     }
 
     List<Trip> trips(long from, long until) {
-        return db.query("SELECT id, origin_id, destination_id, departure, arrival, capacity, vehicle FROM trips WHERE departure >= ? AND departure <= ? ORDER BY departure, id",
+        return db.query("SELECT id, origin_id, destination_id, departure, arrival, capacity, vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure >= ? AND departure <= ? ORDER BY departure, id",
             (r, n) -> new Trip(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getLong(5), r.getInt(6), r.getString(7)), from, until);
     }
 
@@ -50,14 +52,14 @@ class TransitService {
         if (ids.isEmpty()) return List.of();
         var result = new java.util.ArrayList<Trip>();
         for (String id : ids.stream().distinct().toList()) {
-            result.addAll(db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE id=?",
+            result.addAll(db.query("SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE id=? AND NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id)",
                 (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), id));
         }
         return result;
     }
 
     List<Trip> assistantTrips(long now, List<String> stops) {
-        String sql = "SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE departure>=? AND departure<=?";
+        String sql = "SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure>=? AND departure<=?";
         var args = new java.util.ArrayList<Object>(List.of(now, now + 172800));
         if (!stops.isEmpty()) {
             String marks = String.join(",", java.util.Collections.nCopies(stops.size(), "?"));
@@ -80,6 +82,7 @@ class TransitService {
             if (!booking.tripId().equals(trip) || booking.seat() != seat) throw conflict();
             return booking;
         }
+        if (cancelled(trip)) throw conflict();
         long[] limits = tripRows.getFirst();
         if (limits[1] <= now() || seat < 1 || seat > limits[0]) throw conflict();
         Integer occupied = db.queryForObject("SELECT COUNT(*) FROM seat_claims WHERE trip_id=? AND seat_number=?", Integer.class, trip, seat);
@@ -128,8 +131,43 @@ class TransitService {
         return new Ticket(code, expiry);
     }
 
+    private boolean cancelled(String trip) {
+        return db.queryForObject("SELECT COUNT(*) FROM trip_cancellations WHERE trip_id=?", Integer.class, trip) > 0;
+    }
+
+    Availability availability(String trip) {
+        var rows = db.query("SELECT capacity,departure,(SELECT COUNT(*) FROM seat_claims s WHERE s.trip_id=t.id) FROM trips t WHERE id=?",
+            (r,n) -> new long[]{r.getInt(1),r.getLong(2),r.getLong(3)}, trip);
+        if (rows.isEmpty()) throw missing();
+        var row = rows.getFirst();
+        if (cancelled(trip)) return new Availability("CANCELLED", 0);
+        if (row[1] <= now()) return new Availability("DEPARTED", 0);
+        int seats = Math.max(0, (int)(row[0]-row[2]));
+        return new Availability(seats == 0 ? "FULL" : "AVAILABLE", seats);
+    }
+
+    List<TripCancellation> cancellations() {
+        return db.query("SELECT trip_id,reason,created_at FROM trip_cancellations ORDER BY created_at DESC LIMIT 100",
+            (r,n) -> new TripCancellation(r.getString(1),r.getString(2),r.getLong(3)));
+    }
+
+    @Transactional
+    public void cancelTrip(String trip, String reason, String actor) {
+        var departures = db.query("SELECT departure FROM trips WHERE id=? FOR UPDATE", (r,n) -> r.getLong(1), trip);
+        if (departures.isEmpty()) throw missing();
+        if (cancelled(trip)) return;
+        if (departures.getFirst() <= now()) throw conflict();
+        db.update("INSERT INTO trip_cancellations(trip_id,actor_id,reason,created_at) VALUES (?,?,?,?)", trip, actor, reason, now());
+        db.update("DELETE FROM seat_claims WHERE trip_id=? AND booking_id IN (SELECT id FROM bookings WHERE trip_id=? AND booking_state='CONFIRMED')", trip, trip);
+        db.update("UPDATE bookings SET booking_state='CANCELLED',ticket_hash=NULL,ticket_expires=NULL WHERE trip_id=? AND booking_state='CONFIRMED'", trip);
+        audit(actor, "TRIP_CANCELLED", trip);
+    }
+
     @Transactional
     public void board(String inspector, String trip, String code) {
+        var trips = db.query("SELECT id FROM trips WHERE id=? FOR UPDATE", (r,n) -> r.getString(1), trip);
+        if (trips.isEmpty()) throw missing();
+        if (cancelled(trip)) throw conflict();
         Integer assigned = db.queryForObject("SELECT COUNT(*) FROM inspector_assignments WHERE inspector_id=? AND trip_id=?",
             Integer.class, inspector, trip);
         if (assigned == null || assigned == 0) throw new ResponseStatusException(FORBIDDEN);
@@ -258,6 +296,7 @@ class TransitService {
             (r,n) -> new Object[]{r.getString(1),r.getLong(2)}, trip);
         if (rows.isEmpty()) throw missing();
         Object[] row = rows.getFirst();
+        if (cancelled(trip)) throw conflict();
         if ((long)row[1] <= now() || arrival <= (long)row[1] || destination.equals(row[0])) throw conflict();
         if (db.queryForObject("SELECT COUNT(*) FROM stops WHERE id=?", Integer.class, destination) != 1) throw missing();
         if (db.queryForObject("SELECT COUNT(*) FROM bookings WHERE trip_id=? AND booking_state IN ('CONFIRMED','BOARDED')",

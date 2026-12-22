@@ -98,25 +98,38 @@ class ServicePlanning {
         return exception != null ? exception : !date.isBefore(start) && !date.isAfter(end) &&
             (mask & (1 << (date.getDayOfWeek().getValue()-1))) != 0;
     }
+    // A slot is route + vehicle + calendar + local departure + service date.
+    // Different vehicles or routes may legitimately depart at the same time.
+    static long departure(LocalDate date, String time, String zoneId) {
+        try {
+            var local = date.atTime(LocalTime.parse(time));
+            var offsets = ZoneId.of(zoneId).getRules().getValidOffsets(local);
+            if (offsets.size() != 1) throw invalid();
+            long instant = local.toEpochSecond(offsets.getFirst());
+            if (instant <= TransitService.now()) throw invalid();
+            return instant;
+        } catch (DateTimeException bad) { throw invalid(); }
+    }
+
+    int occupied(String route, String vehicle, String calendar, String time, String date) {
+        return db.queryForObject("SELECT COUNT(*) FROM trips t JOIN trip_templates s ON s.id=t.template_id WHERE s.route_id=? AND s.vehicle_id=? AND s.calendar_id=? AND s.local_departure=? AND t.service_date=?",
+            Integer.class, route, vehicle, calendar, time, date);
+    }
     @Transactional
     public int publish(String templateId, String dateText, String actor) {
         db.queryForObject("SELECT id FROM schedule_import_lock WHERE id=1 FOR UPDATE", Integer.class);
         LocalDate date;
         try { date = LocalDate.parse(dateText); } catch (DateTimeException bad) { throw invalid(); }
-        var rows = db.query("SELECT r.origin_id,r.destination_id,v.name,v.capacity,c.id,c.zone_id,c.start_date,c.end_date,c.weekday_mask,t.local_departure,t.duration_seconds FROM trip_templates t JOIN routes r ON r.id=t.route_id JOIN vehicles v ON v.id=t.vehicle_id JOIN service_calendars c ON c.id=t.calendar_id WHERE t.id=? FOR UPDATE",
-            (r,n) -> new Object[]{r.getString(1),r.getString(2),r.getString(3),r.getInt(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8),r.getInt(9),r.getString(10),r.getInt(11)}, templateId);
+        var rows = db.query("SELECT r.origin_id,r.destination_id,v.name,v.capacity,c.id,c.zone_id,c.start_date,c.end_date,c.weekday_mask,t.local_departure,t.duration_seconds,t.route_id,t.vehicle_id FROM trip_templates t JOIN routes r ON r.id=t.route_id JOIN vehicles v ON v.id=t.vehicle_id JOIN service_calendars c ON c.id=t.calendar_id WHERE t.id=? FOR UPDATE",
+            (r,n) -> new Object[]{r.getString(1),r.getString(2),r.getString(3),r.getInt(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8),r.getInt(9),r.getString(10),r.getInt(11),r.getString(12),r.getString(13)}, templateId);
         if (rows.isEmpty()) throw TransitService.missing();
         Object[] row = rows.getFirst();
         var exceptions = db.query("SELECT enabled FROM service_exceptions WHERE calendar_id=? AND service_date=?",
             (r,n) -> r.getInt(1)==1, row[4], dateText);
         if (!active(date,LocalDate.parse((String)row[6]),LocalDate.parse((String)row[7]),(int)row[8],
             exceptions.isEmpty()?null:exceptions.getFirst())) return 0;
-        if (db.queryForObject("SELECT COUNT(*) FROM trips WHERE template_id=? AND service_date=?",Integer.class,templateId,dateText) != 0) return 0;
-        LocalDateTime local = date.atTime(LocalTime.parse((String)row[9]));
-        ZoneId zone = ZoneId.of((String)row[5]);
-        if (zone.getRules().getValidOffsets(local).isEmpty()) throw invalid();
-        long departure = local.atZone(zone).toEpochSecond();
-        if (departure <= TransitService.now()) throw invalid();
+        if (occupied((String)row[11], (String)row[12], (String)row[4], (String)row[9], dateText) != 0) return 0;
+        long departure = departure(date, (String)row[9], (String)row[5]);
         String id = TransitService.id();
         db.update("INSERT INTO trips(id,origin_id,destination_id,departure,arrival,capacity,vehicle,template_id,service_date) VALUES (?,?,?,?,?,?,?,?,?)",
             id,row[0],row[1],departure,departure+(int)row[10],row[3],row[2],templateId,dateText);

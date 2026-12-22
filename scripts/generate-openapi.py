@@ -40,6 +40,9 @@ schemas = {
     "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
     "Question": obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]}),
     "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice"))),
+    "TripCancellation": obj(tripId=string, reason=string, createdAt=integer),
+    "TripCancelRequest": obj(reason=string),
+    "Availability": obj(state=string, availableSeats=integer),
     "TripStatus": obj(tripId=string, scheduledArrival=integer, predictedArrival=integer, observedAt=nullable(integer), stale=boolean, delaySeconds=integer, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "DelayRequest": obj(seconds=integer, progress=nullable({"type": "number"})),
     "RerouteRequest": obj(destinationId=string, arrival=integer),
@@ -106,6 +109,9 @@ endpoint("/stops/{id}/aliases", "post", body="AliasRequest", role="DISPATCHER")
 endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
 endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
 endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")
+endpoint("/trip-cancellations", "get", array(ref("TripCancellation")))
+endpoint("/trips/{id}/availability", "get", ref("Availability"))
+endpoint("/trips/{id}/cancel", "post", body="TripCancelRequest", role="DISPATCHER")
 endpoint("/trips/{id}/status", "get", ref("TripStatus"))
 endpoint("/trips/{id}/simulate", "post", body="DelayRequest", role="DISPATCHER")
 endpoint("/trips/{id}/reroute", "post", body="RerouteRequest", role="DISPATCHER")

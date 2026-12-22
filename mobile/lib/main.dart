@@ -55,6 +55,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   int? pendingSeat;
   Map<String, dynamic>? journey, answer;
   List<dynamic> journeyOptions = [];
+  Map<String, String> cancellations = {};
+  String availability = '';
   String selectedObjective = 'EARLIEST_ARRIVAL';
   String? origin, destination, selectedTrip, ticket, error;
   int page = 0, seat = 1;
@@ -124,15 +126,30 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     }
   }
 
+  Future<void> selectBookingTrip(String? id) async {
+    setState(() { selectedTrip = id; availability = ''; });
+    if (id == null) return;
+    try {
+      final result = await api.request('/trips/$id/availability');
+      if (mounted && selectedTrip == id) {
+        setState(() => availability = "${result['state']} · ${result['availableSeats']}");
+      }
+    } catch (_) {
+      // The reservation endpoint remains authoritative.
+    }
+  }
+
   Future<void> refresh() async {
     final data = await Future.wait([
       api.request('/stops'),
       api.request('/trips?from=$now'),
       api.request('/notices'),
+      api.request('/trip-cancellations'),
     ]);
     stops = data[0] as List;
     trips = data[1] as List;
     notices = data[2] as List;
+    cancellations = {for (final c in data[3] as List) c['tripId'] as String: c['reason'] as String};
     origin ??= trips.isNotEmpty
         ? trips.first['originId'] as String
         : (stops.isEmpty ? null : stops.first['id'] as String);
@@ -187,6 +204,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     journeyOptions = [];
     answer = null;
     bookings = [];
+    cancellations = {}; availability = '';
     observations = [];
     grants = [];
     inspectors = [];
@@ -665,8 +683,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => setState(() => selectedTrip = v),
+                    onChanged: selectBookingTrip,
                   ),
+                  if (availability.isNotEmpty) Text(availability),
                   Row(
                     children: [
                       IconButton(
@@ -693,7 +712,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   for (final b in bookings)
                     ListTile(
                       title: Text('${b['tripId']} · Seat ${b['seat']}'),
-                      subtitle: Text(b['state'] as String),
+                      subtitle: Text("${b['state']} ${cancellations[b['tripId']] ?? ''}"),
                       trailing: b['state'] == 'CONFIRMED'
                           ? PopupMenuButton<String>(
                               onSelected: (v) => v == 'ticket'
