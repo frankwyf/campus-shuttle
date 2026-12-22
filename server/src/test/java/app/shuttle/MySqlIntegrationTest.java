@@ -25,6 +25,7 @@ class MySqlIntegrationTest {
     @Autowired ServicePlanning planning;
     @Autowired IncidentService incidents;
     @Autowired ScheduleImport imports;
+    @Autowired AuthService auth;
     @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     @Test
@@ -71,6 +72,18 @@ class MySqlIntegrationTest {
             () -> transit.board("inspector", trip, ticket));
         assertThat(transit.bookings("passenger")).filteredOn(b -> b.id().equals(booking.id()))
             .singleElement().extracting(TransitService.Booking::state).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void mysqlSessionCleanupIsBounded() {
+        var rows = new java.util.ArrayList<Object[]>();
+        for (int i = 0; i < 101; i++)
+            rows.add(new Object[]{AuthService.hash("mysql-expired-" + i), "passenger", 1L});
+        db.batchUpdate("INSERT INTO sessions(token_hash,account_id,expires_at) VALUES (?,?,?)", rows);
+        auth.login("passenger", "ci-demo-password", "synthetic-cleanup-1");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM sessions WHERE expires_at=1", Integer.class)).isEqualTo(1);
+        auth.login("passenger", "ci-demo-password", "synthetic-cleanup-2");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM sessions WHERE expires_at=1", Integer.class)).isZero();
     }
 
 }

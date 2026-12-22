@@ -50,7 +50,7 @@ jobs:
       - name: Build and verify artifacts
         run: |
           mkdir -p artifacts
-          (cd server && mvn -B -ntp verify)
+          (cd server && bash ../scripts/retry-maven.sh -B -ntp verify)
           (cd web && npm ci && npm test && npm run build && npm audit --audit-level=high)
           (cd mobile && flutter pub get --enforce-lockfile && flutter analyze && flutter test && bash ../scripts/retry-mobile-build.sh)
           (cd mobile/android && ./gradlew -I ../../scripts/android-inventory.gradle :app:shuttleNativeInventory -PshuttleInventory="$RUNNER_TEMP/android-resolved.json")

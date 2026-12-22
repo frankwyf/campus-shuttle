@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -ntp verify
+      - run: bash ../scripts/retry-maven.sh -B -ntp verify
         working-directory: server
   mysql:
     if: github.event.repository.visibility == 'public'
@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -ntp test
+      - run: bash ../scripts/retry-maven.sh -B -ntp test
         working-directory: server
         env:
           SHUTTLE_MYSQL_TEST: 'true'
@@ -120,7 +120,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
-      - run: mvn -B -ntp -DskipTests package
+      - run: bash ../scripts/retry-maven.sh -B -ntp -DskipTests package
         working-directory: server
       - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: web

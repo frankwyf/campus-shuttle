@@ -15,7 +15,7 @@ import sys, xml.etree.ElementTree as ET
 print(ET.parse(sys.argv[1]).getroot().find("{http://maven.apache.org/POM/4.0.0}version").text)
 PY
 )
-(cd "$root/server" && mvn -B -ntp -DskipTests package)
+(cd "$root/server" && bash ../scripts/retry-maven.sh -B -ntp -DskipTests package)
 # Fail before sending any test requests if another service owns the port.
 python3 - <<'PYPORT'
 import socket
