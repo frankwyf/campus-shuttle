@@ -12,7 +12,19 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
     if (finder.evaluate().isNotEmpty) return;
     await tester.pump(const Duration(milliseconds: 200));
   }
-  fail('Timed out waiting for $finder');
+  final errors = tester
+      .widgetList<Text>(find.byType(Text))
+      .where((widget) => widget.style?.color == Colors.red)
+      .map((widget) => widget.data)
+      .whereType<String>();
+  final selected = tester
+      .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+      .where((widget) => widget.selected)
+      .map((widget) => widget.label)
+      .whereType<Text>()
+      .map((widget) => widget.data)
+      .whereType<String>();
+  fail('Timed out waiting for $finder. Selected: $selected. Errors: $errors');
 }
 
 Future<void> tapVisible(
@@ -323,7 +335,9 @@ void main() {
       await tapVisible(tester, find.textContaining('Ask assistant'));
       await waitFor(
         tester,
-        find.textContaining('Review the replacement and confirm each seat in My bookings.'),
+        find.textContaining(
+          'Review the replacement and confirm each seat in My bookings.',
+        ),
       );
       await tapVisible(tester, find.text('Start replacement'));
       await tapVisible(tester, find.text('Confirm segment'));
