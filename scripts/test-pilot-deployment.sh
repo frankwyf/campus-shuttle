@@ -56,7 +56,7 @@ dbid=$("${compose[@]}" ps -q db)
 echo "Database port isolation and runtime DDL restriction verified."
 
 # Two distinct clients on the edge network exercise the complete proxy chain.
-image='nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236'
+image='nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3'
 for client in a b; do
   docker run -d --name "${project}-client-${client}" --network "${project}_edge" "$image" sleep 600 >/dev/null
 done
