@@ -12,19 +12,12 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
     if (finder.evaluate().isNotEmpty) return;
     await tester.pump(const Duration(milliseconds: 200));
   }
-  final errors = tester
-      .widgetList<Text>(find.byType(Text))
-      .where((widget) => widget.style?.color == Colors.red)
-      .map((widget) => widget.data)
-      .whereType<String>();
-  final selected = tester
-      .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-      .where((widget) => widget.selected)
-      .map((widget) => widget.label)
-      .whereType<Text>()
-      .map((widget) => widget.data)
-      .whereType<String>();
-  fail('Timed out waiting for $finder. Selected: $selected. Errors: $errors');
+  // The workspace header and error message can be outside the lazy ListView.
+  final dynamic state = tester.state(find.byType(ShuttleHome));
+  fail(
+    'Timed out waiting for $finder. Page: ${state.page}, busy: ${state.busy}, '
+    'drafts: ${state.drafts.length}, error: ${state.error}',
+  );
 }
 
 Future<void> tapVisible(
