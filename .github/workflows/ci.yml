@@ -182,7 +182,19 @@ jobs:
           path: ${{ runner.temp }}/roundtrip/*
           if-no-files-found: error
           retention-days: 1
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - name: Download synthetic artifact
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: synthetic-roundtrip
+          path: ${{ runner.temp }}/downloaded
+      - name: Wait for artifact availability
+        if: steps.download.outcome == 'failure'
+        run: sleep 10
+      - name: Retry synthetic artifact download
+        if: steps.download.outcome == 'failure'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: synthetic-roundtrip
           path: ${{ runner.temp }}/downloaded
