@@ -77,7 +77,21 @@ start_api "$candidate"
 echo "Restore and migration readiness: $(($(date +%s)-start)) seconds"
 python3 "$repo/scripts/recovery-scenario.py" candidate
 [ "$(sql "SELECT COUNT(*) FROM recovered.audit_events WHERE event_type IN ('BOOKED','BOARDED','TRIP_CANCELLED','ACCOUNT_DISABLED')")" -ge 5 ]
+python3 "$repo/scripts/recovery-scenario.py" draft-seed
 stop_api
+# Restore a second isolated copy containing V12 draft progress.
+docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump --single-transaction --no-tablespaces -uroot recovered' > "$tmp/candidate.sql" 2>/dev/null
+sql "CREATE DATABASE draft_recovery; GRANT SELECT,INSERT,UPDATE,DELETE ON draft_recovery.* TO 'shuttle_runtime'@'%';"
+docker exec -i "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot draft_recovery' < "$tmp/candidate.sql"
+sql "DELETE FROM draft_recovery.sessions;"
+set_database draft_recovery
+start_api "$candidate"
+python3 "$repo/scripts/recovery-scenario.py" draft-restore
+stop_api
+start_api "$candidate"
+python3 "$repo/scripts/recovery-scenario.py" draft-restart
+stop_api
+set_database recovered
 # v0.5.0 already separates public categories from restricted notes.
 sql "DELETE FROM recovered.sessions;"
 start_api "$old"

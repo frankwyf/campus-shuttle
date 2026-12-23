@@ -80,5 +80,24 @@ elif phase in ("candidate", "rollback"):
     else:
         rejected("/login", {"username": "disabled-drill", "password": password})
     print(phase + " state and session revocation verified.")
+elif phase == "draft-seed":
+    passenger = login("drill-passenger")
+    booking = next(b for b in request("/bookings", token=passenger) if b["state"] == "CANCELLED")
+    option = request("/bookings/" + booking["id"] + "/alternatives", token=passenger)[0]
+    trips = [leg["tripId"] for leg in option["journey"]["legs"] if leg["tripId"]]
+    draft = request("/bookings/" + booking["id"] + "/replacement-drafts", {"tripIds": trips}, passenger)
+    (root / "draft-id").write_text(draft["id"])
+    print("Candidate draft saved for recovery.")
+elif phase in ("draft-restore", "draft-restart"):
+    passenger = login("drill-passenger")
+    draft = next(d for d in request("/replacement-drafts", token=passenger) if d["id"] == (root / "draft-id").read_text())
+    if phase == "draft-restore":
+        leg = draft["legs"][0]
+        seat = request("/trips/" + leg["tripId"] + "/availability", token=passenger)["seats"][0]
+        confirmed = request("/replacement-drafts/" + draft["id"] + "/legs/0/confirm", {"seat": seat}, passenger)
+        assert confirmed["legs"][0]["bookingState"] == "CONFIRMED"
+    else:
+        assert draft["legs"][0]["bookingState"] == "CONFIRMED"
+    print(phase + " progress verified.")
 else:
     raise SystemExit("Unknown scenario")
