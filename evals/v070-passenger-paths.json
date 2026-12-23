@@ -1,0 +1,207 @@
+{
+  "scope": "Scripted synthetic browser interactions; starts at the relevant workspace. Login and language selection excluded from step counts.",
+  "baseline": {
+    "version": "baseline",
+    "clock": "relative to isolated run start",
+    "results": [
+      {
+        "id": "task-0",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 572
+      },
+      {
+        "id": "task-1",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 10,
+        "pageChanges": 1,
+        "elapsedMs": 584
+      },
+      {
+        "id": "task-2",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 6,
+        "pageChanges": 4,
+        "elapsedMs": 682
+      },
+      {
+        "id": "task-3",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 6,
+        "elapsedMs": 900
+      },
+      {
+        "id": "task-4",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 550
+      },
+      {
+        "id": "task-5",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 10,
+        "pageChanges": 1,
+        "elapsedMs": 584
+      },
+      {
+        "id": "task-6",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 6,
+        "pageChanges": 4,
+        "elapsedMs": 718
+      },
+      {
+        "id": "task-7",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 6,
+        "elapsedMs": 898
+      },
+      {
+        "id": "task-8",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 533
+      },
+      {
+        "id": "task-9",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 10,
+        "pageChanges": 1,
+        "elapsedMs": 584
+      },
+      {
+        "id": "task-10",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 6,
+        "pageChanges": 4,
+        "elapsedMs": 684
+      },
+      {
+        "id": "task-11",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 6,
+        "elapsedMs": 882
+      }
+    ]
+  },
+  "candidate": {
+    "version": "candidate",
+    "clock": "relative to isolated run start",
+    "results": [
+      {
+        "id": "task-0",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 8,
+        "pageChanges": 1,
+        "elapsedMs": 573
+      },
+      {
+        "id": "task-1",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 568
+      },
+      {
+        "id": "task-2",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 4,
+        "pageChanges": 2,
+        "elapsedMs": 599
+      },
+      {
+        "id": "task-3",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 7,
+        "pageChanges": 4,
+        "elapsedMs": 817
+      },
+      {
+        "id": "task-4",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 8,
+        "pageChanges": 1,
+        "elapsedMs": 550
+      },
+      {
+        "id": "task-5",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 585
+      },
+      {
+        "id": "task-6",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 4,
+        "pageChanges": 2,
+        "elapsedMs": 615
+      },
+      {
+        "id": "task-7",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 7,
+        "pageChanges": 4,
+        "elapsedMs": 800
+      },
+      {
+        "id": "task-8",
+        "scenario": "plan",
+        "completed": true,
+        "steps": 8,
+        "pageChanges": 1,
+        "elapsedMs": 532
+      },
+      {
+        "id": "task-9",
+        "scenario": "clarify",
+        "completed": true,
+        "steps": 9,
+        "pageChanges": 1,
+        "elapsedMs": 585
+      },
+      {
+        "id": "task-10",
+        "scenario": "cancel-rebook",
+        "completed": true,
+        "steps": 4,
+        "pageChanges": 2,
+        "elapsedMs": 633
+      },
+      {
+        "id": "task-11",
+        "scenario": "seat-race",
+        "completed": true,
+        "steps": 7,
+        "pageChanges": 4,
+        "elapsedMs": 817
+      }
+    ]
+  }
+}
