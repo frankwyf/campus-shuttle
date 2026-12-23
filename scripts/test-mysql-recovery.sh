@@ -16,13 +16,27 @@ trap cleanup EXIT
 export MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24) MYSQL_PASSWORD=$(openssl rand -hex 24)
 docker run --rm -d --name "$name" -e MYSQL_ROOT_PASSWORD -e MYSQL_PASSWORD -e MYSQL_USER=shuttle_migrate -e MYSQL_DATABASE=shuttle \
   -p 127.0.0.1::3306 mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac >/dev/null
+dbport=$(docker port "$name" 3306/tcp | sed 's/.*://')
+[[ "$dbport" =~ ^[0-9]+$ ]] || { echo "Invalid MySQL host port" >&2; exit 1; }
 ready=false
 for i in $(seq 1 90); do
-  if docker exec "$name" sh -c 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent' >/dev/null 2>&1; then ready=true; break; fi
+  # Check authenticated SQL and the host mapping. mysqladmin ping can succeed
+  # even when authentication fails, and it does not test the mapped port.
+  if docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -ushuttle_migrate shuttle -Nse "SELECT 1"' >/dev/null 2>&1 &&
+     python3 - "$dbport" <<'PYPROBE'
+import socket, sys
+try:
+    with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=2) as sock:
+        header = sock.makefile("rb").read(5)
+        if len(header) != 5 or header[4] != 10:
+            raise OSError("No MySQL handshake")
+except OSError:
+    sys.exit(1)
+PYPROBE
+  then ready=true; break; fi
   sleep 1
 done
 [ "$ready" = true ] || { echo "MySQL did not become ready" >&2; exit 1; }
-dbport=$(docker port "$name" 3306/tcp | sed 's/.*://')
 mkdir "$tmp/old"
 git -C "$repo" archive v0.6.0 server | tar -x -C "$tmp/old"
 (cd "$tmp/old/server" && bash "$repo/scripts/retry-maven.sh" -B -ntp -DskipTests package > "$tmp/build.log" 2>&1) ||
@@ -41,10 +55,20 @@ start_api() {
   PORT="$RECOVERY_PORT" java -jar "$1" --server.address=127.0.0.1 > "$tmp/api.log" 2>&1 & pid=$!
   for i in $(seq 1 90); do
     if curl -fsS "http://127.0.0.1:$RECOVERY_PORT/api/ready" >/dev/null 2>&1; then return; fi
-    kill -0 "$pid" 2>/dev/null || { tail -15 "$tmp/api.log"; return 1; }
+    kill -0 "$pid" 2>/dev/null || { show_api_error; return 1; }
     sleep 1
   done
-  echo "API readiness timed out" >&2; return 1
+  echo "API readiness timed out" >&2; show_api_error; return 1
+}
+show_api_error() {
+  tail -120 "$tmp/api.log" | python3 -c '
+import os, sys
+text = sys.stdin.read()
+for key in ("MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD", "SHUTTLE_DB_PASSWORD", "SHUTTLE_RUNTIME_PASSWORD", "SHUTTLE_BOOTSTRAP_PASSWORD"):
+    value = os.environ.get(key)
+    if value:
+        text = text.replace(value, "[redacted]")
+sys.stderr.write(text)'
 }
 stop_api() { kill "$pid"; wait "$pid" || true; pid=; }
 sql() { docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "$1"' sh "$1"; }
