@@ -2,6 +2,51 @@
 
 These diagrams describe the synthetic workspace and its server-side controls. Regenerate the original SVG illustrations with `python3 scripts/generate-diagrams.py`. The Mermaid diagrams below are editable in GitHub.
 
+## Goal to booking
+
+```mermaid
+sequenceDiagram
+  actor P as Passenger
+  participant C as Web or mobile client
+  participant A as Authenticated API
+  participant D as Database
+  P->>C: Enter goal and campus zone
+  C->>A: Request read-only assistance
+  A->>A: Validate time and stops
+  alt Details are ambiguous
+    A-->>C: Clarification and bounded choices
+    P->>C: Confirm details
+    C->>A: Submit structured fields for validation
+  end
+  A->>D: Read timetable, status and seat evidence
+  A-->>C: Route references and freshness
+  P->>C: Open booking or replacement
+  C->>A: Refresh authorized details
+  P->>C: Confirm a seat
+  C->>A: Request booking or segment confirmation
+  A->>D: Recheck and commit transaction
+```
+
+Assistance cannot write bookings. The client clears its temporary goal context
+when the account or API instance changes or the user signs out. Saved replacement
+drafts remain available to their owner after signing in again.
+
+## Dispatcher disruption preview
+
+```mermaid
+flowchart LR
+  D[Dispatcher] -->|Authenticated preview request| A[Role check]
+  A --> V[Validate service window and candidate trips]
+  V --> R[Read affected bookings and free seats]
+  R --> S[Compare bounded allocations]
+  S --> D
+  P[Passenger or observer] -->|Denied| A
+```
+
+The preview returns aggregate counts and allocations. It does not reserve seats,
+publish trips or cancel service. Dispatchers review actual changes through the
+existing authorized publication and cancellation workflows.
+
 ## Reservation and check-in
 
 ![Reservation lifecycle](images/booking.svg)

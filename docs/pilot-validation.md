@@ -39,3 +39,10 @@ Revoke restored sessions and verify bookings, boarding, grants, cancellations,
 audit events and replacement drafts before reopening. Reconcile writes after
 the backup cutoff. Preserve confirmed bookings when closing drafts. Use the
 v0.6.0 API only with its compatible data and runtime configuration.
+
+The v0.7.0 candidate introduces no database migration. After a restart, sign
+in as the same passenger to resume a saved replacement. Recheck the remaining
+seat and trip before confirming each segment. If a segment has filled, replan
+the remaining legs and retain already confirmed bookings. Temporary assistant
+goal context is cleared on sign-out or API change and needs to be entered again.
+The [goal and dispatcher flows](flows.md) show the authorization boundaries.
