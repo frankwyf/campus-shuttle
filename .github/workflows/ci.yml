@@ -101,7 +101,9 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
-          cache: true
+          cache: false
+      - name: Apply upstream iOS simulator log-stream fix
+        run: bash scripts/prepare-ios-flutter-ci.sh
       - name: Build iOS simulator application
         working-directory: mobile
         run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
