@@ -324,6 +324,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     confirmJourney = false;
     assistantOrigin = null;
     assistantDestination = null;
+    assistantBooking = null;
+    assistantZone = 'UTC';
   }
 
   Future<void> logout() => run(() async {
@@ -716,6 +718,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       ),
       body: SafeArea(
         child: ListView(
+          key: ValueKey('$role:$page'),
           padding: const EdgeInsets.all(16),
           children: [
             if (busy) const LinearProgressIndicator(),

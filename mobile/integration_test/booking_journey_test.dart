@@ -333,6 +333,7 @@ void main() {
         ),
       );
       await tapVisible(tester, find.text('Start replacement'));
+      await waitFor(tester, find.text('Replacement progress'));
       await tapVisible(tester, find.text('Confirm segment'));
       await waitFor(tester, find.text('CONFIRMED'));
 
@@ -439,6 +440,9 @@ void main() {
       );
       await api.request('/logout', method: 'POST');
       await tapVisible(tester, find.byTooltip('Sign out'));
+      await waitFor(tester, find.text('Continue'));
+      final dynamic signedOut = tester.state(find.byType(ShuttleHome));
+      expect(signedOut.assistantBooking, isNull);
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
       await waitFor(tester, find.text('No seats available'));
