@@ -1,0 +1,14 @@
+[
+  {"language":"en","scenario":"journey","question":"Plan a journey"},
+  {"language":"en","scenario":"clarify","question":"Next from Shared Station"},
+  {"language":"en","scenario":"none","question":"Plan an unavailable journey"},
+  {"language":"en","scenario":"rebook","question":"Find replacement"},
+  {"language":"zh-CN","scenario":"journey","question":"规划行程"},
+  {"language":"zh-CN","scenario":"clarify","question":"同名站下一班"},
+  {"language":"zh-CN","scenario":"none","question":"规划无线路行程"},
+  {"language":"zh-CN","scenario":"rebook","question":"查找改乘"},
+  {"language":"ja","scenario":"journey","question":"経路を検索"},
+  {"language":"ja","scenario":"clarify","question":"同名駅の次の便"},
+  {"language":"ja","scenario":"none","question":"経路のない目的地を検索"},
+  {"language":"ja","scenario":"rebook","question":"代替便を検索"}
+]

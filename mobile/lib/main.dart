@@ -59,6 +59,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   String? inspector, tripStatusText, pendingKey, pendingTrip;
   int? pendingSeat;
   Map<String, dynamic>? journey, answer;
+  Map<String, String> checkedSeats = {};
   List<dynamic> journeyOptions = [];
   Map<String, String> cancellations = {};
   Map<String, dynamic> disruptions = {};
@@ -169,7 +170,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     stops = data[0] as List;
     trips = data[1]['items'] as List;
     tripFrom = from;
-    tripCursor = data[1]['next'] == null ? null : Map<String, dynamic>.from(data[1]['next'] as Map);
+    tripCursor = data[1]['next'] == null
+        ? null
+        : Map<String, dynamic>.from(data[1]['next'] as Map);
     notices = data[2] as List;
     cancellations = {
       for (final c in data[3] as List)
@@ -223,13 +226,21 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   Future<void> loadMoreTrips() => run(() async {
     final cursor = tripCursor;
     if (cursor == null) return;
-    final query = Uri(queryParameters: {
-      'from': '$tripFrom', 'afterDeparture': "${cursor['departure']}", 'afterId': cursor['id'] as String,
-    }).query;
+    final query = Uri(
+      queryParameters: {
+        'from': '$tripFrom',
+        'afterDeparture': "${cursor['departure']}",
+        'afterId': cursor['id'] as String,
+      },
+    ).query;
     final result = await api.request('/trips/page?$query');
     final seen = {for (final trip in trips) trip['id'] as String};
-    trips.addAll((result['items'] as List).where((trip) => !seen.contains(trip['id'])));
-    tripCursor = result['next'] == null ? null : Map<String, dynamic>.from(result['next'] as Map);
+    trips.addAll(
+      (result['items'] as List).where((trip) => !seen.contains(trip['id'])),
+    );
+    tripCursor = result['next'] == null
+        ? null
+        : Map<String, dynamic>.from(result['next'] as Map);
   });
 
   Future<void> showTripStatus(String id) => run(() async {
@@ -260,6 +271,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     journey = null;
     journeyOptions = [];
     answer = null;
+    checkedSeats = {};
     bookings = [];
     drafts = [];
     tripCursor = null;
@@ -440,6 +452,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   Future<void> closeDraft(String id) => run(() async {
     await api.request('/replacement-drafts/$id/close', method: 'POST');
     await refresh();
+  });
+
+  Future<void> checkSeats(String id) => run(() async {
+    final result = await api.request('/trips/$id/availability');
+    checkedSeats[id] = "${result['state']} · ${result['availableSeats']}";
   });
 
   Future<void> askRebook(String booking) => run(() async {
@@ -677,9 +694,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (tripCursor != null && ['Overview', 'Bookings', 'Operations'].contains(pages[page]))
-                OutlinedButton(onPressed: busy ? null : loadMoreTrips,
-                    child: Text(t(busy ? 'Loading' : 'Load more trips'))),
+              if (tripCursor != null &&
+                  ['Overview', 'Bookings', 'Operations'].contains(pages[page]))
+                OutlinedButton(
+                  onPressed: busy ? null : loadMoreTrips,
+                  child: Text(t(busy ? 'Loading' : 'Load more trips')),
+                ),
               if (pages[page] == 'Overview') ...[
                 card('Service timetable', [
                   for (final trip in trips)
@@ -932,7 +952,39 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                     Text(
                       "${answer!['resolution']['intent']} · ${time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}",
                     ),
-                  if (answer?['journey'] != null)
+                  for (final option
+                      in (answer?['recommendations'] as List? ?? [])) ...[
+                    Text(
+                      t(
+                        option['objective'] == 'EARLIEST_ARRIVAL'
+                            ? 'Earliest arrival'
+                            : 'Fewest transfers',
+                      ),
+                    ),
+                    Text(
+                      "${t('Arrival')} ${time(option['arrival'])} · ${option['transfers']} ${t('Transfers')}",
+                    ),
+                    for (final leg in option['legs'] as List) ...[
+                      Text(
+                        "${stop(leg['origin'])} → ${stop(leg['destination'])} · ${time(leg['departure'])} – ${time(leg['arrival'])}",
+                      ),
+                      Text(
+                        "${leg['tripId'] ?? t('Walk')} · ${leg['state']} ${leg['availableSeats'] ?? ''}",
+                      ),
+                      if (leg['tripId'] != null)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => checkSeats(leg['tripId'] as String),
+                          child: Text(t('Check seats')),
+                        ),
+                      if (leg['tripId'] != null &&
+                          checkedSeats[leg['tripId']] != null)
+                        Text(checkedSeats[leg['tripId']]!),
+                    ],
+                  ],
+                  if (answer?['journey'] != null &&
+                      (answer?['recommendations'] as List? ?? []).isEmpty)
                     Text('Arrival ${time(answer!['journey']['arrival'])}'),
                   if (answer != null)
                     for (final n in answer!['notices'] as List)

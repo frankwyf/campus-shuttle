@@ -3580,9 +3580,97 @@
         ],
         "additionalProperties": false
       },
+      "Evidence": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "availableSeats": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "origin",
+          "destination",
+          "departure",
+          "arrival",
+          "state",
+          "availableSeats"
+        ],
+        "additionalProperties": false
+      },
+      "Recommendation": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "string"
+          },
+          "transfers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            }
+          }
+        },
+        "required": [
+          "objective",
+          "transfers",
+          "arrival",
+          "legs"
+        ],
+        "additionalProperties": false
+      },
       "Answer": {
         "type": "object",
         "properties": {
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            }
+          },
           "text": {
             "type": "string"
           },
@@ -3623,6 +3711,7 @@
           }
         },
         "required": [
+          "recommendations",
           "text",
           "sources",
           "provider",
