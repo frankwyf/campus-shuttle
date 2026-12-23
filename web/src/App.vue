@@ -454,8 +454,8 @@ onMounted(() => { error.value = '' })
                 <button class="secondary" :disabled="busy" @click="askRebook(booking.id)">{{ t('Ask assistant') }}</button>
               </div>
               <div v-if="booking.state === 'CONFIRMED'" class="actions">
-                <button class="secondary" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
-                <button class="secondary" @click="cancel(booking.id)">{{ t('Cancel') }}</button>
+                <button class="secondary" :disabled="busy" @click="issue(booking.id)">{{ t('Get ticket') }}</button>
+                <button class="secondary" :disabled="busy" @click="cancel(booking.id)">{{ t('Cancel') }}</button>
               </div>
             </div>
             <label v-if="ticket">Short-lived ticket code<input :value="ticket" readonly @focus="($event.target as HTMLInputElement).select()"></label>
