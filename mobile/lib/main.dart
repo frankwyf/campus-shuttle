@@ -806,6 +806,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                               )
                             : null,
                       ),
+                  if (rebooking != null && journey != null &&
+                      (journey!['legs'] as List).any((l) => l['tripId'] != null))
+                    FilledButton(
+                      onPressed: busy ? null : startDraft,
+                      child: Text(t('Start replacement')),
+                    ),
                 ]),
               if (pages[page] == 'Assistant')
                 card('Timetable assistant', [
