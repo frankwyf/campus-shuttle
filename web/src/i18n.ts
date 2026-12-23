@@ -1,6 +1,14 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Time zone': '时区',
+    'Continue to booking': '继续预约',
+    'Transfer at risk': '接续有风险',
+    'Checked': '已核对',
+    'RECENT': '近期观测',
+    'STALE': '观测已过期',
+    'UNKNOWN': '未知',
+    'PLANNED': '计划时刻',
     'Replan remaining': '重新规划剩余行程',
     'Update remaining': '更新剩余行程',
     'Check seats': '核对座位', 'Transfers': '换乘',

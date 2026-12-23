@@ -1,5 +1,13 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Time zone': '时区',
+    'Continue to booking': '继续预约',
+    'Transfer at risk': '接续有风险',
+    'Checked': '已核对',
+    'RECENT': '近期观测',
+    'STALE': '观测已过期',
+    'UNKNOWN': '未知',
+    'PLANNED': '计划时刻',
     'Replan remaining': '重新规划剩余行程',
     'Update remaining': '更新剩余行程',
     'Check seats': '核对座位',
@@ -51,6 +59,14 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Time zone': 'タイムゾーン',
+    'Continue to booking': '予約に進む',
+    'Transfer at risk': '乗り継ぎにリスク',
+    'Checked': '確認時刻',
+    'RECENT': '直近の観測',
+    'STALE': '観測期限切れ',
+    'UNKNOWN': '不明',
+    'PLANNED': '予定時刻',
     'Replan remaining': '残りの経路を再検索',
     'Update remaining': '残りの経路を更新',
     'Check seats': '空席を確認',

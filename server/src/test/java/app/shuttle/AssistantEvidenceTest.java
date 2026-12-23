@@ -93,4 +93,21 @@ class AssistantEvidenceTest {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM bookings",Integer.class)).isEqualTo(countBefore);
         System.out.println("Synthetic assistant evidence holdout " + counts);
     }
+
+    @Test
+    void recentDelayIsVisibleAndExpiredObservationFallsBack() {
+        String a = stop(), b = stop(), c = stop();
+        long now = TransitService.now();
+        String first = trip(a, b, now + 600, 300);
+        String second = trip(b, c, now + 1050, 300);
+        db.update("INSERT INTO telemetry(trip_id,observed_at,delay_seconds,progress) VALUES (?,?,?,?)",
+            first, now, 90, 0.5);
+        var recent = transit.evidenceStatus(java.util.List.of(first, second), now);
+        assertThat(recent.get(first).freshness()).isEqualTo("RECENT");
+        assertThat(recent.get(first).delay()).isEqualTo(90);
+        assertThat(recent.get(second).freshness()).isEqualTo("UNKNOWN");
+        var stale = transit.evidenceStatus(java.util.List.of(first), now + 121).get(first);
+        assertThat(stale.freshness()).isEqualTo("STALE");
+        assertThat(stale.delay()).isZero();
+    }
 }

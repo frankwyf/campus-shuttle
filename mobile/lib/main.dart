@@ -73,7 +73,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   String language = 'en';
   DateTime? planDeparture, assistantDeparture;
   bool confirmJourney = false;
-  String? assistantOrigin, assistantDestination;
+  String? assistantOrigin, assistantDestination, assistantBooking;
+  String assistantZone = 'UTC';
   String t(String key) => translate(language, key);
   bool busy = false, external = false, ticketAccepted = false;
 
@@ -481,6 +482,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   });
 
   Future<void> askRebook(String booking) => run(() async {
+    assistantBooking = booking;
     final result = await api.request(
       '/assistant',
       method: 'POST',
@@ -493,6 +495,29 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     );
     answer = Map<String, dynamic>.from(result as Map);
     page = pages.indexOf('Assistant');
+  });
+
+  Future<void> continueRecommendation(Map option) => run(() async {
+    final legs = option['legs'] as List;
+    final tripIds = legs
+        .map((leg) => leg['tripId'])
+        .whereType<String>()
+        .toList();
+    if (tripIds.isEmpty) return;
+    if (assistantBooking != null) {
+      await api.request(
+        '/bookings/${Uri.encodeComponent(assistantBooking!)}/replacement-drafts',
+        method: 'POST',
+        body: {'tripIds': tripIds},
+      );
+      await refresh();
+      page = pages.indexOf('Bookings');
+    } else {
+      journey = {'arrival': option['arrival'], 'legs': legs};
+      rebooking = null;
+      await selectBookingTrip(tripIds.first);
+      page = pages.indexOf('Bookings');
+    }
   });
 
   Future<void> reserve() => run(() async {
@@ -937,6 +962,25 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         child: Text(t('Use current time')),
                       ),
                   ],
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: assistantZone,
+                    items: [
+                      for (final zone in [
+                        'UTC',
+                        'Asia/Shanghai',
+                        'Asia/Tokyo',
+                        'America/New_York',
+                        'Europe/London',
+                      ])
+                        DropdownMenuItem(
+                          value: zone,
+                          child: Text('${t('Time zone')} · $zone'),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => assistantZone = value!),
+                  ),
                   SwitchListTile(
                     title: const Text('Allow external model for public facts'),
                     value: external,
@@ -951,7 +995,10 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         ? null
                         : () {
                             final allowExternal = external;
-                            setState(() => external = false);
+                            setState(() {
+                              external = false;
+                              assistantBooking = null;
+                            });
                             run(() async {
                               answer = Map<String, dynamic>.from(
                                 await api.request(
@@ -961,6 +1008,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                                         'question': question.text,
                                         'allowExternal': allowExternal,
                                         'language': language,
+                                        'zone': assistantZone,
                                         if (confirmJourney)
                                           'originId': assistantOrigin,
                                         if (confirmJourney)
@@ -985,6 +1033,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                     child: const Text('Ask'),
                   ),
                   if (answer != null) Text(answer!['text'] as String),
+                  if (answer?['resolution']?['intent'] == 'clarify')
+                    TextButton(
+                      onPressed: () => setState(() => confirmJourney = true),
+                      child: Text(t('Specify journey details')),
+                    ),
                   if (answer?['resolution']?['departure'] != null &&
                       answer?['resolution']?['intent'] != 'general')
                     Text(
@@ -1007,8 +1060,12 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         "${stop(leg['origin'])} → ${stop(leg['destination'])} · ${time(leg['departure'])} – ${time(leg['arrival'])}",
                       ),
                       Text(
-                        "${leg['tripId'] ?? t('Walk')} · ${leg['state']} ${leg['availableSeats'] ?? ''}",
+                        "${leg['tripId'] ?? t('Walk')} · ${leg['state']} ${leg['availableSeats'] ?? ''} · ${t(leg['freshness'] as String? ?? 'UNKNOWN')}",
                       ),
+                      if (leg['checkedAt'] != null)
+                        Text("${t('Checked')} ${time(leg['checkedAt'])}"),
+                      if (leg['transferRisk'] == true)
+                        Text(t('Transfer at risk')),
                       if (leg['tripId'] != null)
                         TextButton(
                           onPressed: busy
@@ -1020,6 +1077,19 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                           checkedSeats[leg['tripId']] != null)
                         Text(checkedSeats[leg['tripId']]!),
                     ],
+                    if (account?['role'] == 'PASSENGER')
+                      FilledButton(
+                        onPressed: busy
+                            ? null
+                            : () => continueRecommendation(option as Map),
+                        child: Text(
+                          t(
+                            assistantBooking == null
+                                ? 'Continue to booking'
+                                : 'Start replacement',
+                          ),
+                        ),
+                      ),
                   ],
                   if (answer?['journey'] != null &&
                       (answer?['recommendations'] as List? ?? []).isEmpty)

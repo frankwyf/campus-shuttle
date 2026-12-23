@@ -46,6 +46,8 @@ const confirmJourney = ref(false)
 const assistantOrigin = ref('')
 const assistantDestination = ref('')
 const assistantDeparture = ref('')
+const assistantZone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone)
+const assistantBooking = ref('')
 const external = ref(false)
 const seat = ref(1)
 const selectedTrip = ref('')
@@ -150,7 +152,7 @@ const stopLabel = (id: string) => stops.value.find(stop => stop.id === id)?.name
 function clearSession() {
   api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
   username.value = ''; password.value = ''; question.value = ''; external.value = false
-  confirmJourney.value = false; assistantOrigin.value = ''; assistantDestination.value = ''; assistantDeparture.value = ''
+  assistantBooking.value = ''; confirmJourney.value = false; assistantOrigin.value = ''; assistantDestination.value = ''; assistantDeparture.value = ''
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
@@ -271,6 +273,7 @@ async function checkSeats(id: string) {
 }
 async function askRebook(booking: string) {
   await run(async () => {
+    assistantBooking.value = booking
     answer.value = await api.request<Answer>('/assistant', 'POST', {
       question: 'Find replacement', bookingId: booking, language: language.value, allowExternal: false
     })
@@ -386,13 +389,31 @@ async function cancel(id: string) {
 }
 async function ask() {
   const allowExternal = external.value
+  assistantBooking.value = ''
   external.value = false
   await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', {
-    question: question.value, allowExternal, language: language.value,
+    question: question.value, allowExternal, language: language.value, zone: assistantZone.value,
     ...(confirmJourney.value ? { originId: assistantOrigin.value, destinationId: assistantDestination.value,
       ...(assistantDeparture.value ? { departure: Math.floor(new Date(assistantDeparture.value).getTime()/1000),
         zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}) } : {})
   }) })
+}
+async function continueRecommendation(option: { legs: { tripId: string | null; origin: string; destination: string; departure: number; arrival: number }[]; arrival: number }) {
+  const legs = option.legs
+  if (!legs.some(leg => leg.tripId)) return
+  await run(async () => {
+    if (assistantBooking.value) {
+      await api.request('/bookings/' + encodeURIComponent(assistantBooking.value) + '/replacement-drafts', 'POST',
+        { tripIds: legs.flatMap(leg => leg.tripId ? [leg.tripId] : []) })
+      await refresh()
+      tab.value = 'My bookings'
+    } else {
+      journey.value = { arrival: option.arrival, legs }
+      rebooking.value = ''
+      selectedTrip.value = legs.find(leg => leg.tripId)?.tripId ?? ''
+      tab.value = 'My bookings'
+    }
+  })
 }
 async function post(path: string, body: unknown) {
   await run(async () => { await api.request(path, 'POST', body); await refresh() })
@@ -667,10 +688,15 @@ onMounted(() => { error.value = '' })
               <label>{{ t('Destination') }}<select v-model="assistantDestination" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
               <label>{{ t('Departure in local time') }}<input v-model="assistantDeparture" type="datetime-local"></label>
             </template>
+            <label>{{ t('Time zone') }}<input v-model="assistantZone" required maxlength="80"></label>
             <label class="check"><input type="checkbox" v-model="external"> Allow external model for public timetable facts</label>
             <button :disabled="busy">Ask</button>
           </form>
           <div v-if="answer"><p>{{ answer.text }}</p><small>Source · {{ answer.provider }}</small>
+            <button v-if="answer.resolution?.intent === 'clarify'" class="secondary" @click="confirmJourney = true">
+              {{ t('Specify journey details') }}
+            </button>
+            <p v-if="answer.resolution?.arriveBy">{{ t('Arrival') }} ≤ {{ displayTime(answer.resolution.arriveBy) }}</p>
             <p v-if="answer.resolution?.departure && answer.resolution.intent !== 'general'">
               {{ answer.resolution.intent }} · {{ stopLabel(answer.resolution.origin || '') }} → {{ stopLabel(answer.resolution.destination || '') }}
               · {{ displayTime(answer.resolution.departure) }} · {{ answer.resolution.zone }}
@@ -682,11 +708,16 @@ onMounted(() => { error.value = '' })
               <ol>
                 <li v-for="(leg, index) in option.legs" :key="index">
                   {{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}
-                  <small>{{ leg.tripId || t('Walk') }} · {{ leg.state }} {{ leg.availableSeats ?? '' }}</small>
+                  <small>{{ leg.tripId || t('Walk') }} · {{ leg.state }} {{ leg.availableSeats ?? '' }} · {{ t(leg.freshness || 'UNKNOWN') }}</small>
+                  <small v-if="leg.checkedAt">{{ t('Checked') }} {{ displayTime(leg.checkedAt) }}</small>
+                  <strong v-if="leg.transferRisk" role="status">{{ t('Transfer at risk') }}</strong>
                   <button v-if="leg.tripId" class="secondary" :disabled="busy" @click="checkSeats(leg.tripId)">{{ t('Check seats') }}</button>
                   <small v-if="leg.tripId && checkedSeats[leg.tripId]">{{ checkedSeats[leg.tripId] }}</small>
                 </li>
               </ol>
+              <button v-if="account?.role === 'PASSENGER'" :disabled="busy" @click="continueRecommendation(option)">
+                {{ t(assistantBooking ? 'Start replacement' : 'Continue to booking') }}
+              </button>
             </div>
             <p v-if="answer.journey && !answer.recommendations?.length">{{ t('Earliest arrival') }} {{ displayTime(answer.journey.arrival) }}</p>
             <div v-for="trip in answer.sources" :key="trip.id" class="row">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</div>

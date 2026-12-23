@@ -25,7 +25,8 @@ class AssistantService {
         }
     }
     record Evidence(String tripId, String origin, String destination, long departure, long arrival,
-                    String state, Integer availableSeats) {}
+                    String state, Integer availableSeats, long checkedAt, Long observedAt,
+                    String freshness, long estimatedArrival, boolean transferRisk) {}
     record Recommendation(String objective, int transfers, long arrival, List<Evidence> legs) {}
     record Answer(String text, List<TransitService.Trip> sources, String provider,
                   JourneyPlanner.Journey journey, List<TransitService.Notice> notices, AssistantIntent.Resolution resolution,
@@ -75,14 +76,25 @@ class AssistantService {
     }
 
     private List<Recommendation> evidence(List<JourneyPlanner.JourneyOption> options) {
-        var availability = new HashMap<String, TransitService.Availability>();
-        return options.stream().map(option -> new Recommendation(option.objective(),option.transfers(),
-            option.journey().arrival(),option.journey().legs().stream().map(leg -> {
-                var seats = leg.tripId() == null ? null :
-                    availability.computeIfAbsent(leg.tripId(),transit::availability);
-                return new Evidence(leg.tripId(),leg.origin(),leg.destination(),leg.departure(),leg.arrival(),
-                    seats == null ? "WALK" : seats.state(),seats == null ? null : seats.availableSeats());
-            }).toList())).toList();
+        long checkedAt = TransitService.now();
+        var ids = options.stream().flatMap(o -> o.journey().legs().stream())
+            .map(JourneyPlanner.Leg::tripId).filter(java.util.Objects::nonNull).distinct().toList();
+        var statuses = transit.evidenceStatus(ids, checkedAt);
+        return options.stream().map(option -> {
+            var legs = new java.util.ArrayList<Evidence>();
+            long previousArrival = -1;
+            for (var leg : option.journey().legs()) {
+                var status = leg.tripId() == null ? null : statuses.get(leg.tripId());
+                long estimated = leg.arrival() + (status == null ? 0 : status.delay());
+                boolean risk = previousArrival >= 0 && leg.tripId() != null && previousArrival + 120 > leg.departure();
+                legs.add(new Evidence(leg.tripId(), leg.origin(), leg.destination(), leg.departure(), leg.arrival(),
+                    leg.tripId() == null ? "WALK" : status == null ? "UNKNOWN" : status.state(),
+                    status == null ? null : status.seats(), checkedAt, status == null ? null : status.observedAt(),
+                    leg.tripId() == null ? "PLANNED" : status == null ? "UNKNOWN" : status.freshness(), estimated, risk));
+                previousArrival = estimated;
+            }
+            return new Recommendation(option.objective(), option.transfers(), option.journey().arrival(), legs);
+        }).toList();
     }
 
     Answer answer(Question question, String account) {

@@ -3795,6 +3795,31 @@
                 "type": "null"
               }
             ]
+          },
+          "checkedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "observedAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freshness": {
+            "type": "string"
+          },
+          "estimatedArrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "transferRisk": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3804,7 +3829,12 @@
           "departure",
           "arrival",
           "state",
-          "availableSeats"
+          "availableSeats",
+          "checkedAt",
+          "observedAt",
+          "freshness",
+          "estimatedArrival",
+          "transferRisk"
         ],
         "additionalProperties": false
       },
