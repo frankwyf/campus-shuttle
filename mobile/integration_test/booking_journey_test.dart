@@ -320,10 +320,10 @@ void main() {
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
-      await tapVisible(tester, find.text('Find replacement'));
+      await tapVisible(tester, find.textContaining('Ask assistant'));
       await waitFor(
         tester,
-        find.textContaining('Your original ticket is invalid.'),
+        find.textContaining('Review the replacement and confirm each seat in My bookings.'),
       );
       await tapVisible(tester, find.text('Start replacement'));
       await tapVisible(tester, find.text('Confirm segment'));

@@ -75,3 +75,18 @@ remain unchanged until repeated measurements support a change. The acceptance
 criterion for pagination is identical ordered IDs on a stable timetable and a
 smaller first response when more than 100 trips match. Capacity, latency and
 memory measurements are runner-specific and need repeat runs on target hardware.
+
+## Goal and disruption preview workload
+
+The disposable MySQL drill compares the v0.6.0 planner with the candidate.
+After the paired planner runs it exercises the candidate assistant and
+read-only disruption preview with 4, 8 and 16 workers, 32 requests per mode.
+The JSONL output separates successful latency, 429s and other errors and
+records client peak RSS. The adjacent SQL files capture the MySQL global
+Questions counter before and after the combined workload. Its delta includes
+fixture setup, authentication and measurement statements, so it is not an
+isolated per-request query count. JVM heap and MySQL container memory are
+recorded by the enclosing drill. The preview fixture is removed before the
+next scenario. Run the full drill with
+`bash scripts/test-mysql-benchmark.sh /absolute/path/to/candidate.jar /private/output`.
+Results depend on the runner and synthetic workload.
