@@ -164,3 +164,27 @@ jobs:
         working-directory: server
       - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: web
+
+  artifact-roundtrip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Prepare synthetic artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/roundtrip"
+          printf 'synthetic artifact\n' > "$RUNNER_TEMP/roundtrip/example.txt"
+          cd "$RUNNER_TEMP/roundtrip"
+          sha256sum example.txt > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-roundtrip
+          path: ${{ runner.temp }}/roundtrip/*
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: synthetic-roundtrip
+          path: ${{ runner.temp }}/downloaded
+      - name: Verify synthetic artifact
+        run: cd "$RUNNER_TEMP/downloaded" && sha256sum -c SHA256SUMS

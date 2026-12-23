@@ -48,6 +48,10 @@ make stop
 - **没有即将出发的班次** · 检查保留的服务日期，或由调度员发布新日期。
 - **启动失败** · 查看 `docker compose ps` 和 `docker compose logs server`。分享日志前先审查内容。
 
+## 处理班次取消
+
+调度员取消有已确认预约的未来班次后，乘客重新登录，在 **我的预约** 中选择 **查找替代方案**。可查看助手引用或在规划器中选择替代路线，逐段确认座位。确认前空座可能变化。参见[取消与改乘](flows.md#取消与改乘)。
+
 ---
 
 [English](../en/getting-started.md) · [简体中文](../zh-CN/getting-started.md) · [日本語](../ja/getting-started.md)
