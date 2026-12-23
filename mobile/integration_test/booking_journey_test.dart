@@ -28,10 +28,29 @@ Future<void> tapVisible(
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     final widgets = target.evaluate();
+    final controls = [
+      ...widgets.map((element) => element.widget),
+      ...find
+          .ancestor(
+            of: target,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is ButtonStyleButton ||
+                  widget is IconButton ||
+                  widget is ChoiceChip,
+            ),
+          )
+          .evaluate()
+          .map((element) => element.widget),
+    ];
     final enabled =
         widgets.isNotEmpty &&
-        (widgets.first.widget is! FilledButton ||
-            (widgets.first.widget as FilledButton).onPressed != null);
+        controls.every((widget) {
+          if (widget is ButtonStyleButton) return widget.onPressed != null;
+          if (widget is IconButton) return widget.onPressed != null;
+          if (widget is ChoiceChip) return widget.onSelected != null;
+          return true;
+        });
     if (enabled && target.hitTestable().evaluate().isNotEmpty) {
       await tester.tap(target);
       await tester.pump();
