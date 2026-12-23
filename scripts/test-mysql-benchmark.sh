@@ -32,10 +32,10 @@ export SHUTTLE_DEMO_PASSWORD=synthetic-benchmark-password SHUTTLE_BENCH_PASSWORD
 export BENCH_BASE="http://127.0.0.1:$port/api"
 # Build the published baseline from its immutable tag on the same runner.
 mkdir "$tmp/baseline"
-git -C "$repo" archive v0.5.0 server | tar -x -C "$tmp/baseline"
+git -C "$repo" archive v0.6.0 server | tar -x -C "$tmp/baseline"
 (cd "$tmp/baseline/server" && bash "$repo/scripts/retry-maven.sh" -B -ntp -DskipTests package > "$tmp/baseline-build.log" 2>&1) ||
   { tail -20 "$tmp/baseline-build.log"; exit 1; }
-baseline="$tmp/baseline/server/target/campus-shuttle-api-0.5.0.jar"
+baseline="$tmp/baseline/server/target/campus-shuttle-api-0.6.0.jar"
 start_api() {
   local artifact=$1
   if [ "$artifact" = "$baseline" ]; then
@@ -89,6 +89,14 @@ for scenario in dense cross-day; do
     python3 "$repo/scripts/benchmark-metrics.py" > "$output/$scenario-$version-metrics-after.json"
     if [ "$version" = baseline ]; then stop_api; fi
   done
+  # Count server-wide SQL statements around the synthetic goal and preview workload.
+  sql "SHOW GLOBAL STATUS LIKE 'Questions'" > "$output/$scenario-goal-sql-before.txt"
+  python3 "$repo/scripts/benchmark-goals.py" --confirm-synthetic > "$output/$scenario-goals.jsonl"
+  sql "SHOW GLOBAL STATUS LIKE 'Questions'" > "$output/$scenario-goal-sql-after.txt"
+  # Remove only the uniquely named synthetic trips created by the benchmark.
+  sql "DELETE FROM bookings WHERE trip_id IN (SELECT id FROM trips WHERE vehicle='Synthetic goal benchmark');
+       DELETE FROM trip_cancellations WHERE trip_id IN (SELECT id FROM trips WHERE vehicle='Synthetic goal benchmark');
+       DELETE FROM trips WHERE vehicle='Synthetic goal benchmark';"
   for workers in 4 8 16; do
     python3 "$repo/scripts/benchmark-import-fixture.py" "$scenario-$workers" > "$tmp/import.csv"
     python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 --passes 2 \

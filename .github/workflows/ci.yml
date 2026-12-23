@@ -26,7 +26,7 @@ jobs:
         working-directory: server
       - name: Verify synthetic H2 upgrade, recovery and rollback
         run: bash scripts/test-pilot-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
-      - name: Verify normal-profile MySQL recovery from v0.5.0
+      - name: Verify normal-profile MySQL recovery from v0.6.0
         run: bash scripts/test-mysql-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
       - name: Verify single-instance TLS deployment
         run: bash scripts/test-pilot-deployment.sh
@@ -88,8 +88,8 @@ jobs:
         working-directory: mobile
   ios:
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-26-intel
-    timeout-minutes: 75
+    runs-on: macos-26
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
@@ -101,7 +101,9 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
-          cache: true
+          cache: false
+      - name: Apply upstream iOS simulator log-stream fix
+        run: bash scripts/prepare-ios-flutter-ci.sh
       - name: Build iOS simulator application
         working-directory: mobile
         run: flutter pub get --enforce-lockfile && flutter build ios --simulator --no-codesign
@@ -182,7 +184,19 @@ jobs:
           path: ${{ runner.temp }}/roundtrip/*
           if-no-files-found: error
           retention-days: 1
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - name: Download synthetic artifact
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: synthetic-roundtrip
+          path: ${{ runner.temp }}/downloaded
+      - name: Wait for artifact availability
+        if: steps.download.outcome == 'failure'
+        run: sleep 10
+      - name: Retry synthetic artifact download
+        if: steps.download.outcome == 'failure'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: synthetic-roundtrip
           path: ${{ runner.temp }}/downloaded

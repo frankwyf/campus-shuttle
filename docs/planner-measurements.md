@@ -58,6 +58,39 @@ planning budget. These results do not establish production capacity. The
 existing query and scheduling strategy remains in use until a measured change
 also passes freshness checks after imports and cancellations.
 
+## Passenger path comparison
+
+The [paired synthetic runs](../evals/v070-passenger-paths.json) cover 12
+scripted browser tasks across the three UI languages. Each starts in the
+relevant workspace. Step counts exclude login and language selection. Page
+changes count workspace transitions, including returning to bookings after a
+replacement closes. Both versions completed 12 of 12. Cancellation and
+rebooking went from four transitions to two, and the seat-race path went
+from six to four. These scripted tasks use structured fields and synthetic
+accounts. Across the 12 runs, elapsed P95 was 900 ms for v0.6.0 and 817 ms
+for the candidate, including login. These small samples do not measure
+unassisted user completion or establish a latency guarantee.
+
+For a repeat, start a fresh demo API on loopback port 8080 and the matching
+Web client on port 5173. Use the v0.6.0 checkout for the baseline and the
+candidate checkout for the second run. Start each API with an isolated
+in-memory demo database and the same synthetic `SHUTTLE_DEMO_PASSWORD`.
+Install Web dependencies and Playwright Chromium in the candidate checkout.
+From the candidate root, run the following once per matching service pair.
+Stop both services and reset the database between runs.
+
+```sh
+node scripts/benchmark-passenger-paths.mjs baseline --confirm-synthetic /private/path/baseline.json
+node scripts/benchmark-passenger-paths.mjs candidate --confirm-synthetic /private/path/candidate.json
+python3 scripts/compare-passenger-paths.py /private/path/baseline.json /private/path/candidate.json
+```
+
+The script writes synthetic stops, trips and bookings. Never point it at a
+shared or production database. It uses the host Chromium installed by
+Playwright or the executable specified by `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+Elapsed times include login and depend on the host. The fixed-clock parser
+evaluation is separate from the browser run, which uses relative live times.
+
 ## Bounded timetable and M27 measurement
 
 New clients request up to 100 trips per page with a fixed starting time and a
@@ -75,3 +108,18 @@ remain unchanged until repeated measurements support a change. The acceptance
 criterion for pagination is identical ordered IDs on a stable timetable and a
 smaller first response when more than 100 trips match. Capacity, latency and
 memory measurements are runner-specific and need repeat runs on target hardware.
+
+## Goal and disruption preview workload
+
+The disposable MySQL drill compares the v0.6.0 planner with the candidate.
+After the paired planner runs it exercises the candidate assistant and
+read-only disruption preview with 4, 8 and 16 workers, 32 requests per mode.
+The JSONL output separates successful latency, 429s and other errors and
+records client peak RSS. The adjacent SQL files capture the MySQL global
+Questions counter before and after the combined workload. Its delta includes
+fixture setup, authentication and measurement statements, so it is not an
+isolated per-request query count. JVM heap and MySQL container memory are
+recorded by the enclosing drill. The preview fixture is removed before the
+next scenario. Run the full drill with
+`bash scripts/test-mysql-benchmark.sh /absolute/path/to/candidate.jar /private/output`.
+Results depend on the runner and synthetic workload.

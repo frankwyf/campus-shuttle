@@ -47,11 +47,12 @@ schemas = {
     "Journey": obj(arrival=integer, legs=array(ref("Leg"))),
     "JourneyOption": obj(objective=string, transfers=integer, journey=ref("Journey")),
     "Question": {**obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]},
-                        originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string), bookingId=nullable(string)),
+                        originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string), bookingId=nullable(string), arriveBy=nullable(integer)),
                  "required": ["question", "allowExternal"]},
-    "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string)),
+    "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string), arriveBy=nullable(integer), objective=nullable(string), clarification=nullable(string), candidates=array(string), departureLocal=nullable(string), arriveByLocal=nullable(string)),
     "Evidence": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer,
-                    state=string, availableSeats=nullable(integer)),
+                    state=string, availableSeats=nullable(integer), checkedAt=integer, observedAt=nullable(integer),
+                    freshness=string, estimatedArrival=integer, transferRisk=boolean, departureLocal=nullable(string), arrivalLocal=nullable(string), checkedAtLocal=nullable(string)),
     "Recommendation": obj(objective=string, transfers=integer, arrival=integer, legs=array(ref("Evidence"))),
     "Answer": obj(recommendations=array(ref("Recommendation")), text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
     "TripCancellation": obj(tripId=string, reason=string, createdAt=integer, category=string),
@@ -82,6 +83,14 @@ schemas.update({
     "ImportPreview": obj(digest=string, rows=integer, issues=array(ref("ImportIssue"))),
     "ImportResult": obj(digest=string, rows=integer, created=integer),
     "FootpathRequest": obj(originId=string, destinationId=string, seconds=integer),
+})
+schemas.update({
+    "PreviewRequest": obj(cancelledTripId=string, serviceStart=integer, serviceEnd=integer,
+                          candidateTripIds=array(string), extraTripId=nullable(string)),
+    "Allocation": obj(tripId=string, seats=integer),
+    "Scenario": obj(covered=integer, remaining=integer, allocations=array(ref("Allocation"))),
+    "DisruptionPreview": obj(cancelledTripId=string, serviceStart=integer, serviceEnd=integer,
+                             affected=integer, current=ref("Scenario"), withExtra=ref("Scenario")),
 })
 schemas["Question"]["required"] = ["question", "allowExternal"]
 schemas["AliasRequest"] = obj(language={"type": "string", "enum": ["en", "zh-CN", "ja"]}, alias=string)
@@ -161,6 +170,7 @@ endpoint("/assistant", "post", ref("Answer"), "Question")
 endpoint("/incidents", "get", array(ref("Incident")))
 endpoint("/incidents", "post", ref("Incident"), "IncidentRequest", role="PASSENGER")
 endpoint("/incidents/{id}/acknowledge", "post", role="DISPATCHER")
+endpoint("/insights/disruption-preview", "post", ref("DisruptionPreview"), "PreviewRequest", role="DISPATCHER")
 endpoint("/insights/capacity", "get", array(ref("CapacitySignal")), role="DISPATCHER")
 for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars", "Calendar"), ("/templates", "Template")]:
     endpoint(path, "get", array(ref(name)), role="DISPATCHER")

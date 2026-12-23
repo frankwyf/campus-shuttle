@@ -79,3 +79,9 @@ The edge binds to loopback port 8443. Configure a reviewed ingress for remote ac
 For an upgrade, stop incoming writes, take and verify a consistent backup, and run the migration overlay without the bootstrap overlay. Replace the API with the base configuration after migration. For rollback, stop writes and restore to an isolated database. Revoke restored sessions. Before starting v0.4, replace internal cancellation notes in the live copy with public descriptions and retain the original only in protected backups. Verify bookings, boarding, grants and audit events before reopening. Changes after the backup need reconciliation and may be lost.
 
 Run the disposable drills with `bash scripts/test-pilot-deployment.sh` and `bash scripts/test-mysql-recovery.sh /absolute/path/to/candidate.jar`. They require a working Docker daemon, Java 21 and Maven. The deployment drill uses a temporary self-signed certificate. The MySQL drill records readiness time and uses synthetic records.
+
+## Disruption capacity preview
+
+In Operations, enter the cancelled trip ID, its local service date, up to 16 candidate trip IDs and an optional extra trip ID. Candidates must share the original origin and destination, depart no earlier than the cancelled trip and fall within the selected day. The date uses the browser's local time zone. The preview shows affected cancelled bookings and compares free-seat allocation with and without the extra trip. Each candidate seat pool is counted once. The result is a snapshot and can change as bookings change.
+
+Only dispatchers can access the preview. It makes no bookings or schedule changes. Review actual vehicle and driver availability separately, then use the existing publication and cancellation workflows for any approved change.

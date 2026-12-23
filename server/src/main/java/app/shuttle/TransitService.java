@@ -24,6 +24,7 @@ class TransitService {
     record Ticket(String code, long expiresAt) {}
     record Notice(String id, String body, long createdAt) {}
     record Grant(String observerId, String observerName, long expiresAt) {}
+    record EvidenceStatus(String id, String state, int seats, Long observedAt, String freshness, long delay) {}
     record TripStatus(String tripId, long scheduledArrival, long predictedArrival, Long observedAt, boolean stale,
                       int delaySeconds, Double latitude, Double longitude) {}
     record Observation(String passengerId, String tripId, String state, Long observedAt) {}
@@ -208,6 +209,27 @@ class TransitService {
         var occupied = db.query("SELECT seat_number FROM seat_claims WHERE trip_id=?", (r,n) -> r.getInt(1), trip);
         var free = java.util.stream.IntStream.rangeClosed(1, (int)row[0]).filter(n -> !occupied.contains(n)).boxed().toList();
         return new Availability(free.isEmpty() ? "FULL" : "AVAILABLE", free.size(), free);
+    }
+
+    java.util.Map<String, EvidenceStatus> evidenceStatus(List<String> ids, long checkedAt) {
+        if (ids.isEmpty()) return java.util.Map.of();
+        if (ids.size() > 32) throw new ResponseStatusException(BAD_REQUEST);
+        String placeholders = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
+        var rows = db.query("SELECT t.id,t.capacity,t.departure,c.trip_id,v.observed_at,v.delay_seconds," +
+            "(SELECT COUNT(*) FROM seat_claims s WHERE s.trip_id=t.id) FROM trips t " +
+            "LEFT JOIN trip_cancellations c ON c.trip_id=t.id LEFT JOIN telemetry v ON v.trip_id=t.id " +
+            "WHERE t.id IN (" + placeholders + ")", (r,n) -> {
+                String id = r.getString(1);
+                Long observed = r.getObject(5) == null ? null : r.getLong(5);
+                String freshness = observed == null || observed > checkedAt ? "UNKNOWN" :
+                    checkedAt - observed > 120 ? "STALE" : "RECENT";
+                int seats = Math.max(0, r.getInt(2) - r.getInt(7));
+                String state = r.getString(4) != null ? "CANCELLED" : r.getLong(3) <= checkedAt ?
+                    "DEPARTED" : seats == 0 ? "FULL" : "AVAILABLE";
+                return new EvidenceStatus(id, state, seats, observed, freshness,
+                    freshness.equals("RECENT") ? r.getLong(6) : 0);
+            }, ids.toArray());
+        return rows.stream().collect(java.util.stream.Collectors.toMap(EvidenceStatus::id, row -> row));
     }
 
     private static String publicReason(String category) {

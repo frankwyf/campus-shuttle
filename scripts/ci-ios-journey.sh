@@ -36,7 +36,7 @@ for attempt in 1 2; do
   result=124
   if python3 scripts/run-with-timeout.py 180 xcrun simctl boot "$device" &&
      python3 scripts/run-with-timeout.py 600 xcrun simctl bootstatus "$device" -b; then
-    if SHUTTLE_FLUTTER_VERBOSE=$((attempt - 1)) python3 scripts/run-with-timeout.py 900 bash scripts/ci-mobile-journey.sh ios "$device"; then
+    if python3 scripts/run-with-timeout.py 1800 bash scripts/ci-mobile-journey.sh ios "$device"; then
       exit 0
     else
       result=$?

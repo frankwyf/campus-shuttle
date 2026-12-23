@@ -12,7 +12,12 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
     if (finder.evaluate().isNotEmpty) return;
     await tester.pump(const Duration(milliseconds: 200));
   }
-  fail('Timed out waiting for $finder');
+  // The workspace header and error message can be outside the lazy ListView.
+  final dynamic state = tester.state(find.byType(ShuttleHome));
+  fail(
+    'Timed out waiting for $finder. Page: ${state.page}, busy: ${state.busy}, '
+    'drafts: ${state.drafts.length}, error: ${state.error}',
+  );
 }
 
 Future<void> tapVisible(
@@ -320,12 +325,15 @@ void main() {
       await tapVisible(tester, find.byTooltip('Sign out'));
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
-      await tapVisible(tester, find.text('Find replacement'));
+      await tapVisible(tester, find.textContaining('Ask assistant'));
       await waitFor(
         tester,
-        find.textContaining('Your original ticket is invalid.'),
+        find.textContaining(
+          'Review the replacement and confirm each seat in My bookings.',
+        ),
       );
       await tapVisible(tester, find.text('Start replacement'));
+      await waitFor(tester, find.text('Replacement progress'));
       await tapVisible(tester, find.text('Confirm segment'));
       await waitFor(tester, find.text('CONFIRMED'));
 
@@ -432,6 +440,9 @@ void main() {
       );
       await api.request('/logout', method: 'POST');
       await tapVisible(tester, find.byTooltip('Sign out'));
+      await waitFor(tester, find.text('Continue'));
+      final dynamic signedOut = tester.state(find.byType(ShuttleHome));
+      expect(signedOut.assistantBooking, isNull);
       await signIn(tester, 'passenger');
       await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
       await waitFor(tester, find.text('No seats available'));

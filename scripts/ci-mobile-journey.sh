@@ -47,7 +47,7 @@ if [[ "$ready" != true ]]; then echo "Demo API did not start" >&2; tail -30 "$lo
 cd "$root/mobile"
 flutter pub get --enforce-lockfile
 if [[ "$platform" == android ]]; then bash "$root/scripts/retry-mobile-build.sh"; fi
-set -- integration_test/booking_journey_test.dart -d "$device" \
+set -- --no-pub integration_test/booking_journey_test.dart -d "$device" \
   "--dart-define=API_BASE_URL=$base_url" "--dart-define=SHUTTLE_TEST_PASSWORD=$SHUTTLE_DEMO_PASSWORD"
 if [[ "${SHUTTLE_FLUTTER_VERBOSE:-0}" == 1 ]]; then set -- --verbose "$@"; fi
 flutter test "$@"

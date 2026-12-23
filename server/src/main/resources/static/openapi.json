@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Campus Shuttle API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "security": [
     {
@@ -2301,6 +2301,52 @@
         "description": "Requires the DISPATCHER role."
       }
     },
+    "/api/insights/disruption-preview": {
+      "post": {
+        "operationId": "post_insights_disruption-preview",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisruptionPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires the DISPATCHER role."
+      }
+    },
     "/api/insights/capacity": {
       "get": {
         "operationId": "get_insights_capacity",
@@ -3649,6 +3695,17 @@
                 "type": "null"
               }
             ]
+          },
+          "arriveBy": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3703,6 +3760,63 @@
                 "type": "null"
               }
             ]
+          },
+          "arriveBy": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "departureLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arriveByLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3710,7 +3824,13 @@
           "origin",
           "destination",
           "departure",
-          "zone"
+          "zone",
+          "arriveBy",
+          "objective",
+          "clarification",
+          "candidates",
+          "departureLocal",
+          "arriveByLocal"
         ],
         "additionalProperties": false
       },
@@ -3754,6 +3874,61 @@
                 "type": "null"
               }
             ]
+          },
+          "checkedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "observedAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freshness": {
+            "type": "string"
+          },
+          "estimatedArrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "transferRisk": {
+            "type": "boolean"
+          },
+          "departureLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arrivalLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkedAtLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3763,7 +3938,15 @@
           "departure",
           "arrival",
           "state",
-          "availableSeats"
+          "availableSeats",
+          "checkedAt",
+          "observedAt",
+          "freshness",
+          "estimatedArrival",
+          "transferRisk",
+          "departureLocal",
+          "arrivalLocal",
+          "checkedAtLocal"
         ],
         "additionalProperties": false
       },
@@ -4481,6 +4664,123 @@
           "originId",
           "destinationId",
           "seconds"
+        ],
+        "additionalProperties": false
+      },
+      "PreviewRequest": {
+        "type": "object",
+        "properties": {
+          "cancelledTripId": {
+            "type": "string"
+          },
+          "serviceStart": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceEnd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "candidateTripIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extraTripId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cancelledTripId",
+          "serviceStart",
+          "serviceEnd",
+          "candidateTripIds",
+          "extraTripId"
+        ],
+        "additionalProperties": false
+      },
+      "Allocation": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "tripId",
+          "seats"
+        ],
+        "additionalProperties": false
+      },
+      "Scenario": {
+        "type": "object",
+        "properties": {
+          "covered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            }
+          }
+        },
+        "required": [
+          "covered",
+          "remaining",
+          "allocations"
+        ],
+        "additionalProperties": false
+      },
+      "DisruptionPreview": {
+        "type": "object",
+        "properties": {
+          "cancelledTripId": {
+            "type": "string"
+          },
+          "serviceStart": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceEnd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "affected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "withExtra": {
+            "$ref": "#/components/schemas/Scenario"
+          }
+        },
+        "required": [
+          "cancelledTripId",
+          "serviceStart",
+          "serviceEnd",
+          "affected",
+          "current",
+          "withExtra"
         ],
         "additionalProperties": false
       },

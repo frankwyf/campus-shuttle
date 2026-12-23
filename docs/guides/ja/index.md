@@ -31,6 +31,10 @@ Campus Shuttle は、定時運行のキャンパスシャトルを運営する�
 
 ![製品構成](../../images/architecture.svg)
 
+[v0.6.0 リリース説明](../../releases/v0.6.0-ja.md)
+
+[v0.7.0 候補版の説明](../../releases/v0.7.0-ja.md)
+
 ---
 
 [English](../en/index.md) · [简体中文](../zh-CN/index.md) · [日本語](../ja/index.md)

@@ -18,6 +18,27 @@ flowchart LR
 
 The API is a modular monolith. Authentication, transit transactions, service planning and the assistant have separate services. Flyway creates and upgrades the relational schema. The demo profile seeds synthetic accounts and a timetable. H2 is available for local tests and an in-memory demo.
 
+## Goal and evidence boundary
+
+```mermaid
+flowchart LR
+  C[Web or Flutter client] -->|Goal and optional confirmed fields| A[Authenticated API]
+  A --> T[Time and stop validation]
+  T -->|Clarification| C
+  T --> P[Bounded journey planner]
+  P --> E[Status and seat evidence]
+  E -->|Read-only route references| C
+  C -->|Explicit seat confirmation| B[Booking and replacement transactions]
+  B --> D[(Database)]
+  E --> D
+```
+
+The API resolves relative dates in the selected campus zone and checks arrival
+deadlines against the planner result. Route evidence includes observation and
+seat-check freshness. The optional model explanation remains a separate,
+per-request consent path. The goal resolver uses rules after the local model
+comparison failed its improvement gate. See [AI evaluation](ai.md).
+
 ## Roles
 
 | Role | Capabilities |

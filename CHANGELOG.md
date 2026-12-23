@@ -2,7 +2,15 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
-## 0.6.0 candidate
+## 0.7.0 candidate
+
+- Resolve multilingual relative dates, arrival deadlines and transfer preferences with explicit time zones.
+- Show route evidence and transfer risk, with direct booking and replacement handoff.
+- Preview disruption capacity without changing bookings or schedules.
+- Record a local model comparison and retain the rule-based goal path.
+- Add three-language candidate guidance and a synthetic showcase scenario.
+
+## 0.6.0
 
 - Resume multi-leg replacement confirmations across sessions with account-scoped drafts.
 - Page the timetable and measure actual MySQL planner and list queries.

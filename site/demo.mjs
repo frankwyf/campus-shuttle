@@ -58,6 +58,7 @@ export function formatTime(t) {
 
 export const translations = {
   en: {
+    goalQuestion: 'Plan for tomorrow morning?', goalClarify: 'Which departure time should the demo use? The sample day is 10 April 2030 in Asia/Tokyo.', goalConfirm: 'Confirm 09:00', goalRisk: 'DEMO-101 is 14 minutes late in this simulation. Arrival 09:24 leaves one minute for a two-minute transfer to DEMO-102. Review the replacement after cancelling the second trip.',
     sectionsLabel: 'Sections', languageLabel: 'Language', screensLabel: 'Workspace screenshots', questionsLabel: 'Example questions', openImage: 'Open full-size screenshot',
     designAlt: 'Web and mobile clients connect to the API and database, with an optional model boundary.', north: 'North Gate', library: 'Library', south: 'South Hall',
     skip: 'Skip to content', navDemo: 'Demo', navWorkspace: 'Workspace', navAssistant: 'Assistant',
@@ -91,6 +92,7 @@ export const translations = {
     reference: 'Timetable references', next: 'Next departure', noService: 'No service remains after 11:40 in this sample.'
   },
   'zh-CN': {
+    goalQuestion: '规划明天早上的行程？', goalClarify: '请确认出发时间。示例日期为 2030 年 4 月 10 日，时区为 Asia/Tokyo。', goalConfirm: '确认 09:00', goalRisk: '模拟中 DEMO-101 晚点 14 分钟。09:24 到站，距离 DEMO-102 发车仅 1 分钟，低于 2 分钟的换乘要求。取消第二段后可查看替代班次。',
     sectionsLabel: '页面导航', languageLabel: '语言', screensLabel: '工作台截图', questionsLabel: '示例问题', openImage: '打开完整截图',
     designAlt: 'Web 和移动客户端连接 API 与数据库，模型访问有独立边界。', north: '北门', library: '图书馆', south: '南楼',
     skip: '跳至正文', navDemo: '演示', navWorkspace: '工作台', navAssistant: '助手',
@@ -122,6 +124,7 @@ export const translations = {
     reference: '班表引用', next: '下一班出发', noService: '此示例中 11:40 后没有剩余班次。'
   },
   ja: {
+    goalQuestion: '明日の朝の経路を検索しますか？', goalClarify: '出発時刻を確認してください。サンプル日は 2030 年 4 月 10 日、時刻帯は Asia/Tokyo です。', goalConfirm: '09:00 を確認', goalRisk: 'この例では DEMO-101 が 14 分遅延します。09:24 到着では DEMO-102 の出発まで 1 分しかなく、必要な 2 分を満たしません。第二区間の取消後に代替便を確認できます。',
     sectionsLabel: 'ページ内ナビゲーション', languageLabel: '言語', screensLabel: '画面のスクリーンショット', questionsLabel: '質問例', openImage: '画像を原寸で開く',
     designAlt: 'Web とモバイルは API とデータベースに接続し、モデルアクセスには境界があります。', north: '北門', library: '図書館', south: '南館',
     skip: '本文へ移動', navDemo: 'デモ', navWorkspace: '画面紹介', navAssistant: 'アシスタント',
@@ -166,7 +169,7 @@ const localizedStops = {
 
 if (typeof document !== 'undefined') {
   const origin = document.querySelector('#origin'), destination = document.querySelector('#destination')
-  let language = 'en', view = 'passenger', question = 'journey', cancelled = false, replacement = 'none', lastQuery = null
+  let language = 'en', view = 'passenger', question = 'journey', cancelled = false, replacement = 'none', lastQuery = null, goalConfirmed = false
   const cancelledIds = () => new Set(cancelled ? ['DEMO-102'] : [])
   const time = formatTime
   function renderLegs(container, route, t) {
@@ -193,7 +196,18 @@ if (typeof document !== 'undefined') {
     const output = document.querySelector('#answer'), t = translations[language]
     output.replaceChildren()
     let refs = []
-    if (question === 'journey') {
+    document.querySelector('#confirm-goal').hidden = question !== 'goal' || goalConfirmed
+    if (question === 'goal') {
+      if (!goalConfirmed) output.textContent = t.goalClarify
+      else {
+        const route = plan(0, 2, 540, cancelledIds())
+        renderLegs(output, route, t)
+        const warning = document.createElement('p')
+        warning.textContent = t.goalRisk
+        output.append(warning)
+        refs = route?.legs.map(leg => leg.id) ?? []
+      }
+    } else if (question === 'journey') {
       const route = plan(0, 2, 540, cancelledIds())
       renderLegs(output, route, t)
       refs = route?.legs.map(leg => leg.id) ?? []
@@ -271,7 +285,8 @@ if (typeof document !== 'undefined') {
   for (const button of document.querySelectorAll('[data-view]'))
     button.addEventListener('click', () => { view = button.dataset.view; renderView() })
   for (const button of document.querySelectorAll('[data-question]'))
-    button.addEventListener('click', () => { question = button.dataset.question; renderAnswer() })
+    button.addEventListener('click', () => { question = button.dataset.question; if (question === 'goal') goalConfirmed = false; renderAnswer() })
+  document.querySelector('#confirm-goal').addEventListener('click', () => { goalConfirmed = true; renderAnswer() })
   document.querySelector('#cancel-trip').addEventListener('click', () => {
     cancelled = !cancelled
     replacement = 'none'

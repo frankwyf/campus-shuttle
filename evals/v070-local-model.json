@@ -1,0 +1,565 @@
+{
+  "model": "qwen3:1.7b",
+  "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "license": "Apache-2.0",
+  "clock": "2030-04-10T07:30:00Z",
+  "parameters": {
+    "temperature": 0,
+    "num_predict": 64,
+    "num_ctx": 2048,
+    "think": false
+  },
+  "coldMs": 1246.96,
+  "warmP95Ms": {
+    "full": 336.11,
+    "minimal": 259.81
+  },
+  "loadedModels": [
+    {
+      "name": "qwen3:1.7b",
+      "model": "qwen3:1.7b",
+      "size": 1636449647,
+      "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen3",
+        "families": [
+          "qwen3"
+        ],
+        "parameter_size": "2.0B",
+        "quantization_level": "Q4_K_M"
+      },
+      "size_vram": 1636449647,
+      "context_length": 2048
+    }
+  ],
+  "classificationOnly": true,
+  "summary": {
+    "en": {
+      "rule": 24,
+      "full": 7,
+      "minimal": 24,
+      "total": 24
+    },
+    "zh-CN": {
+      "rule": 24,
+      "full": 8,
+      "minimal": 24,
+      "total": 24
+    },
+    "ja": {
+      "rule": 24,
+      "full": 8,
+      "minimal": 24,
+      "total": 24
+    }
+  },
+  "gatePassed": false,
+  "cases": [
+    {
+      "id": "en-0-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-0-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-0-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-1-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-1-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-1-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "en-2-0",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "depart",
+      "minimal": "arrive"
+    },
+    {
+      "id": "en-2-1",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "depart",
+      "minimal": "arrive"
+    },
+    {
+      "id": "en-2-2",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "arrive",
+      "minimal": "arrive"
+    },
+    {
+      "id": "en-3-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-3-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-3-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-4-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-4-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-4-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-5-0",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "en-5-1",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "en-5-2",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "en-6-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-6-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-6-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-7-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-7-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "en-7-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-0-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-0-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-0-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-1-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-1-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-1-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "zh-CN-2-0",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "depart",
+      "minimal": "arrive"
+    },
+    {
+      "id": "zh-CN-2-1",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "arrive",
+      "minimal": "arrive"
+    },
+    {
+      "id": "zh-CN-2-2",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "arrive",
+      "minimal": "arrive"
+    },
+    {
+      "id": "zh-CN-3-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-3-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-3-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-4-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-4-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-4-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-5-0",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "zh-CN-5-1",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "zh-CN-5-2",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "zh-CN-6-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-6-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-6-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-7-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-7-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "zh-CN-7-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-0-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-0-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-0-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-1-0",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-1-1",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-1-2",
+      "expected": "depart",
+      "rule": "depart",
+      "full": "depart",
+      "minimal": "depart"
+    },
+    {
+      "id": "ja-2-0",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "depart",
+      "minimal": "arrive"
+    },
+    {
+      "id": "ja-2-1",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "arrive",
+      "minimal": "arrive"
+    },
+    {
+      "id": "ja-2-2",
+      "expected": "arrive",
+      "rule": "arrive",
+      "full": "arrive",
+      "minimal": "arrive"
+    },
+    {
+      "id": "ja-3-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-3-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-3-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-4-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-4-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-4-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-5-0",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "ja-5-1",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "ja-5-2",
+      "expected": "fewest",
+      "rule": "fewest",
+      "full": "depart",
+      "minimal": "fewest"
+    },
+    {
+      "id": "ja-6-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-6-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-6-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-7-0",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-7-1",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    },
+    {
+      "id": "ja-7-2",
+      "expected": "clarify",
+      "rule": "clarify",
+      "full": "depart",
+      "minimal": "clarify"
+    }
+  ]
+}

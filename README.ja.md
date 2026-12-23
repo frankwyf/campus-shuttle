@@ -73,6 +73,8 @@ make demo
 
 [v0.3.0 評価ガイド](docs/releases/v0.3.0-guide-ja.md)
 
-[v0.5.0 リリース説明](docs/releases/v0.5.0-ja.md) · [v0.4.0 試験導入候補の説明](docs/releases/v0.4.0-ja.md)
+[v0.7.0 候補版の説明](docs/releases/v0.7.0-ja.md) · [時刻を含む目的と経路の根拠](docs/guides/ja/ai.md#時刻を含む目的と経路の根拠)
+
+[v0.6.0 リリース説明](docs/releases/v0.6.0-ja.md) · [v0.4.0 試験導入候補の説明](docs/releases/v0.4.0-ja.md)
 
 [運休と再予約](docs/guides/ja/flows.md#取消と再予約)
