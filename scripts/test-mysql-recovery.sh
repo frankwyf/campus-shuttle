@@ -63,9 +63,11 @@ runtime
 start_api "$old"
 python3 "$repo/scripts/recovery-scenario.py" seed
 stop_api
+cutoff=$(date +%s)
+echo "Backup cutoff epoch: $cutoff. Writes are stopped for this drill."
 docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump --single-transaction --no-tablespaces -uroot shuttle' > "$tmp/backup.sql" 2>/dev/null
 sql "CREATE DATABASE recovered; GRANT ALL ON recovered.* TO 'shuttle_migrate'@'%'; GRANT SELECT,INSERT,UPDATE,DELETE ON recovered.* TO 'shuttle_runtime'@'%';"
-start=$(date +%s)
+start=$cutoff
 docker exec -i "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot recovered' < "$tmp/backup.sql"
 sql "DELETE FROM recovered.sessions"
 set_database recovered
