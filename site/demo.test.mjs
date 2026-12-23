@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, nextService, formatTime } from './demo.mjs'
+import { plan, nextService, formatTime, replacementPlan } from './demo.mjs'
 
 test('selects an earlier transfer with stable source IDs', () => {
   const route = plan(0, 2, 540)
@@ -47,4 +47,13 @@ test('showcase links and labels use the published version', async () => {
     assert.ok(labels.badge.includes('v' + publishedVersion))
     assert.ok(labels.release.includes('v' + publishedVersion))
   }
+})
+
+test('replacement uses the cancelled booking origin and a different trip', () => {
+  assert.equal(replacementPlan(), null)
+  const route = replacementPlan(new Set(['DEMO-102']))
+  assert.deepEqual(route.legs.map(t => t.id), ['DEMO-106'])
+  assert.equal(route.legs[0].from, 1)
+  assert.equal(route.legs[0].to, 2)
+  assert.equal(replacementPlan(new Set(['DEMO-102', 'DEMO-106'])), null)
 })

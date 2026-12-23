@@ -35,7 +35,7 @@ Preview the candidate locally with
 and serve the directory with a local HTTP server. Candidate previews can link to
 the future tag, which becomes available after release.
 
-The showcase includes a browser-only cancellation scenario, timetable references
+The showcase includes a browser-only cancellation, replacement and seat confirmation scenario, timetable references
 for fixed assistant examples, and screenshots of passenger, operations, import,
 reservation and assistant workflows. Language selection covers English, Chinese
 and Japanese. The showcase makes no API or model requests. Product guides and

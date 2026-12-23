@@ -62,6 +62,9 @@
         <div><h3 data-i18n="scenario">Service cancellation</h3><p data-i18n="scenarioText">Try cancelling the Library to South Hall sample trip. The planner will recalculate and the sample reservation will be cancelled.</p></div>
         <button id="cancel-trip" class="secondary" type="button" data-i18n="cancelTrip">Cancel sample trip</button>
         <p id="scenario-status" class="status" aria-live="polite"></p>
+        <button id="find-replacement" class="secondary" type="button" data-i18n="findReplacement" hidden>Find replacement</button>
+        <button id="confirm-replacement" class="secondary" type="button" data-i18n="confirmReplacement" hidden>Confirm sample seat</button>
+        <div id="replacement-status" class="status" aria-live="polite"></div>
       </div>
     </section>
     <section id="workspace" class="section">
@@ -88,6 +91,7 @@
         <div class="tabs" aria-label="Example questions" data-i18n-aria="questionsLabel">
           <button type="button" data-question="journey" data-i18n="questionJourney">How do I reach South Hall?</button>
           <button type="button" data-question="next" data-i18n="questionNext">Next service from North Gate?</button>
+          <button type="button" data-question="replacement" data-i18n="questionReplacement">Replacement for the cancelled booking?</button>
           <button type="button" data-question="none" data-i18n="questionNone">Any service after 11:40?</button>
         </div>
         <div id="answer" class="answer" aria-live="polite"></div>

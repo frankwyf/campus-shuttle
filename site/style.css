@@ -327,7 +327,7 @@ select,input {
   flex-wrap: wrap;
   background: #fff;
 }
-.scenario>div {
+.scenario>div:not(.status) {
   flex: 1;
   min-width: 210px;
 }
@@ -432,4 +432,11 @@ footer {
   html {
     scroll-behavior: auto;
   }
+}
+
+.scenario [hidden] {
+  display: none !important;
+}
+#replacement-status:empty {
+  display: none;
 }
