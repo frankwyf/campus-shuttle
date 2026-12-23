@@ -50,6 +50,8 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       grants = [],
       inspectors = [],
       incidents = [];
+  int tripFrom = 0;
+  Map<String, dynamic>? tripCursor;
   List<dynamic> drafts = [];
   Map<String, List<int>> draftSeats = {};
   Map<String, int> draftSelection = {};
@@ -157,14 +159,17 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   }
 
   Future<void> refresh() async {
+    final from = now;
     final data = await Future.wait([
       api.request('/stops'),
-      api.request('/trips?from=$now'),
+      api.request('/trips/page?from=$from'),
       api.request('/notices'),
       api.request('/trip-cancellations'),
     ]);
     stops = data[0] as List;
-    trips = data[1] as List;
+    trips = data[1]['items'] as List;
+    tripFrom = from;
+    tripCursor = data[1]['next'] == null ? null : Map<String, dynamic>.from(data[1]['next'] as Map);
     notices = data[2] as List;
     cancellations = {
       for (final c in data[3] as List)
@@ -215,6 +220,18 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     }
   }
 
+  Future<void> loadMoreTrips() => run(() async {
+    final cursor = tripCursor;
+    if (cursor == null) return;
+    final query = Uri(queryParameters: {
+      'from': '$tripFrom', 'afterDeparture': "${cursor['departure']}", 'afterId': cursor['id'] as String,
+    }).query;
+    final result = await api.request('/trips/page?$query');
+    final seen = {for (final trip in trips) trip['id'] as String};
+    trips.addAll((result['items'] as List).where((trip) => !seen.contains(trip['id'])));
+    tripCursor = result['next'] == null ? null : Map<String, dynamic>.from(result['next'] as Map);
+  });
+
   Future<void> showTripStatus(String id) => run(() async {
     tripStatusText = null;
     final status = await api.request('/trips/$id/status');
@@ -245,6 +262,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     answer = null;
     bookings = [];
     drafts = [];
+    tripCursor = null;
     draftSeats = {};
     draftSelection = {};
     cancellations = {};
@@ -659,6 +677,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                 ],
               ),
               const SizedBox(height: 12),
+              if (tripCursor != null && ['Overview', 'Bookings', 'Operations'].contains(pages[page]))
+                OutlinedButton(onPressed: busy ? null : loadMoreTrips,
+                    child: Text(t(busy ? 'Loading' : 'Load more trips'))),
               if (pages[page] == 'Overview') ...[
                 card('Service timetable', [
                   for (final trip in trips)

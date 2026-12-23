@@ -198,6 +198,17 @@ class TransitController {
         return transit.trips(from, from + 172800);
     }
 
+    @GetMapping("/trips/page")
+    TransitService.TripPage tripPage(@RequestParam long from, @RequestParam(required=false) Long afterDeparture,
+            @RequestParam(required=false) String afterId, @RequestParam(defaultValue="100") int limit) {
+        if (from < 0 || from > 4102444800L || limit < 1 || limit > 200 ||
+            (afterDeparture == null) != (afterId == null) ||
+            (afterId != null && (afterId.isBlank() || afterId.length() > 36 ||
+                afterDeparture < from || afterDeparture > from+172800)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return transit.tripPage(from,afterDeparture,afterId,limit);
+    }
+
     @GetMapping("/journeys")
     JourneyPlanner.Journey journey(@RequestParam String origin, @RequestParam String destination, @RequestParam long departure) {
         if (departure < 0 || departure > 4102444800L) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

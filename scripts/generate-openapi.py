@@ -24,6 +24,8 @@ schemas = {
     "AccountRequest": obj(username=string, password=string, role={"type": "string", "enum": ["PASSENGER", "OBSERVER", "INSPECTOR"]}),
     "Stop": obj(id=string, name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "StopRequest": obj(name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
+    "TripCursor": obj(departure=integer, id=string),
+    "TripPage": obj(items=array(ref("Trip")), next=nullable(ref("TripCursor"))),
     "Trip": obj(id=string, originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "TripRequest": obj(originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "Booking": obj(id=string, tripId=string, seat=integer, state=string),
@@ -115,6 +117,11 @@ endpoint("/inspectors", "get", array(ref("Account")), role="DISPATCHER")
 endpoint("/stops", "get", array(ref("Stop")))
 endpoint("/stops/{id}/aliases", "post", body="AliasRequest", role="DISPATCHER")
 endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
+endpoint("/trips/page", "get", ref("TripPage"), query=(("from", integer),))
+paths["/api/trips/page"]["get"]["parameters"] += [
+    {"name": name, "in": "query", "required": False, "schema": schema}
+    for name, schema in [("afterDeparture", integer), ("afterId", string),
+                          ("limit", {"type": "integer", "minimum": 1, "maximum": 200, "default": 100})]]
 endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
 endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")
 endpoint("/trip-cancellations", "get", array(ref("TripCancellation")))

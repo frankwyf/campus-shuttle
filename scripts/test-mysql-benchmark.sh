@@ -40,7 +40,7 @@ done
 [ "$ready" = true ] || exit 1
 sql() { docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot shuttle -N -e "$1"' sh "$1"; }
 {
-  echo "Synthetic seed 42, MySQL 8.4, single JVM, 4 and 16 workers"
+  echo "Synthetic seed 42, MySQL 8.4, single JVM, 4/8/16 workers, two passes"
   uname -smr
   java -version 2>&1
   sql "SELECT VERSION()"
@@ -48,14 +48,23 @@ sql() { docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot
 for scenario in dense cross-day; do
   python3 "$repo/scripts/seed-planner-benchmark.py" --confirm-synthetic --scenario "$scenario" > "$tmp/seed.sql"
   docker exec -i "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot shuttle' < "$tmp/seed.sql"
-  sql "EXPLAIN SELECT id FROM trips WHERE departure>=UNIX_TIMESTAMP() AND departure<=UNIX_TIMESTAMP()+172800 ORDER BY departure,id LIMIT 20001" > "$output/$scenario-explain.txt"
-  for workers in 4 16; do
+  # Add synthetic cancellations and occupied seats to exercise the real query predicates.
+  sql "INSERT INTO trip_cancellations(trip_id,actor_id,reason,created_at) SELECT id,'dispatcher','Synthetic',UNIX_TIMESTAMP() FROM trips WHERE id LIKE 'bench-t%' ORDER BY id LIMIT 50;
+       INSERT INTO bookings(id,account_id,trip_id,seat_number,booking_state,request_key)
+       SELECT CONCAT('bench-b',id),'passenger',id,1,'CONFIRMED',CONCAT('bench-k',id) FROM trips
+       WHERE id LIKE 'bench-t%' AND id NOT IN (SELECT trip_id FROM trip_cancellations) ORDER BY id LIMIT 100;
+       INSERT INTO seat_claims(trip_id,seat_number,booking_id) SELECT trip_id,seat_number,id FROM bookings WHERE id LIKE 'bench-b%';"
+  docker exec -i "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot shuttle -N' < "$repo/scripts/benchmark-planner-plans.sql" > "$output/$scenario-explain.txt"
+  python3 "$repo/scripts/benchmark-list.py" > "$output/$scenario-list.json"
+  for workers in 4 8 16; do
     python3 "$repo/scripts/benchmark-import-fixture.py" "$scenario-$workers" > "$tmp/import.csv"
-    python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 --passes 1 \
+    python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 --passes 2 \
       --import-csv "$tmp/import.csv" > "$output/$scenario-$workers.jsonl"
   done
   docker stats --no-stream --format '{{.MemUsage}}' "$name" > "$output/$scenario-mysql-memory.txt"
   if command -v jcmd >/dev/null; then jcmd "$pid" GC.heap_info > "$output/$scenario-jvm-memory.txt" 2>&1 || true; fi
-  sql "DELETE FROM trips WHERE id LIKE 'bench-t%'; DELETE FROM stops WHERE id LIKE 'bench-s%';"
+  sql "DELETE FROM seat_claims WHERE booking_id LIKE 'bench-b%'; DELETE FROM bookings WHERE id LIKE 'bench-b%';
+       DELETE FROM trip_cancellations WHERE trip_id LIKE 'bench-t%';
+       DELETE FROM trips WHERE id LIKE 'bench-t%'; DELETE FROM stops WHERE id LIKE 'bench-s%';"
 done
 echo "Synthetic MySQL benchmark results written to $output"

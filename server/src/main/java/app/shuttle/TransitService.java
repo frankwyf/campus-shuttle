@@ -14,6 +14,8 @@ import static org.springframework.http.HttpStatus.*;
 class TransitService {
     record Stop(String id, String name, Double latitude, Double longitude) {}
     record Trip(String id, String originId, String destinationId, long departure, long arrival, int capacity, String vehicle) {}
+    record TripCursor(long departure, String id) {}
+    record TripPage(List<Trip> items, TripCursor next) {}
     record Booking(String id, String tripId, int seat, String state) {}
     record Availability(String state, int availableSeats, List<Integer> seats) {}
     record TripCancellation(String tripId, String reason, long createdAt, String category) {}
@@ -59,6 +61,25 @@ class TransitService {
     List<Trip> trips(long from, long until) {
         return db.query("SELECT id, origin_id, destination_id, departure, arrival, capacity, vehicle FROM trips WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) AND departure >= ? AND departure <= ? ORDER BY departure, id",
             (r, n) -> new Trip(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getLong(5), r.getInt(6), r.getString(7)), from, until);
+    }
+
+    TripPage tripPage(long from, Long afterDeparture, String afterId, int limit) {
+        String sql = "SELECT id,origin_id,destination_id,departure,arrival,capacity,vehicle FROM trips " +
+            "WHERE NOT EXISTS (SELECT 1 FROM trip_cancellations c WHERE c.trip_id=trips.id) " +
+            "AND departure>=? AND departure<=?";
+        var args = new java.util.ArrayList<Object>(List.of(from,from+172800));
+        if (afterDeparture != null) {
+            sql += " AND (departure>? OR (departure=? AND id>?))";
+            args.add(afterDeparture); args.add(afterDeparture); args.add(afterId);
+        }
+        sql += " ORDER BY departure,id LIMIT ?";
+        args.add(limit+1);
+        var rows = db.query(sql, (r,n) -> new Trip(r.getString(1),r.getString(2),r.getString(3),
+            r.getLong(4),r.getLong(5),r.getInt(6),r.getString(7)), args.toArray());
+        if (rows.size() <= limit) return new TripPage(rows,null);
+        var items = List.copyOf(rows.subList(0,limit));
+        var last = items.getLast();
+        return new TripPage(items,new TripCursor(last.departure(),last.id()));
     }
 
     List<Trip> referencedTrips(List<String> ids) {

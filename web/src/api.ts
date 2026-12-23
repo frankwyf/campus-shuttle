@@ -4,6 +4,8 @@ export interface Trip {
   id: string; originId: string; destinationId: string
   departure: number; arrival: number; capacity: number; vehicle: string
 }
+export interface TripCursor { departure: number; id: string }
+export interface TripPage { items: Trip[]; next: TripCursor | null }
 export interface Disruption {
   bookingId: string; tripId: string; originId: string; destinationId: string; departure: number; category: string; reason: string; cancelledAt: number
 }

@@ -1,5 +1,6 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Load more trips': '加载更多班次', 'Loading': '加载中',
     'Start replacement': '开始改乘',
     'Replacement progress': '改乘进度',
     'Closing keeps confirmed reservations.': '关闭后已确认的预约将保留。',
@@ -45,6 +46,7 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Load more trips': '便をさらに表示', 'Loading': '読み込み中',
     'Start replacement': '代替便の予約を開始',
     'Replacement progress': '代替便の予約状況',
     'Closing keeps confirmed reservations.': '閉じても確定済みの予約は保持されます。',

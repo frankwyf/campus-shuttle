@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
 import { translate, type Language } from './i18n'
-import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus, type Disruption, type Draft } from './api'
+import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus, type Disruption, type Draft, type TripCursor, type TripPage } from './api'
 
 const api = new Api()
 const language = ref<Language>('en')
@@ -20,6 +20,8 @@ api.onUnauthorized = () => {
 const tab = ref('Overview')
 const stops = ref<Stop[]>([])
 const trips = ref<Trip[]>([])
+const tripFrom = ref(0)
+const tripCursor = ref<TripCursor | null>(null)
 const bookings = ref<Booking[]>([])
 const drafts = ref<Draft[]>([])
 const draftSeats = ref<Record<string, number[]>>({})
@@ -172,10 +174,12 @@ async function run(action: () => Promise<void>) {
   finally { busy.value = false }
 }
 async function refresh() {
-  const [s, t, n] = await Promise.all([
-    api.request<Stop[]>('/stops'), api.request<Trip[]>('/trips?from=' + epoch()), api.request<Notice[]>('/notices')
+  const from = epoch()
+  const [s, page, n] = await Promise.all([
+    api.request<Stop[]>('/stops'), api.request<TripPage>('/trips/page?from=' + from), api.request<Notice[]>('/notices')
   ])
-  stops.value = s; trips.value = t; notices.value = n
+  stops.value = s; trips.value = page.items; notices.value = n
+  tripFrom.value = from; tripCursor.value = page.next
   const cancelled = await api.request<{tripId: string; reason: string}[]>('/trip-cancellations')
   cancellations.value = Object.fromEntries(cancelled.map(c => [c.tripId, c.reason]))
   origin.value ||= t[0]?.originId ?? s[0]?.id ?? ''
@@ -202,6 +206,17 @@ async function refresh() {
     accounts.value = await api.request('/accounts')
   }
   if (account.value?.role === 'OBSERVER') observations.value = await api.request<Observation[]>('/observations')
+}
+async function loadMoreTrips() {
+  const cursor = tripCursor.value
+  if (!cursor) return
+  await run(async () => {
+    const query = new URLSearchParams({ from: String(tripFrom.value), afterDeparture: String(cursor.departure), afterId: cursor.id })
+    const page = await api.request<TripPage>('/trips/page?' + query)
+    const seen = new Set(trips.value.map(t => t.id))
+    trips.value.push(...page.items.filter(t => !seen.has(t.id)))
+    tripCursor.value = page.next
+  })
 }
 async function login() {
   await run(async () => {
@@ -397,9 +412,11 @@ onMounted(() => { error.value = '' })
         <div class="eyebrow">Transit workspace</div>
         <h1>{{ t(tab) }}</h1>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <button v-if="tripCursor && ['Overview', 'My bookings', 'Operations'].includes(tab)" class="secondary"
+          :disabled="busy" @click="loadMoreTrips">{{ busy ? t('Loading') : t('Load more trips') }}</button>
         <template v-if="tab === 'Overview'">
           <div class="grid">
-            <section class="card"><span class="metric">{{ trips.length }}</span><h2>Upcoming trips</h2></section>
+            <section class="card"><span class="metric">{{ trips.length }}{{ tripCursor ? ' +' : '' }}</span><h2>Upcoming trips</h2></section>
             <section class="card"><span class="metric">{{ stops.length }}</span><h2>Stops</h2></section>
             <section class="card"><span class="metric">{{ notices.length }}</span><h2>Service notices</h2></section>
           </div>

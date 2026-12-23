@@ -56,4 +56,24 @@ class ResumableRebookingTest {
         assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,1)).isInstanceOf(ResponseStatusException.class);
         transit.cancel("passenger",confirmed.legs().getFirst().bookingId());
     }
+    @Test
+    void cursorPagesMatchLegacyListingAcrossTiesAndCancellations() {
+        String a=stop(), b=stop();
+        long from=TransitService.now()+100000;
+        for (int i=0;i<7;i++) trip(a,b,from+600,2);
+        String cancelled=trip(a,b,from+700,2);
+        transit.cancelTrip(cancelled,"Synthetic cancellation","dispatcher");
+        var expected=transit.trips(from,from+172800);
+        var actual=new java.util.ArrayList<TransitService.Trip>();
+        TransitService.TripCursor cursor=null;
+        do {
+            var page=transit.tripPage(from,cursor == null ? null : cursor.departure(),
+                cursor == null ? null : cursor.id(),2);
+            actual.addAll(page.items());
+            cursor=page.next();
+        } while (cursor != null && actual.size() <= expected.size());
+        assertThat(actual).containsExactlyElementsOf(expected);
+        assertThat(actual).extracting(TransitService.Trip::id).doesNotContain(cancelled).doesNotHaveDuplicates();
+    }
+
 }
