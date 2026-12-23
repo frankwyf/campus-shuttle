@@ -182,8 +182,8 @@ async function refresh() {
   tripFrom.value = from; tripCursor.value = page.next
   const cancelled = await api.request<{tripId: string; reason: string}[]>('/trip-cancellations')
   cancellations.value = Object.fromEntries(cancelled.map(c => [c.tripId, c.reason]))
-  origin.value ||= t[0]?.originId ?? s[0]?.id ?? ''
-  destination.value ||= t[0]?.destinationId ?? s[1]?.id ?? ''
+  origin.value ||= page.items[0]?.originId ?? s[0]?.id ?? ''
+  destination.value ||= page.items[0]?.destinationId ?? s[1]?.id ?? ''
   if (account.value?.role === 'PASSENGER') {
     bookings.value = await api.request<Booking[]>('/bookings')
     drafts.value = await api.request<Draft[]>('/replacement-drafts')
