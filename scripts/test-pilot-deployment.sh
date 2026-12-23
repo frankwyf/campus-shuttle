@@ -59,6 +59,8 @@ echo "Database port isolation and runtime DDL restriction verified."
 if curl -fsS --max-time 15 --cacert "$tmp/tls.crt" \
     "https://127.0.0.1:$SHUTTLE_EDGE_PORT/api/ready" >/dev/null 2>&1; then
   echo "A mismatched TLS hostname was unexpectedly accepted" >&2; exit 1
+else
+  [ "$?" -eq 60 ] || { echo "Hostname check failed for an unrelated reason" >&2; exit 1; }
 fi
 "${compose[@]}" stop db
 unavailable=false
