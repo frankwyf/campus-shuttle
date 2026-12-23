@@ -55,8 +55,33 @@ dbid=$("${compose[@]}" ps -q db)
 [ "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$dbid")" = 0 ]
 echo "Database port isolation and runtime DDL restriction verified."
 
+# Verify certificate hostname validation and readiness through a database interruption.
+if curl -fsS --max-time 15 --cacert "$tmp/tls.crt" \
+    "https://127.0.0.1:$SHUTTLE_EDGE_PORT/api/ready" >/dev/null 2>&1; then
+  echo "A mismatched TLS hostname was unexpectedly accepted" >&2; exit 1
+else
+  [ "$?" -eq 60 ] || { echo "Hostname check failed for an unrelated reason" >&2; exit 1; }
+fi
+"${compose[@]}" stop db
+unavailable=false
+for attempt in $(seq 1 12); do
+  status=$(curl -sS --max-time 20 --cacert "$tmp/tls.crt" -o /dev/null -w '%{http_code}' "$SHUTTLE_WEB_ORIGIN/api/ready" || true)
+  if [ "$status" = 503 ]; then unavailable=true; break; fi
+  sleep 1
+done
+[ "$unavailable" = true ] || { echo "Database outage did not mark API unready" >&2; exit 1; }
+"${compose[@]}" up -d --wait db
+"${compose[@]}" up -d --no-deps --force-recreate --wait web
+ready=false
+for attempt in $(seq 1 30); do
+  if curl -fsS --max-time 20 --cacert "$tmp/tls.crt" "$SHUTTLE_WEB_ORIGIN/api/ready" >/dev/null 2>&1; then ready=true; break; fi
+  sleep 1
+done
+[ "$ready" = true ] || { echo "Readiness did not recover" >&2; exit 1; }
+echo "TLS hostname rejection, database outage, recovery and web replacement verified."
+
 # Two distinct clients on the edge network exercise the complete proxy chain.
-image='nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236'
+image='nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3'
 for client in a b; do
   docker run -d --name "${project}-client-${client}" --network "${project}_edge" "$image" sleep 600 >/dev/null
 done
