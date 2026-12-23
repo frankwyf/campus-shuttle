@@ -73,4 +73,6 @@ make demo
 
 [v0.3.0 评估指南](docs/releases/v0.3.0-guide-zh-CN.md)
 
-[v0.5.0 候选说明](docs/releases/v0.5.0-zh-CN.md) · [v0.4.0 试点候选说明](docs/releases/v0.4.0-zh-CN.md)
+[v0.5.0 发布说明](docs/releases/v0.5.0-zh-CN.md) · [v0.4.0 试点候选说明](docs/releases/v0.4.0-zh-CN.md)
+
+[班次中断与改乘](docs/guides/zh-CN/flows.md#取消与改乘)

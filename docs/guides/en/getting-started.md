@@ -33,6 +33,10 @@ The API health endpoint is [localhost:8080/api/health](http://localhost:8080/api
 
 See the [role walkthroughs](workflows.md) for sharing and service publishing.
 
+## Recover from a cancelled trip
+
+As dispatcher, cancel a future trip with a confirmed booking. Sign back in as the passenger, open **My bookings** and select **Find replacement**. Review the sources in the assistant or choose a replacement in the planner. Confirm each seat separately. Availability can change before confirmation. See the [cancellation flow](flows.md#cancellation-and-rebooking).
+
 ## Stop or reset
 
 ```sh
