@@ -63,7 +63,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   List<dynamic> journeyOptions = [];
   Map<String, String> cancellations = {};
   Map<String, dynamic> disruptions = {};
-  String? rebooking;
+  String? rebooking, draftReplanning;
   String rebookMessage = '';
   List<int> availableSeats = [];
   String availability = '';
@@ -281,6 +281,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     availability = '';
     disruptions = {};
     rebooking = null;
+    draftReplanning = null;
     rebookMessage = '';
     availableSeats = [];
     observations = [];
@@ -400,6 +401,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     final d = disruptions[booking];
     if (d == null) return;
     rebooking = booking;
+    draftReplanning = null;
     rebookMessage = '';
     origin = d['originId'] as String;
     destination = d['destinationId'] as String;
@@ -426,28 +428,47 @@ class _ShuttleHomeState extends State<ShuttleHome> {
         .map((l) => l['tripId'])
         .whereType<String>()
         .toList();
-    await api.request(
-      '/bookings/${Uri.encodeComponent(rebooking!)}/replacement-drafts',
-      method: 'POST',
-      body: {'tripIds': trips},
-    );
+    final path = draftReplanning == null
+        ? '/bookings/${Uri.encodeComponent(rebooking!)}/replacement-drafts'
+        : '/replacement-drafts/$draftReplanning/replan';
+    await api.request(path, method: 'POST', body: {'tripIds': trips});
     rebooking = null;
+    draftReplanning = null;
     rebookMessage = '';
     await refresh();
     page = pages.indexOf('Bookings');
   });
 
-  Future<void> confirmDraft(String id, int position) => run(() async {
-    try {
-      await api.request(
-        '/replacement-drafts/$id/legs/$position/confirm',
-        method: 'POST',
-        body: {'seat': draftSelection['$id:$position']},
-      );
-    } finally {
-      await refresh();
-    }
+  Future<void> replanRemaining(Map draft) => run(() async {
+    final result = await api.request(
+      "/replacement-drafts/${draft['id']}/remaining",
+    );
+    rebooking = draft['originalBookingId'] as String;
+    draftReplanning = draft['id'] as String;
+    origin = result['origin'] as String;
+    destination = result['destination'] as String;
+    planDeparture = null;
+    journeyOptions = result['options'] as List;
+    selectedObjective = 'EARLIEST_ARRIVAL';
+    journey = journeyOptions.isEmpty
+        ? null
+        : Map<String, dynamic>.from(journeyOptions.first['journey'] as Map);
+    rebookMessage = journey == null ? 'No available alternative' : '';
+    page = pages.indexOf('Planner');
   });
+
+  Future<void> confirmDraft(String id, int position, String tripId) =>
+      run(() async {
+        try {
+          await api.request(
+            '/replacement-drafts/$id/legs/$position/confirm',
+            method: 'POST',
+            body: {'tripId': tripId, 'seat': draftSelection['$id:$position']},
+          );
+        } finally {
+          await refresh();
+        }
+      });
 
   Future<void> closeDraft(String id) => run(() async {
     await api.request('/replacement-drafts/$id/close', method: 'POST');
@@ -489,6 +510,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     );
     pendingKey = null;
     rebooking = null;
+    draftReplanning = null;
     rebookMessage = '';
     await refresh();
     page = pages.indexOf('Bookings');
@@ -784,6 +806,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         ? null
                         : () => run(() async {
                             rebooking = null;
+                            draftReplanning = null;
                             rebookMessage = '';
                             journey = null;
                             journeyOptions = [];
@@ -847,11 +870,20 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                               )
                             : null,
                       ),
-                  if (rebooking != null && journey != null &&
-                      (journey!['legs'] as List).any((l) => l['tripId'] != null))
+                  if (rebooking != null &&
+                      journey != null &&
+                      (journey!['legs'] as List).any(
+                        (l) => l['tripId'] != null,
+                      ))
                     FilledButton(
                       onPressed: busy ? null : startDraft,
-                      child: Text(t('Start replacement')),
+                      child: Text(
+                        t(
+                          draftReplanning == null
+                              ? 'Start replacement'
+                              : 'Update remaining',
+                        ),
+                      ),
                     ),
                 ]),
               if (pages[page] == 'Assistant')
@@ -1062,11 +1094,19 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                               : () => confirmDraft(
                                   draft['id'] as String,
                                   leg['position'] as int,
+                                  leg['tripId'] as String,
                                 ),
                           child: Text(t('Confirm segment')),
                         ),
                       ],
                     ],
+                    if ((draft['legs'] as List).any(
+                      (l) => l['bookingId'] == null,
+                    ))
+                      OutlinedButton(
+                        onPressed: busy ? null : () => replanRemaining(draft),
+                        child: Text(t('Replan remaining')),
+                      ),
                     OutlinedButton(
                       onPressed: busy
                           ? null

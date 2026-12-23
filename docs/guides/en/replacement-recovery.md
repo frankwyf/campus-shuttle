@@ -2,8 +2,8 @@
 
 Passengers select a replacement, confirm each segment and return to My bookings
 to resume after signing in again. A full or cancelled segment cannot be
-confirmed. Close the draft and cancel any unwanted confirmed reservations before
-planning again. Closing preserves confirmed bookings.
+confirmed. Use Replan remaining to select a new route while keeping confirmed
+segments. Closing preserves confirmed bookings. Cancel unwanted bookings separately.
 
 ## Pilot recovery
 

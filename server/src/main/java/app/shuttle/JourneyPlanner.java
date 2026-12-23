@@ -98,6 +98,19 @@ class JourneyPlanner {
         });
     }
 
+    List<JourneyOption> availableOptions(String origin, String destination, long departure) {
+        try {
+            return budget.plan(() -> {
+                var network = metrics.measure(RuntimeMetrics.Operation.PLAN_QUERY,
+                    () -> network(origin,destination,departure,true));
+                return measuredSolve(() -> solveOptions(origin,destination,departure,network.trips(),network.paths()));
+            });
+        } catch (ResponseStatusException error) {
+            if (error.getStatusCode().value() == 404) return List.of();
+            throw error;
+        }
+    }
+
     List<JourneyOption> alternatives(TransitService.Disruption disruption) {
         try {
             return budget.plan(() -> {

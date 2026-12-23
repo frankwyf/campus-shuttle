@@ -94,7 +94,7 @@ elif phase in ("draft-restore", "draft-restart"):
     if phase == "draft-restore":
         leg = draft["legs"][0]
         seat = request("/trips/" + leg["tripId"] + "/availability", token=passenger)["seats"][0]
-        confirmed = request("/replacement-drafts/" + draft["id"] + "/legs/0/confirm", {"seat": seat}, passenger)
+        confirmed = request("/replacement-drafts/" + draft["id"] + "/legs/0/confirm", {"tripId": leg["tripId"], "seat": seat}, passenger)
         assert confirmed["legs"][0]["bookingState"] == "CONFIRMED"
     else:
         assert draft["legs"][0]["bookingState"] == "CONFIRMED"

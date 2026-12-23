@@ -1,5 +1,7 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Replan remaining': '重新规划剩余行程',
+    'Update remaining': '更新剩余行程',
     'Check seats': '核对座位',
     'Transfers': '换乘',
     'Load more trips': '加载更多班次',
@@ -49,6 +51,8 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Replan remaining': '残りの経路を再検索',
+    'Update remaining': '残りの経路を更新',
     'Check seats': '空席を確認',
     'Transfers': '乗り換え',
     'Load more trips': '便をさらに表示',

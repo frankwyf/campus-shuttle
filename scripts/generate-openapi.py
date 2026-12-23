@@ -31,8 +31,9 @@ schemas = {
     "Booking": obj(id=string, tripId=string, seat=integer, state=string),
     "Disruption": obj(bookingId=string, tripId=string, originId=string, destinationId=string, departure=integer, category=string, reason=string, cancelledAt=integer),
     "DraftRequest": obj(tripIds={**array(string), "minItems": 1, "maxItems": 16}),
-    "ConfirmLegRequest": obj(seat=integer),
+    "ConfirmLegRequest": obj(tripId=string, seat=integer),
     "DraftLeg": obj(position=integer, tripId=string, bookingId=nullable(string), bookingState=nullable(string), seat=nullable(integer)),
+    "Remaining": obj(origin=string, destination=string, departure=integer, options=array(ref("JourneyOption"))),
     "Draft": obj(id=string, originalBookingId=string, closed=boolean, legs=array(ref("DraftLeg"))),
     "BookingRequest": obj(tripId=string, seat=integer, requestKey=string),
     "Ticket": obj(code=string, expiresAt=integer),
@@ -143,6 +144,8 @@ endpoint("/bookings/{id}/alternatives", "get", array(ref("JourneyOption")), role
 endpoint("/replacement-drafts", "get", array(ref("Draft")), role="PASSENGER")
 endpoint("/bookings/{id}/replacement-drafts", "post", ref("Draft"), "DraftRequest", role="PASSENGER")
 endpoint("/replacement-drafts/{id}/legs/{position}/confirm", "post", ref("Draft"), "ConfirmLegRequest", role="PASSENGER")
+endpoint("/replacement-drafts/{id}/remaining", "get", ref("Remaining"), role="PASSENGER")
+endpoint("/replacement-drafts/{id}/replan", "post", ref("Draft"), "DraftRequest", role="PASSENGER")
 endpoint("/replacement-drafts/{id}/close", "post", ref("Draft"), role="PASSENGER")
 endpoint("/bookings/{id}", "delete", role="PASSENGER")
 endpoint("/bookings/{id}/ticket", "post", ref("Ticket"), role="PASSENGER")

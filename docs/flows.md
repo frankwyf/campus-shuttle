@@ -106,7 +106,7 @@ to see the cancellation reason and choose another trip.
 
 ## Resuming a replacement
 
-A passenger selects a suggested journey and confirms each available seat in order. The server saves the draft and its confirmed booking IDs under the passenger account. A lost confirmation response can be retried with the same seat, and signing in again restores progress. A seat is held only after confirmation. If a later segment fills, the passenger can close the draft, retain or cancel confirmed reservations, and request another plan. Closing a draft never cancels a booking.
+A passenger selects a suggested journey and confirms each available seat in order. The server saves the draft and its confirmed booking IDs under the passenger account. A lost confirmation response can be retried with the same seat, and signing in again restores progress. A seat is held only after confirmation. If a later segment fills, the passenger can replan the remaining route while retaining confirmed segments. The API checks the requested trip ID on confirmation to prevent stale screens from booking a changed segment. Closing a draft never cancels a booking.
 
 ```mermaid
 sequenceDiagram

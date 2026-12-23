@@ -1,6 +1,8 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Replan remaining': '重新规划剩余行程',
+    'Update remaining': '更新剩余行程',
     'Check seats': '核对座位', 'Transfers': '换乘',
     'Load more trips': '加载更多班次', 'Loading': '加载中',
     'Start replacement': '开始改乘',
@@ -23,6 +25,8 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
   },
   ja: {
+    'Replan remaining': '残りの経路を再検索',
+    'Update remaining': '残りの経路を更新',
     'Check seats': '空席を確認', 'Transfers': '乗り換え',
     'Load more trips': '便をさらに表示', 'Loading': '読み込み中',
     'Start replacement': '代替便の予約を開始',

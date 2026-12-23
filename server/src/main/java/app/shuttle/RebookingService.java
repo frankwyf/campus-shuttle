@@ -10,6 +10,7 @@ import static app.shuttle.TransitService.*;
 class RebookingService {
     record Leg(int position, String tripId, String bookingId, String bookingState, Integer seat) {}
     record Draft(String id, String originalBookingId, boolean closed, List<Leg> legs) {}
+    record Remaining(String origin, String destination, long departure, List<JourneyPlanner.JourneyOption> options) {}
     private final JdbcTemplate db;
     private final TransitService transit;
     private final JourneyPlanner planner;
@@ -73,22 +74,67 @@ class RebookingService {
     }
 
     @Transactional
-    public Draft confirm(String account, String id, int position, int seat) {
+    public Draft confirm(String account, String id, int position, String tripId, int seat) {
         lockAccount(account);
         var draft = read(account,id,true);
         if (draft.closed() || position < 0 || position >= draft.legs().size()) throw conflict();
         var leg = draft.legs().get(position);
+        if (!leg.tripId().equals(tripId)) throw conflict();
         if (leg.bookingId() != null) {
             if (leg.seat() == null || leg.seat() != seat) throw conflict();
             return draft;
         }
-        if (draft.legs().stream().anyMatch(l -> l.position() < position && !"CONFIRMED".equals(l.bookingState())))
+        if (draft.legs().stream().anyMatch(l -> l.position() < position && !("CONFIRMED".equals(l.bookingState()) || "BOARDED".equals(l.bookingState()))))
             throw conflict();
         String key = db.queryForObject("SELECT request_key FROM rebooking_legs WHERE draft_id=? AND leg_position=?",
             String.class,id,position);
         var booking = transit.book(account,leg.tripId(),seat,key);
         db.update("UPDATE rebooking_legs SET booking_id=? WHERE draft_id=? AND leg_position=?",
             booking.id(),id,position);
+        return read(account,id,false);
+    }
+
+    private Remaining remaining(String account, Draft draft) {
+        if (draft.closed()) throw conflict();
+        var disruption = transit.disruption(account,draft.originalBookingId());
+        String origin = disruption.originId();
+        long departure = now();
+        boolean unconfirmed = false;
+        for (var leg : draft.legs()) {
+            if (leg.bookingId() == null) { unconfirmed = true; break; }
+            if (!"CONFIRMED".equals(leg.bookingState()) && !"BOARDED".equals(leg.bookingState())) throw conflict();
+            var trips = transit.referencedTrips(List.of(leg.tripId()));
+            if (trips.isEmpty()) throw conflict();
+            var trip = trips.getFirst();
+            origin = trip.destinationId();
+            departure = Math.max(departure,trip.arrival()+120);
+        }
+        if (!unconfirmed) throw conflict();
+        return new Remaining(origin,disruption.destinationId(),departure,
+            planner.availableOptions(origin,disruption.destinationId(),departure));
+    }
+
+    @Transactional(readOnly=true)
+    public Remaining remaining(String account, String id) {
+        return remaining(account,read(account,id,false));
+    }
+
+    @Transactional
+    public Draft replan(String account, String id, List<String> trips) {
+        if (trips.isEmpty() || trips.size() > 16 || trips.stream().distinct().count() != trips.size()) throw conflict();
+        lockAccount(account);
+        var draft = read(account,id,true);
+        var remaining = remaining(account,draft);
+        boolean matches = remaining.options().stream().anyMatch(option ->
+            option.journey().legs().stream().map(JourneyPlanner.Leg::tripId)
+                .filter(java.util.Objects::nonNull).toList().equals(trips));
+        if (!matches) throw conflict();
+        int prefix = (int)draft.legs().stream().filter(l -> l.bookingId() != null).count();
+        if (prefix + trips.size() > 16) throw conflict();
+        db.update("DELETE FROM rebooking_legs WHERE draft_id=? AND booking_id IS NULL",id);
+        for (int i=0;i<trips.size();i++)
+            db.update("INSERT INTO rebooking_legs(draft_id,leg_position,trip_id,request_key) VALUES (?,?,?,?)",
+                id,prefix+i,trips.get(i),id());
         return read(account,id,false);
     }
 

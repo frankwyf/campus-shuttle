@@ -38,7 +38,7 @@ class TransitController {
                           @NotBlank @Size(max=100) String requestKey) {}
     record DraftRequest(@jakarta.validation.constraints.NotEmpty @Size(max=16)
                         List<@NotBlank @Size(max=36) String> tripIds) {}
-    record ConfirmLegRequest(@Min(1) @Max(100) int seat) {}
+    record ConfirmLegRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat) {}
     record AliasRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp="en|zh-CN|ja") String language,
                         @NotBlank @Size(max=100) String alias) {}
     record StopRequest(@NotBlank @Size(max=100) String name, Double latitude, Double longitude) {}
@@ -256,7 +256,18 @@ class TransitController {
     @PostMapping("/replacement-drafts/{id}/legs/{position}/confirm") @PreAuthorize("hasRole('PASSENGER')")
     RebookingService.Draft confirmLeg(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
                                      @PathVariable int position, @Valid @RequestBody ConfirmLegRequest request) {
-        return rebooking.confirm(account.id(),id,position,request.seat());
+        return rebooking.confirm(account.id(),id,position,request.tripId(),request.seat());
+    }
+
+    @GetMapping("/replacement-drafts/{id}/remaining") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Remaining remaining(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return rebooking.remaining(account.id(),id);
+    }
+
+    @PostMapping("/replacement-drafts/{id}/replan") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft replanDraft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                       @Valid @RequestBody DraftRequest request) {
+        return rebooking.replan(account.id(),id,request.tripIds());
     }
 
     @PostMapping("/replacement-drafts/{id}/close") @PreAuthorize("hasRole('PASSENGER')")

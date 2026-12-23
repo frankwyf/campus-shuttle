@@ -31,15 +31,16 @@ class ResumableRebookingTest {
         String a=stop(), b=stop(), c=stop();
         long now=TransitService.now()+3600;
         String original=trip(a,c,now,2), first=trip(a,b,now+900,2), second=trip(b,c,now+1800,1);
+        String later=trip(b,c,now+2700,2);
         var booking=transit.book("passenger",original,1,TransitService.id());
         String ticket=transit.ticket("passenger",booking.id()).code();
         transit.cancelTrip(original,"Synthetic disruption","dispatcher");
         var draft=drafts.create("passenger",booking.id(),java.util.List.of(first,second));
         assertThat(drafts.create("passenger",booking.id(),java.util.List.of(first,second)).id()).isEqualTo(draft.id());
-        assertThatThrownBy(() -> drafts.confirm("observer",draft.id(),0,1)).isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,1)).isInstanceOf(ResponseStatusException.class);
-        var confirmed=drafts.confirm("passenger",draft.id(),0,1);
-        assertThat(drafts.confirm("passenger",draft.id(),0,1)).isEqualTo(confirmed);
+        assertThatThrownBy(() -> drafts.confirm("observer",draft.id(),0,first,1)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,second,1)).isInstanceOf(ResponseStatusException.class);
+        var confirmed=drafts.confirm("passenger",draft.id(),0,first,1);
+        assertThat(drafts.confirm("passenger",draft.id(),0,first,1)).isEqualTo(confirmed);
         assertThat(drafts.list("passenger")).contains(confirmed);
         assertThat(drafts.list("observer")).isEmpty();
         assertThatThrownBy(() -> transit.board("inspector",original,ticket)).isInstanceOf(ResponseStatusException.class);
@@ -48,12 +49,24 @@ class ResumableRebookingTest {
         db.update("INSERT INTO accounts(id,username,password_hash,account_role,enabled) " +
             "SELECT ?,?,password_hash,'PASSENGER',TRUE FROM accounts WHERE id='passenger'",other,other);
         transit.book(other,second,1,TransitService.id());
-        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,1)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,second,1)).isInstanceOf(ResponseStatusException.class);
         assertThat(drafts.list("passenger").getFirst().legs().get(0).bookingState()).isEqualTo("CONFIRMED");
         assertThat(drafts.list("passenger").getFirst().legs().get(1).bookingId()).isNull();
+        var remaining=drafts.remaining("passenger",draft.id());
+        assertThat(remaining.origin()).isEqualTo(b);
+        assertThat(remaining.options()).anyMatch(o -> o.journey().legs().stream().anyMatch(l -> later.equals(l.tripId())));
+        assertThatThrownBy(() -> drafts.remaining("observer",draft.id())).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> drafts.replan("passenger",draft.id(),java.util.List.of(second))).isInstanceOf(ResponseStatusException.class);
+        var replanned=drafts.replan("passenger",draft.id(),java.util.List.of(later));
+        assertThat(replanned.legs().getFirst().bookingId()).isEqualTo(confirmed.legs().getFirst().bookingId());
+        assertThat(replanned.legs().get(1).tripId()).isEqualTo(later);
+        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,second,1)).isInstanceOf(ResponseStatusException.class);
+        var completed=drafts.confirm("passenger",draft.id(),1,later,1);
+        assertThat(completed.legs().get(1).bookingState()).isEqualTo("CONFIRMED");
+        transit.cancel("passenger",completed.legs().get(1).bookingId());
         assertThat(drafts.close("passenger",draft.id()).closed()).isTrue();
         assertThat(drafts.list("passenger")).isEmpty();
-        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,1)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> drafts.confirm("passenger",draft.id(),1,second,1)).isInstanceOf(ResponseStatusException.class);
         transit.cancel("passenger",confirmed.legs().getFirst().bookingId());
     }
     @Test

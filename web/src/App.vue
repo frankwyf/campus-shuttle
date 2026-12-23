@@ -28,6 +28,7 @@ const draftSeats = ref<Record<string, number[]>>({})
 const draftSelection = ref<Record<string, number>>({})
 const disruptions = ref<Record<string, Disruption>>({})
 const rebooking = ref('')
+const draftReplanning = ref('')
 const rebookMessage = ref('')
 const notices = ref<Notice[]>([])
 const observations = ref<Observation[]>([])
@@ -153,7 +154,7 @@ function clearSession() {
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
-  bookings.value = []; drafts.value = []; draftSeats.value = {}; draftSelection.value = {}; disruptions.value = {}; rebooking.value = ''; rebookMessage.value = ''; observations.value = []; incidents.value = []; grants.value = []
+  bookings.value = []; drafts.value = []; draftSeats.value = {}; draftSelection.value = {}; draftReplanning.value = ''; disruptions.value = {}; rebooking.value = ''; rebookMessage.value = ''; observations.value = []; incidents.value = []; grants.value = []
   inspectors.value = []; accounts.value = []; resetPassword.value = ''; resetAccount.value = ''
   tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null; checkedSeats.value = {}
   selectedTrip.value = ''; origin.value = ''; destination.value = ''; departure.value = ''; seat.value = 1
@@ -236,7 +237,7 @@ async function logout() {
 }
 async function plan() {
   await run(async () => {
-    rebooking.value = ''; rebookMessage.value = ''
+    rebooking.value = ''; draftReplanning.value = ''; rebookMessage.value = ''
     const time = departure.value ? Math.floor(new Date(departure.value).getTime() / 1000) : epoch()
     journey.value = null
     journeyOptions.value = []
@@ -250,6 +251,7 @@ async function replan(booking: string) {
     const disruption = disruptions.value[booking]
     if (!disruption) return
     rebooking.value = booking
+    draftReplanning.value = ''
     rebookMessage.value = ''
     journey.value = null; journeyOptions.value = []
     origin.value = disruption.originId; destination.value = disruption.destinationId
@@ -286,16 +288,32 @@ async function startDraft() {
   if (!rebooking.value || !journey.value) return
   const tripIds = journey.value.legs.flatMap(l => l.tripId ? [l.tripId] : [])
   await run(async () => {
-    await api.request('/bookings/' + encodeURIComponent(rebooking.value) + '/replacement-drafts', 'POST', { tripIds })
-    rebooking.value = ''; rebookMessage.value = ''
+    const path = draftReplanning.value ? '/replacement-drafts/' + draftReplanning.value + '/replan' :
+      '/bookings/' + encodeURIComponent(rebooking.value) + '/replacement-drafts'
+    await api.request(path, 'POST', { tripIds })
+    rebooking.value = ''; draftReplanning.value = ''; rebookMessage.value = ''
     await refresh(); tab.value = 'My bookings'
+  })
+}
+async function replanRemaining(draft: Draft) {
+  await run(async () => {
+    const result = await api.request<{origin: string; destination: string; options: JourneyOption[]}>(
+      '/replacement-drafts/' + draft.id + '/remaining')
+    rebooking.value = draft.originalBookingId
+    draftReplanning.value = draft.id
+    origin.value = result.origin; destination.value = result.destination
+    departure.value = ''; journeyOptions.value = result.options
+    selectedObjective.value = 'EARLIEST_ARRIVAL'
+    journey.value = result.options[0]?.journey ?? null
+    rebookMessage.value = result.options.length ? '' : 'No available alternative'
+    tab.value = 'Journey planner'
   })
 }
 async function confirmDraft(draft: Draft, position: number) {
   await run(async () => {
     const key = draft.id + ':' + position
     try {
-      await api.request('/replacement-drafts/' + draft.id + '/legs/' + position + '/confirm', 'POST', { seat: draftSelection.value[key] })
+      await api.request('/replacement-drafts/' + draft.id + '/legs/' + position + '/confirm', 'POST', { tripId: draft.legs.find(l => l.position === position)?.tripId, seat: draftSelection.value[key] })
     } catch (error) {
       await refresh()
       throw error
@@ -495,7 +513,7 @@ onMounted(() => { error.value = '' })
                   @click="selectedTrip = leg.tripId; seat = 1; tab = 'My bookings'">{{ t('Book') }}</button>
               </li>
             </ol>
-            <button v-if="rebooking && journey.legs.some(l => l.tripId)" :disabled="busy" @click="startDraft">{{ t('Start replacement') }}</button>
+            <button v-if="rebooking && journey.legs.some(l => l.tripId)" :disabled="busy" @click="startDraft">{{ t(draftReplanning ? 'Update remaining' : 'Start replacement') }}</button>
           </div>
         </section>
         <template v-if="tab === 'My bookings'">
@@ -513,6 +531,7 @@ onMounted(() => { error.value = '' })
                 <small v-if="!draftSeats[draft.id + ':' + leg.position]?.length">{{ t('No seats available') }}</small>
               </div>
             </div>
+            <button v-if="draft.legs.some(l => !l.bookingId)" class="secondary" :disabled="busy" @click="replanRemaining(draft)">{{ t('Replan remaining') }}</button>
             <button class="secondary" :disabled="busy" @click="closeDraft(draft.id)">{{ t('Close replacement') }}</button>
           </section>
           <section class="card"><h2>{{ t('Reserve a seat') }}</h2>
