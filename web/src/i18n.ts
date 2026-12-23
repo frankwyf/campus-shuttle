@@ -1,6 +1,14 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Start replacement': '开始改乘',
+    'Replacement progress': '改乘进度',
+    'Closing keeps confirmed reservations.': '关闭后已确认的预约将保留。',
+    'Awaiting confirmation': '等待确认',
+    'Confirm segment': '确认此段',
+    'No seats available': '暂无座位',
+    'Close replacement': '关闭改乘',
+
     'Find replacement': '查找改乘方案', 'Ask assistant': '询问助手', 'No available alternative': '暂无可预约的替代方案',
     'Your original ticket is invalid. Confirm each new seat separately.': '原车票已失效，请逐段确认新座位。',
     'Vehicle unavailable': '车辆不可用', 'Weather disruption': '天气影响', 'Operational disruption': '运营调整', 'Service disruption': '服务中断',
@@ -13,6 +21,14 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
   },
   ja: {
+    'Start replacement': '代替便の予約を開始',
+    'Replacement progress': '代替便の予約状況',
+    'Closing keeps confirmed reservations.': '閉じても確定済みの予約は保持されます。',
+    'Awaiting confirmation': '確認待ち',
+    'Confirm segment': '区間を確定',
+    'No seats available': '空席なし',
+    'Close replacement': '代替便の予約を閉じる',
+
     'Find replacement': '代替便を検索', 'Ask assistant': 'アシスタントに質問', 'No available alternative': '予約可能な代替便がありません',
     'Your original ticket is invalid. Confirm each new seat separately.': '元の乗車券は無効です。新しい座席を区間ごとに確認してください。',
     'Vehicle unavailable': '車両利用不可', 'Weather disruption': '悪天候', 'Operational disruption': '運行上の変更', 'Service disruption': '運行中断',

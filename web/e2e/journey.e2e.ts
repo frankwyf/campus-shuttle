@@ -112,9 +112,52 @@ test('a cancelled booking can be replanned and confirmed without reserving in ad
   await expect(page.getByText('Your original ticket is invalid. Confirm each new seat separately.')).toBeVisible()
   const available = await (await request.get('/api/trips/' + replacement + '/availability', { headers: passenger })).json()
   expect(available.availableSeats).toBe(2)
-  await page.getByRole('button', { name: 'Book', exact: true }).first().click()
-  await page.getByRole('button', { name: 'Reserve', exact: true }).click()
-  await expect(page.getByText('CONFIRMED')).toBeVisible()
+  await page.getByRole('button', { name: 'Start replacement' }).click()
+  await page.getByRole('button', { name: 'Confirm segment' }).click()
+  await expect(page.getByText('CONFIRMED', { exact: false }).first()).toBeVisible()
   const bookings = await (await request.get('/api/bookings', { headers: passenger })).json()
   expect(bookings.some((b: {tripId: string; state: string}) => b.tripId === replacement && b.state === 'CONFIRMED')).toBeTruthy()
+})
+
+test('multi-leg replacement resumes after reload and a capacity race', async ({ page, request }) => {
+  async function login(username: string) {
+    return (await (await request.post('/api/login', { data: { username, password: 'synthetic-browser-password' } })).json()).token as string
+  }
+  const dispatcher = { Authorization: 'Bearer ' + await login('dispatcher') }
+  const passenger = { Authorization: 'Bearer ' + await login('passenger') }
+  const suffix = crypto.randomUUID()
+  const names = ['Origin', 'Transfer', 'Destination'].map(n => n + ' ' + suffix)
+  for (const name of names) await request.post('/api/stops', { headers: dispatcher, data: { name } })
+  const stops = await (await request.get('/api/stops', { headers: dispatcher })).json()
+  const [a,b,c] = names.map(name => stops.find((s: {name: string}) => s.name === name).id)
+  const now = Math.floor(Date.now()/1000) + 3600
+  const vehicles = ['Original','First','Second'].map(n => n + suffix)
+  for (const [i, from, to, offset] of [[0,a,c,0],[1,a,b,900],[2,b,c,1800]] as const) {
+    await request.post('/api/trips', { headers: dispatcher, data: {
+      originId: from, destinationId: to, departure: now+offset, arrival: now+offset+600,
+      capacity: 1, vehicle: vehicles[i]
+    } })
+  }
+  const trips = await (await request.get('/api/trips?from=' + (now-3601), { headers: dispatcher })).json()
+  const [original, first, second] = vehicles.map(v => trips.find((t: {vehicle: string}) => t.vehicle === v).id)
+  await request.post('/api/bookings', { headers: passenger, data: { tripId: original, seat: 1, requestKey: suffix } })
+  await request.post('/api/trips/' + original + '/cancel', { headers: dispatcher, data: { reason: 'Synthetic' } })
+  await page.goto('/')
+  await signIn(page, 'passenger')
+  await page.getByRole('button', { name: 'My bookings' }).click()
+  await page.locator('.row').filter({ hasText: original }).getByRole('button', { name: 'Find replacement' }).click()
+  await page.getByRole('button', { name: 'Start replacement' }).click()
+  await page.getByRole('button', { name: 'Confirm segment' }).click()
+  await expect(page.getByText('CONFIRMED · Seat 1')).toBeVisible()
+  await request.post('/api/bookings', { headers: passenger, data: { tripId: second, seat: 1, requestKey: suffix + '-race' } })
+  await page.reload()
+  await signIn(page, 'passenger')
+  await page.getByRole('button', { name: 'My bookings' }).click()
+  await expect(page.getByText('CONFIRMED · Seat 1')).toBeVisible()
+  await expect(page.getByText('No seats available')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm segment' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Close replacement' }).click()
+  await expect(page.getByText('Replacement progress')).toHaveCount(0)
+  const bookings = await (await request.get('/api/bookings', { headers: passenger })).json()
+  expect(bookings.some((v: {tripId: string; state: string}) => v.tripId === first && v.state === 'CONFIRMED')).toBeTruthy()
 })

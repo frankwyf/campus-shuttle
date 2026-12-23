@@ -1,5 +1,13 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Start replacement': '开始改乘',
+    'Replacement progress': '改乘进度',
+    'Closing keeps confirmed reservations.': '关闭后已确认的预约将保留。',
+    'Awaiting confirmation': '等待确认',
+    'Confirm segment': '确认此段',
+    'No seats available': '暂无座位',
+    'Close replacement': '关闭改乘',
+
     'Find replacement': '查找改乘方案',
     'Ask assistant': '询问助手',
     'No available alternative': '暂无可预约的替代方案',
@@ -37,6 +45,14 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Start replacement': '代替便の予約を開始',
+    'Replacement progress': '代替便の予約状況',
+    'Closing keeps confirmed reservations.': '閉じても確定済みの予約は保持されます。',
+    'Awaiting confirmation': '確認待ち',
+    'Confirm segment': '区間を確定',
+    'No seats available': '空席なし',
+    'Close replacement': '代替便の予約を閉じる',
+
     'Find replacement': '代替便を検索',
     'Ask assistant': 'アシスタントに質問',
     'No available alternative': '予約可能な代替便がありません',

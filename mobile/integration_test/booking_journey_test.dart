@@ -306,8 +306,8 @@ void main() {
         tester,
         find.textContaining('Your original ticket is invalid.'),
       );
-      await tapVisible(tester, find.text('Book'));
-      await tapVisible(tester, find.text('Reserve'));
+      await tapVisible(tester, find.text('Start replacement'));
+      await tapVisible(tester, find.text('Confirm segment'));
       await waitFor(tester, find.text('CONFIRMED'));
     } finally {
       api.close();

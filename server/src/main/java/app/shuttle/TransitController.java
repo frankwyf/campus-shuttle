@@ -36,6 +36,9 @@ class TransitController {
     record LoginRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=128) String password) {}
     record BookingRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat,
                           @NotBlank @Size(max=100) String requestKey) {}
+    record DraftRequest(@jakarta.validation.constraints.NotEmpty @Size(max=16)
+                        List<@NotBlank @Size(max=36) String> tripIds) {}
+    record ConfirmLegRequest(@Min(1) @Max(100) int seat) {}
     record AliasRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp="en|zh-CN|ja") String language,
                         @NotBlank @Size(max=100) String alias) {}
     record StopRequest(@NotBlank @Size(max=100) String name, Double latitude, Double longitude) {}
@@ -50,6 +53,7 @@ class TransitController {
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
+    private final RebookingService rebooking;
     private final ClientAddress clientAddress;
     private final StopNames stopNames;
     private final ScheduleImport imports;
@@ -62,7 +66,8 @@ class TransitController {
     private final JourneyPlanner planner;
     private final AssistantService assistant;
 
-    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames, ClientAddress clientAddress) {
+    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames, ClientAddress clientAddress, RebookingService rebooking) {
+        this.rebooking = rebooking;
         this.clientAddress = clientAddress;
         this.stopNames = stopNames;
         this.imports = imports;
@@ -224,6 +229,28 @@ class TransitController {
     @GetMapping("/bookings/{id}/alternatives") @PreAuthorize("hasRole('PASSENGER')")
     List<JourneyPlanner.JourneyOption> alternatives(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
         return planner.alternatives(transit.disruption(account.id(), id));
+    }
+
+    @GetMapping("/replacement-drafts") @PreAuthorize("hasRole('PASSENGER')")
+    List<RebookingService.Draft> drafts(@AuthenticationPrincipal AuthService.Account account) {
+        return rebooking.list(account.id());
+    }
+
+    @PostMapping("/bookings/{id}/replacement-drafts") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft draft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                 @Valid @RequestBody DraftRequest request) {
+        return rebooking.create(account.id(),id,request.tripIds());
+    }
+
+    @PostMapping("/replacement-drafts/{id}/legs/{position}/confirm") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft confirmLeg(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                     @PathVariable int position, @Valid @RequestBody ConfirmLegRequest request) {
+        return rebooking.confirm(account.id(),id,position,request.seat());
+    }
+
+    @PostMapping("/replacement-drafts/{id}/close") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft closeDraft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return rebooking.close(account.id(),id);
     }
 
     @DeleteMapping("/bookings/{id}")
