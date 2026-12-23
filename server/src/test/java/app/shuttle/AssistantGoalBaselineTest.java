@@ -52,6 +52,8 @@ class AssistantGoalBaselineTest {
             if (c.expected().equals("fewest")) assertThat(result.objective()).isEqualTo("FEWEST_TRANSFERS");
             if (correct) counts.merge(key + "/correct", 1, Integer::sum);
             results.add(Map.of("id", c.id(), "intent", result.intent(), "correct", correct,
+                "kind", result.intent().equals("clarify") ? "clarify" : result.arriveBy() != null ? "arrive" :
+                    "FEWEST_TRANSFERS".equals(result.objective()) ? "fewest" : "depart",
                 "departure", result.departure() == null ? "unset" : result.departure().toString()));
         }
         System.out.println("Frozen goal baseline " + counts);

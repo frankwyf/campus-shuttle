@@ -629,7 +629,7 @@ onMounted(() => { error.value = '' })
               </select></label>
               <label>{{ t('Candidate trip IDs, comma separated') }}<input v-model="previewCandidates" maxlength="600"></label>
               <label>{{ t('Extra trip ID') }}<input v-model="previewExtra" maxlength="36"></label>
-              <button :disabled="busy">{{ t('Preview') }}</button>
+              <button :disabled="busy">{{ t('Preview disruption') }}</button>
             </form>
             <div v-if="previewResult" role="status">
               <p>{{ t('Affected') }} {{ previewResult.affected }}</p>
