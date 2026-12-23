@@ -1,0 +1,74 @@
+[
+  {
+    "id": "task-0",
+    "caseId": "en-0-0",
+    "scenario": "plan",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-1",
+    "caseId": "en-2-0",
+    "scenario": "clarify",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-2",
+    "caseId": "en-4-0",
+    "scenario": "cancel-rebook",
+    "maxPageChanges": 1
+  },
+  {
+    "id": "task-3",
+    "caseId": "en-6-0",
+    "scenario": "seat-race",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-4",
+    "caseId": "zh-CN-0-0",
+    "scenario": "plan",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-5",
+    "caseId": "zh-CN-2-0",
+    "scenario": "clarify",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-6",
+    "caseId": "zh-CN-4-0",
+    "scenario": "cancel-rebook",
+    "maxPageChanges": 1
+  },
+  {
+    "id": "task-7",
+    "caseId": "zh-CN-6-0",
+    "scenario": "seat-race",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-8",
+    "caseId": "ja-0-0",
+    "scenario": "plan",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-9",
+    "caseId": "ja-2-0",
+    "scenario": "clarify",
+    "maxPageChanges": 2
+  },
+  {
+    "id": "task-10",
+    "caseId": "ja-4-0",
+    "scenario": "cancel-rebook",
+    "maxPageChanges": 1
+  },
+  {
+    "id": "task-11",
+    "caseId": "ja-6-0",
+    "scenario": "seat-race",
+    "maxPageChanges": 2
+  }
+]

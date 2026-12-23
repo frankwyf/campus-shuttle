@@ -31,6 +31,8 @@ Use the local demo to evaluate the workflow. A real deployment needs an identity
 
 ![Product architecture](../../images/architecture.svg)
 
+[v0.6.0 release notes](../../releases/v0.6.0-en.md)
+
 ---
 
 [English](../en/index.md) · [简体中文](../zh-CN/index.md) · [日本語](../ja/index.md)

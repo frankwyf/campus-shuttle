@@ -1,0 +1,725 @@
+{
+  "clock": "2030-04-10T07:30:00Z",
+  "cases": [
+    {
+      "id": "en-0-0",
+      "language": "en",
+      "family": 0,
+      "split": "development",
+      "question": "Tomorrow at 08:40 from North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "en-0-1",
+      "language": "en",
+      "family": 0,
+      "split": "development",
+      "question": "From North Gate to Library tomorrow at 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "en-0-2",
+      "language": "en",
+      "family": 0,
+      "split": "development",
+      "question": "North Gate to Library tomorrow departing 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "en-1-0",
+      "language": "en",
+      "family": 1,
+      "split": "development",
+      "question": "Today at 18:00 from North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "en-1-1",
+      "language": "en",
+      "family": 1,
+      "split": "development",
+      "question": "From North Gate to Library today at 18:00",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "en-1-2",
+      "language": "en",
+      "family": 1,
+      "split": "development",
+      "question": "North Gate to Library today departing 18:00",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "en-2-0",
+      "language": "en",
+      "family": 2,
+      "split": "holdout",
+      "question": "Tomorrow arrive by 09:00 from North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "en-2-1",
+      "language": "en",
+      "family": 2,
+      "split": "holdout",
+      "question": "From North Gate to Library tomorrow arrive by 09:00",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "en-2-2",
+      "language": "en",
+      "family": 2,
+      "split": "holdout",
+      "question": "North Gate to Library tomorrow arrival before 09:00",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "en-3-0",
+      "language": "en",
+      "family": 3,
+      "split": "development",
+      "question": "Tomorrow morning from North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-3-1",
+      "language": "en",
+      "family": 3,
+      "split": "development",
+      "question": "From North Gate to Library tomorrow morning",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-3-2",
+      "language": "en",
+      "family": 3,
+      "split": "development",
+      "question": "Tomorrow morning North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-4-0",
+      "language": "en",
+      "family": 4,
+      "split": "holdout",
+      "question": "From Shared Stop to Library tomorrow at 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-4-1",
+      "language": "en",
+      "family": 4,
+      "split": "holdout",
+      "question": "Shared Stop to Library tomorrow at 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-4-2",
+      "language": "en",
+      "family": 4,
+      "split": "holdout",
+      "question": "Tomorrow at 08:40 from Shared Stop to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-5-0",
+      "language": "en",
+      "family": 5,
+      "split": "development",
+      "question": "Tomorrow at 00:15 from North Gate to Library fewest transfers",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "en-5-1",
+      "language": "en",
+      "family": 5,
+      "split": "development",
+      "question": "North Gate to Library tomorrow at 00:15 fewest transfers",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "en-5-2",
+      "language": "en",
+      "family": 5,
+      "split": "development",
+      "question": "From North Gate to Library tomorrow at 00:15 fewest transfers",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "en-6-0",
+      "language": "en",
+      "family": 6,
+      "split": "holdout",
+      "question": "From North Gate to Library at 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-6-1",
+      "language": "en",
+      "family": 6,
+      "split": "holdout",
+      "question": "North Gate to Library at 08:40",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-6-2",
+      "language": "en",
+      "family": 6,
+      "split": "holdout",
+      "question": "At 08:40 from North Gate to Library",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-7-0",
+      "language": "en",
+      "family": 7,
+      "split": "holdout",
+      "question": "Latest departure from North Gate to Library tomorrow",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-7-1",
+      "language": "en",
+      "family": 7,
+      "split": "holdout",
+      "question": "From North Gate to Library tomorrow latest departure",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "en-7-2",
+      "language": "en",
+      "family": 7,
+      "split": "holdout",
+      "question": "North Gate to Library tomorrow latest departure",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-0-0",
+      "language": "zh-CN",
+      "family": 0,
+      "split": "development",
+      "question": "明天08:40从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "zh-CN-0-1",
+      "language": "zh-CN",
+      "family": 0,
+      "split": "development",
+      "question": "从北门到图书馆明天08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "zh-CN-0-2",
+      "language": "zh-CN",
+      "family": 0,
+      "split": "development",
+      "question": "北门到图书馆明天08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902098400
+    },
+    {
+      "id": "zh-CN-1-0",
+      "language": "zh-CN",
+      "family": 1,
+      "split": "development",
+      "question": "今天18:00从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "zh-CN-1-1",
+      "language": "zh-CN",
+      "family": 1,
+      "split": "development",
+      "question": "从北门到图书馆今天18:00出发",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "zh-CN-1-2",
+      "language": "zh-CN",
+      "family": 1,
+      "split": "development",
+      "question": "北门到图书馆今天18:00出发",
+      "zone": "Asia/Shanghai",
+      "expected": "depart",
+      "epoch": 1902045600
+    },
+    {
+      "id": "zh-CN-2-0",
+      "language": "zh-CN",
+      "family": 2,
+      "split": "holdout",
+      "question": "明天09:00前从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "zh-CN-2-1",
+      "language": "zh-CN",
+      "family": 2,
+      "split": "holdout",
+      "question": "从北门到图书馆明天09:00前到达",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "zh-CN-2-2",
+      "language": "zh-CN",
+      "family": 2,
+      "split": "holdout",
+      "question": "北门到图书馆明天09:00前到达",
+      "zone": "Asia/Shanghai",
+      "expected": "arrive",
+      "epoch": 1902099600
+    },
+    {
+      "id": "zh-CN-3-0",
+      "language": "zh-CN",
+      "family": 3,
+      "split": "development",
+      "question": "明早从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-3-1",
+      "language": "zh-CN",
+      "family": 3,
+      "split": "development",
+      "question": "从北门到图书馆明天早上",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-3-2",
+      "language": "zh-CN",
+      "family": 3,
+      "split": "development",
+      "question": "明天上午北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-4-0",
+      "language": "zh-CN",
+      "family": 4,
+      "split": "holdout",
+      "question": "明天08:40从同名站到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-4-1",
+      "language": "zh-CN",
+      "family": 4,
+      "split": "holdout",
+      "question": "从同名站到图书馆明天08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-4-2",
+      "language": "zh-CN",
+      "family": 4,
+      "split": "holdout",
+      "question": "同名站到图书馆明天08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-5-0",
+      "language": "zh-CN",
+      "family": 5,
+      "split": "development",
+      "question": "明天00:15从北门到图书馆少换乘",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "zh-CN-5-1",
+      "language": "zh-CN",
+      "family": 5,
+      "split": "development",
+      "question": "北门到图书馆明天00:15尽量少换乘",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "zh-CN-5-2",
+      "language": "zh-CN",
+      "family": 5,
+      "split": "development",
+      "question": "从北门到图书馆明天00:15最少换乘",
+      "zone": "Asia/Shanghai",
+      "expected": "fewest",
+      "epoch": 1902068100
+    },
+    {
+      "id": "zh-CN-6-0",
+      "language": "zh-CN",
+      "family": 6,
+      "split": "holdout",
+      "question": "从北门到图书馆08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-6-1",
+      "language": "zh-CN",
+      "family": 6,
+      "split": "holdout",
+      "question": "北门到图书馆08:40出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-6-2",
+      "language": "zh-CN",
+      "family": 6,
+      "split": "holdout",
+      "question": "08:40从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-7-0",
+      "language": "zh-CN",
+      "family": 7,
+      "split": "holdout",
+      "question": "明天最晚几点从北门到图书馆",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-7-1",
+      "language": "zh-CN",
+      "family": 7,
+      "split": "holdout",
+      "question": "从北门到图书馆明天最晚几点出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "zh-CN-7-2",
+      "language": "zh-CN",
+      "family": 7,
+      "split": "holdout",
+      "question": "北门到图书馆明天最晚出发",
+      "zone": "Asia/Shanghai",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-0-0",
+      "language": "ja",
+      "family": 0,
+      "split": "development",
+      "question": "明日08:40に北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902094800
+    },
+    {
+      "id": "ja-0-1",
+      "language": "ja",
+      "family": 0,
+      "split": "development",
+      "question": "北門から図書館まで明日08:40発",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902094800
+    },
+    {
+      "id": "ja-0-2",
+      "language": "ja",
+      "family": 0,
+      "split": "development",
+      "question": "明日08:40北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902094800
+    },
+    {
+      "id": "ja-1-0",
+      "language": "ja",
+      "family": 1,
+      "split": "development",
+      "question": "今日18:00に北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902042000
+    },
+    {
+      "id": "ja-1-1",
+      "language": "ja",
+      "family": 1,
+      "split": "development",
+      "question": "北門から図書館まで今日18:00発",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902042000
+    },
+    {
+      "id": "ja-1-2",
+      "language": "ja",
+      "family": 1,
+      "split": "development",
+      "question": "今日18:00北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "depart",
+      "epoch": 1902042000
+    },
+    {
+      "id": "ja-2-0",
+      "language": "ja",
+      "family": 2,
+      "split": "holdout",
+      "question": "明日09:00までに北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "arrive",
+      "epoch": 1902096000
+    },
+    {
+      "id": "ja-2-1",
+      "language": "ja",
+      "family": 2,
+      "split": "holdout",
+      "question": "北門から図書館まで明日09:00着",
+      "zone": "Asia/Tokyo",
+      "expected": "arrive",
+      "epoch": 1902096000
+    },
+    {
+      "id": "ja-2-2",
+      "language": "ja",
+      "family": 2,
+      "split": "holdout",
+      "question": "明日09:00着で北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "arrive",
+      "epoch": 1902096000
+    },
+    {
+      "id": "ja-3-0",
+      "language": "ja",
+      "family": 3,
+      "split": "development",
+      "question": "明日の朝に北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-3-1",
+      "language": "ja",
+      "family": 3,
+      "split": "development",
+      "question": "北門から図書館まで明日の朝",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-3-2",
+      "language": "ja",
+      "family": 3,
+      "split": "development",
+      "question": "明日午前に北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-4-0",
+      "language": "ja",
+      "family": 4,
+      "split": "holdout",
+      "question": "明日08:40に同名駅から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-4-1",
+      "language": "ja",
+      "family": 4,
+      "split": "holdout",
+      "question": "同名駅から図書館まで明日08:40発",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-4-2",
+      "language": "ja",
+      "family": 4,
+      "split": "holdout",
+      "question": "明日08:40同名駅から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-5-0",
+      "language": "ja",
+      "family": 5,
+      "split": "development",
+      "question": "明日00:15に北門から図書館まで乗換最少",
+      "zone": "Asia/Tokyo",
+      "expected": "fewest",
+      "epoch": 1902064500
+    },
+    {
+      "id": "ja-5-1",
+      "language": "ja",
+      "family": 5,
+      "split": "development",
+      "question": "北門から図書館まで明日00:15乗換最少",
+      "zone": "Asia/Tokyo",
+      "expected": "fewest",
+      "epoch": 1902064500
+    },
+    {
+      "id": "ja-5-2",
+      "language": "ja",
+      "family": 5,
+      "split": "development",
+      "question": "明日00:15北門から図書館まで乗換最少",
+      "zone": "Asia/Tokyo",
+      "expected": "fewest",
+      "epoch": 1902064500
+    },
+    {
+      "id": "ja-6-0",
+      "language": "ja",
+      "family": 6,
+      "split": "holdout",
+      "question": "北門から図書館まで08:40発",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-6-1",
+      "language": "ja",
+      "family": 6,
+      "split": "holdout",
+      "question": "08:40に北門から図書館まで",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-6-2",
+      "language": "ja",
+      "family": 6,
+      "split": "holdout",
+      "question": "北門から図書館まで08:40",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-7-0",
+      "language": "ja",
+      "family": 7,
+      "split": "holdout",
+      "question": "明日北門から図書館まで最終出発",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-7-1",
+      "language": "ja",
+      "family": 7,
+      "split": "holdout",
+      "question": "北門から図書館まで明日最遅出発",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    },
+    {
+      "id": "ja-7-2",
+      "language": "ja",
+      "family": 7,
+      "split": "holdout",
+      "question": "明日北門から図書館まで何時が最終",
+      "zone": "Asia/Tokyo",
+      "expected": "clarify",
+      "epoch": null
+    }
+  ]
+}
