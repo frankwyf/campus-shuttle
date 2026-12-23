@@ -15,6 +15,16 @@ final class GoalTime {
 
     GoalTime(Clock clock) { this.clock = clock; }
 
+    static String display(Long epoch, String zone) {
+        if (epoch == null || zone == null) return null;
+        try {
+            return java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm XXX", Locale.ROOT)
+                .format(java.time.Instant.ofEpochSecond(epoch).atZone(ZoneId.of(zone)));
+        } catch (DateTimeException invalid) {
+            return null;
+        }
+    }
+
     Result resolve(AssistantService.Question input, String query) {
         String text = java.text.Normalizer.normalize(query, java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
         boolean tomorrow = text.contains("tomorrow") || text.contains("明天") || text.contains("明早") || text.contains("明日");

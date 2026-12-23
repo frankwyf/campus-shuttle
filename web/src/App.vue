@@ -720,7 +720,7 @@ onMounted(() => { error.value = '' })
           <p v-if="!observations.length">No active sharing grants.</p>
         </section>
         <section v-if="tab === 'Assistant'" class="card"><h2>Timetable assistant</h2>
-          <form @submit.prevent="ask"><label>Question<input v-model="question" required maxlength="500" placeholder="Ask about a stop"></label>
+          <form @submit.prevent="ask"><label>{{ t('Question') }}<input v-model="question" required maxlength="500" placeholder="Ask about a stop"></label>
             <label class="check"><input type="checkbox" v-model="confirmJourney"> {{ t('Specify journey details') }}</label>
             <template v-if="confirmJourney">
               <label>{{ t('Origin') }}<select v-model="assistantOrigin" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
@@ -728,28 +728,29 @@ onMounted(() => { error.value = '' })
               <label>{{ t('Departure in local time') }}<input v-model="assistantDeparture" type="datetime-local"></label>
               <label>{{ t('Arrival deadline in device time') }}<input v-model="assistantArriveBy" type="datetime-local"></label>
             </template>
-            <label>{{ t('Time zone') }}<input v-model="assistantZone" required maxlength="80"></label>
-            <label class="check"><input type="checkbox" v-model="external"> Allow external model for public timetable facts</label>
-            <button :disabled="busy">Ask</button>
+            <label v-if="!confirmJourney || (!assistantDeparture && !assistantArriveBy)">{{ t('Time zone') }}<input v-model="assistantZone" required maxlength="80"></label>
+            <small v-else>{{ t('Time zone') }} · {{ Intl.DateTimeFormat().resolvedOptions().timeZone }}</small>
+            <label class="check"><input type="checkbox" v-model="external">{{ t('Allow external model for public timetable facts') }}</label>
+            <button :disabled="busy">{{ t('Ask') }}</button>
           </form>
-          <div v-if="answer"><p>{{ answer.text }}</p><small>Source · {{ answer.provider }}</small>
+          <div v-if="answer"><p>{{ answer.text }}</p><small>{{ t('Source') }} · {{ answer.provider }}</small>
             <button v-if="answer.resolution?.intent === 'clarify'" class="secondary" @click="confirmJourney = true">
               {{ t('Specify journey details') }}
             </button>
-            <p v-if="answer.resolution?.arriveBy">{{ t('Arrival') }} ≤ {{ displayTime(answer.resolution.arriveBy) }}</p>
+            <p v-if="answer.resolution?.arriveBy">{{ t('Arrival') }} ≤ {{ answer.resolution.arriveByLocal || displayTime(answer.resolution.arriveBy) }}</p>
             <p v-if="answer.resolution?.departure && answer.resolution.intent !== 'general'">
               {{ answer.resolution.intent }} · {{ stopLabel(answer.resolution.origin || '') }} → {{ stopLabel(answer.resolution.destination || '') }}
-              · {{ displayTime(answer.resolution.departure) }} · {{ answer.resolution.zone }}
+              · {{ answer.resolution.departureLocal || displayTime(answer.resolution.departure) }} · {{ answer.resolution.zone }}
             </p>
             <p v-for="notice in answer.notices" :key="notice.id">{{ notice.body }}</p>
             <div v-for="option in answer.recommendations ?? []" :key="option.objective" class="card">
               <h3>{{ t(option.objective === 'EARLIEST_ARRIVAL' ? 'Earliest arrival' : 'Fewest transfers') }}</h3>
-              <p>{{ t('Arrival') }} {{ displayTime(option.arrival) }} · {{ option.transfers }} {{ t('Transfers') }}</p>
+              <p>{{ t('Arrival') }} {{ option.legs.at(-1)?.arrivalLocal || displayTime(option.arrival) }} · {{ option.transfers }} {{ t('Transfers') }}</p>
               <ol>
                 <li v-for="(leg, index) in option.legs" :key="index">
-                  {{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}
-                  <small>{{ leg.tripId || t('Walk') }} · {{ leg.state }} {{ leg.availableSeats ?? '' }} · {{ t(leg.freshness || 'UNKNOWN') }}</small>
-                  <small v-if="leg.checkedAt">{{ t('Checked') }} {{ displayTime(leg.checkedAt) }}</small>
+                  {{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }} · {{ leg.departureLocal || displayTime(leg.departure) }} – {{ leg.arrivalLocal || displayTime(leg.arrival) }}
+                  <small>{{ leg.tripId || t('Walk') }} · {{ t(leg.state) }} {{ leg.availableSeats ?? '' }} · {{ t(leg.freshness || 'UNKNOWN') }}</small>
+                  <small v-if="leg.checkedAt">{{ t('Checked') }} {{ leg.checkedAtLocal || displayTime(leg.checkedAt) }}</small>
                   <strong v-if="leg.transferRisk" role="status">{{ t('Transfer at risk') }}</strong>
                   <button v-if="leg.tripId" class="secondary" :disabled="busy" @click="checkSeats(leg.tripId)">{{ t('Check seats') }}</button>
                   <small v-if="leg.tripId && checkedSeats[leg.tripId]">{{ checkedSeats[leg.tripId] }}</small>

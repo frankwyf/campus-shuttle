@@ -54,4 +54,12 @@ class GoalTimeTest {
             "a", "b", null, "UTC", null, deadline - 7200);
         assertThat(time.resolve(invalid, invalid.question()).clarification()).isEqualTo("time");
     }
+
+    @Test
+    void displayUsesTheRequestedZoneAndItsOffset() {
+        long instant = Instant.parse("2030-04-10T07:30:00Z").getEpochSecond();
+        assertThat(GoalTime.display(instant, "Asia/Tokyo")).isEqualTo("2030-04-10 16:30 +09:00");
+        assertThat(GoalTime.display(instant, "America/New_York")).isEqualTo("2030-04-10 03:30 -04:00");
+        assertThat(GoalTime.display(instant, "invalid")).isNull();
+    }
 }

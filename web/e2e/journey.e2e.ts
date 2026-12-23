@@ -181,3 +181,56 @@ test('multi-leg replacement resumes after reload and a capacity race', async ({ 
   expect(bookings.some((v: {tripId: string; state: string}) => v.tripId === first && v.state === 'CONFIRMED')).toBeTruthy()
   expect(bookings.some((v: {tripId: string; state: string}) => v.tripId === later && v.state === 'CONFIRMED')).toBeTruthy()
 })
+
+for (const [language, prompt] of [
+  ['en', 'Tomorrow morning'],
+  ['zh-CN', '明天早上'],
+  ['ja', '明日の朝']
+] as const) {
+  test(`clarify a goal and hand off to booking in ${language}`, async ({ page, request }) => {
+    const login = await request.post('/api/login', {
+      data: { username: 'dispatcher', password: 'synthetic-browser-password' }
+    })
+    const headers = { Authorization: 'Bearer ' + (await login.json()).token }
+    const suffix = crypto.randomUUID()
+    const names = ['Goal origin ' + suffix, 'Goal destination ' + suffix]
+    for (const name of names) await request.post('/api/stops', { headers, data: { name } })
+    const stops = await (await request.get('/api/stops', { headers })).json()
+    const [originId, destinationId] = names.map(name => stops.find((s: {name: string}) => s.name === name).id)
+    const now = Math.floor(Date.now() / 1000)
+    await request.post('/api/trips', { headers, data: {
+      originId, destinationId, departure: now + 1800, arrival: now + 2400, capacity: 3, vehicle: 'Goal ' + suffix
+    } })
+    await page.goto('/')
+    await signIn(page, 'passenger')
+    await page.getByLabel('Language').selectOption(language)
+    await page.getByRole('button', { name: /^(Assistant|助手|アシスタント)$/ }).click()
+    const form = page.locator('form').filter({ has: page.locator('input[placeholder="Ask about a stop"]') })
+    await form.locator('input[placeholder="Ask about a stop"]').fill(prompt)
+    const ask = async () => {
+      const response = page.waitForResponse(r => r.url().endsWith('/api/assistant') && r.request().method() === 'POST')
+      await form.getByRole('button').click()
+      return (await response).json()
+    }
+    expect((await ask()).resolution.intent).toBe('clarify')
+    await form.locator('input[type="checkbox"]').first().check()
+    await form.locator('select').nth(0).selectOption(originId)
+    await form.locator('select').nth(1).selectOption(destinationId)
+    const local = await page.evaluate(() => {
+      const format = (minutes: number) => {
+        const d = new Date(Date.now() + minutes * 60000)
+        const pad = (n: number) => String(n).padStart(2, '0')
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+      }
+      return [format(5), format(90)]
+    })
+    await form.locator('input[type="datetime-local"]').nth(0).fill(local[0]!)
+    await form.locator('input[type="datetime-local"]').nth(1).fill(local[1]!)
+    const answer = await ask()
+    expect(answer.resolution.intent).toBe('journey')
+    expect(answer.resolution.arriveBy).toBeTruthy()
+    expect(answer.recommendations[0].legs[0].tripId).toBeTruthy()
+    await page.getByRole('button', { name: /^(Continue to booking|继续预约|予約に進む)$/ }).first().click()
+    await expect(page.getByRole('heading', { name: /^(My bookings|我的预约|予約一覧)$/ })).toBeVisible()
+  })
+}

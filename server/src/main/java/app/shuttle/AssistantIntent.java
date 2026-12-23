@@ -9,6 +9,10 @@ import org.springframework.stereotype.Component;
 class AssistantIntent {
     record Resolution(String intent, String origin, String destination, Long departure, String zone,
                       Long arriveBy, String objective, String clarification, List<String> candidates) {
+        @com.fasterxml.jackson.annotation.JsonProperty("departureLocal")
+        public String departureLocal() { return GoalTime.display(departure, zone); }
+        @com.fasterxml.jackson.annotation.JsonProperty("arriveByLocal")
+        public String arriveByLocal() { return GoalTime.display(arriveBy, zone); }
         Resolution(String intent, String origin, String destination, Long departure, String zone) {
             this(intent, origin, destination, departure, zone, null, null, null, List.of());
         }

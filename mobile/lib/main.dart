@@ -983,27 +983,35 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                         child: Text(t('Use current time')),
                       ),
                   ],
-                  DropdownButton<String>(
-                    isExpanded: true,
-                    value: assistantZone,
-                    items: [
-                      for (final zone in [
-                        'UTC',
-                        'Asia/Shanghai',
-                        'Asia/Tokyo',
-                        'America/New_York',
-                        'Europe/London',
-                      ])
-                        DropdownMenuItem(
-                          value: zone,
-                          child: Text('${t('Time zone')} · $zone'),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => assistantZone = value!),
-                  ),
+                  if (!confirmJourney ||
+                      (assistantDeparture == null && assistantArriveBy == null))
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: assistantZone,
+                      items: [
+                        for (final zone in [
+                          'UTC',
+                          'Asia/Shanghai',
+                          'Asia/Tokyo',
+                          'America/New_York',
+                          'Europe/London',
+                        ])
+                          DropdownMenuItem(
+                            value: zone,
+                            child: Text('${t('Time zone')} · $zone'),
+                          ),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => assistantZone = value!),
+                    )
+                  else
+                    Text(
+                      "${t('Time zone')} · ${_offsetZone(assistantDeparture ?? assistantArriveBy!)}",
+                    ),
                   SwitchListTile(
-                    title: const Text('Allow external model for public facts'),
+                    title: Text(
+                      t('Allow external model for public timetable facts'),
+                    ),
                     value: external,
                     onChanged: (v) => setState(() => external = v),
                   ),
@@ -1059,7 +1067,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                               );
                             });
                           },
-                    child: const Text('Ask'),
+                    child: Text(t('Ask')),
                   ),
                   if (answer != null) Text(answer!['text'] as String),
                   if (answer?['resolution']?['intent'] == 'clarify')
@@ -1070,7 +1078,11 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                   if (answer?['resolution']?['departure'] != null &&
                       answer?['resolution']?['intent'] != 'general')
                     Text(
-                      "${answer!['resolution']['intent']} · ${time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}",
+                      "${answer!['resolution']['intent']} · ${answer!['resolution']['departureLocal'] ?? time(answer!['resolution']['departure'])} · ${answer!['resolution']['zone']}",
+                    ),
+                  if (answer?['resolution']?['arriveByLocal'] != null)
+                    Text(
+                      "${t('Arrival')} ≤ ${answer!['resolution']['arriveByLocal']}",
                     ),
                   for (final option
                       in (answer?['recommendations'] as List? ?? [])) ...[
@@ -1082,17 +1094,19 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                       ),
                     ),
                     Text(
-                      "${t('Arrival')} ${time(option['arrival'])} · ${option['transfers']} ${t('Transfers')}",
+                      "${t('Arrival')} ${(option['legs'] as List).lastOrNull?['arrivalLocal'] ?? time(option['arrival'])} · ${option['transfers']} ${t('Transfers')}",
                     ),
                     for (final leg in option['legs'] as List) ...[
                       Text(
-                        "${stop(leg['origin'])} → ${stop(leg['destination'])} · ${time(leg['departure'])} – ${time(leg['arrival'])}",
+                        "${stop(leg['origin'])} → ${stop(leg['destination'])} · ${leg['departureLocal'] ?? time(leg['departure'])} – ${leg['arrivalLocal'] ?? time(leg['arrival'])}",
                       ),
                       Text(
-                        "${leg['tripId'] ?? t('Walk')} · ${leg['state']} ${leg['availableSeats'] ?? ''} · ${t(leg['freshness'] as String? ?? 'UNKNOWN')}",
+                        "${leg['tripId'] ?? t('Walk')} · ${t(leg['state'] as String? ?? 'UNKNOWN')} ${leg['availableSeats'] ?? ''} · ${t(leg['freshness'] as String? ?? 'UNKNOWN')}",
                       ),
                       if (leg['checkedAt'] != null)
-                        Text("${t('Checked')} ${time(leg['checkedAt'])}"),
+                        Text(
+                          "${t('Checked')} ${leg['checkedAtLocal'] ?? time(leg['checkedAt'])}",
+                        ),
                       if (leg['transferRisk'] == true)
                         Text(t('Transfer at risk')),
                       if (leg['tripId'] != null)

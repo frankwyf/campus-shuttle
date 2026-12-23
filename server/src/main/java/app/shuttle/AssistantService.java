@@ -29,7 +29,8 @@ class AssistantService {
     }
     record Evidence(String tripId, String origin, String destination, long departure, long arrival,
                     String state, Integer availableSeats, long checkedAt, Long observedAt,
-                    String freshness, long estimatedArrival, boolean transferRisk) {}
+                    String freshness, long estimatedArrival, boolean transferRisk,
+                    String departureLocal, String arrivalLocal, String checkedAtLocal) {}
     record Recommendation(String objective, int transfers, long arrival, List<Evidence> legs) {}
     record Answer(String text, List<TransitService.Trip> sources, String provider,
                   JourneyPlanner.Journey journey, List<TransitService.Notice> notices, AssistantIntent.Resolution resolution,
@@ -78,7 +79,7 @@ class AssistantService {
         return lang.equals("ja") ? ja : lang.equals("zh-CN") ? zh : en;
     }
 
-    private List<Recommendation> evidence(List<JourneyPlanner.JourneyOption> options) {
+    private List<Recommendation> evidence(List<JourneyPlanner.JourneyOption> options, String zone) {
         long checkedAt = TransitService.now();
         var ids = options.stream().flatMap(o -> o.journey().legs().stream())
             .map(JourneyPlanner.Leg::tripId).filter(java.util.Objects::nonNull).distinct().toList();
@@ -93,7 +94,8 @@ class AssistantService {
                 legs.add(new Evidence(leg.tripId(), leg.origin(), leg.destination(), leg.departure(), leg.arrival(),
                     leg.tripId() == null ? "WALK" : status == null ? "UNKNOWN" : status.state(),
                     status == null ? null : status.seats(), checkedAt, status == null ? null : status.observedAt(),
-                    leg.tripId() == null ? "PLANNED" : status == null ? "UNKNOWN" : status.freshness(), estimated, risk));
+                    leg.tripId() == null ? "PLANNED" : status == null ? "UNKNOWN" : status.freshness(), estimated, risk,
+                    GoalTime.display(leg.departure(), zone), GoalTime.display(leg.arrival(), zone), GoalTime.display(checkedAt, zone)));
                 previousArrival = estimated;
             }
             return new Recommendation(option.objective(), option.transfers(), option.journey().arrival(), legs);
@@ -120,7 +122,7 @@ class AssistantService {
             return new Answer(journey == null ? say(lang, "No replacement is available.", "暂无可预约的替代方案。", "予約可能な代替便がありません。") :
                 say(lang, "Review the replacement and confirm each seat in My bookings.", "请在我的预约中查看改乘方案并逐段确认座位。",
                     "予約一覧で代替経路を確認し、区間ごとに座席を確定してください。"),
-                sources, "planner", journey, List.of(), resolution, evidence(options));
+                sources, "planner", journey, List.of(), resolution, evidence(options, resolution.zone()));
         }
         var matches = names.match(query, lang);
         var resolution = intents.resolve(question, query, lang, matches);
@@ -156,7 +158,7 @@ class AssistantService {
                         "到着期限を満たす経路がありません。"), List.of(), "planner", null, List.of(), resolution);
                 if ("FEWEST_TRANSFERS".equals(resolution.objective())) options = options.reversed();
                 journey = options.getFirst().journey();
-                recommendations = evidence(options);
+                recommendations = evidence(options, resolution.zone());
             }
             catch (ResponseStatusException error) {
                 if (error.getStatusCode().value() != 404) throw error;

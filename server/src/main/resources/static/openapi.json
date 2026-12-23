@@ -3797,6 +3797,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "departureLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arriveByLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3808,7 +3828,9 @@
           "arriveBy",
           "objective",
           "clarification",
-          "candidates"
+          "candidates",
+          "departureLocal",
+          "arriveByLocal"
         ],
         "additionalProperties": false
       },
@@ -3877,6 +3899,36 @@
           },
           "transferRisk": {
             "type": "boolean"
+          },
+          "departureLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arrivalLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkedAtLocal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3891,7 +3943,10 @@
           "observedAt",
           "freshness",
           "estimatedArrival",
-          "transferRisk"
+          "transferRisk",
+          "departureLocal",
+          "arrivalLocal",
+          "checkedAtLocal"
         ],
         "additionalProperties": false
       },

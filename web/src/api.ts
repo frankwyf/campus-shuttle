@@ -19,8 +19,8 @@ export interface Notice { id: string; body: string; createdAt: number }
 export interface Observation { passengerId: string; tripId: string; state: string; observedAt: number | null }
 export interface Grant { observerId: string; observerName: string; expiresAt: number }
 export interface TripStatus { tripId: string; scheduledArrival: number; predictedArrival: number; observedAt: number | null; stale: boolean; delaySeconds: number; latitude: number | null; longitude: number | null }
-export interface Resolution { intent: string; origin: string | null; destination: string | null; departure: number | null; zone: string | null; arriveBy?: number | null; objective?: string | null; clarification?: string | null; candidates?: string[] }
-export interface Evidence { tripId: string | null; origin: string; destination: string; departure: number; arrival: number; state: string; availableSeats: number | null; checkedAt?: number; observedAt?: number | null; freshness?: string; estimatedArrival?: number; transferRisk?: boolean }
+export interface Resolution { intent: string; origin: string | null; destination: string | null; departure: number | null; zone: string | null; arriveBy?: number | null; objective?: string | null; clarification?: string | null; candidates?: string[]; departureLocal?: string | null; arriveByLocal?: string | null }
+export interface Evidence { tripId: string | null; origin: string; destination: string; departure: number; arrival: number; state: string; availableSeats: number | null; checkedAt?: number; observedAt?: number | null; freshness?: string; estimatedArrival?: number; transferRisk?: boolean; departureLocal?: string | null; arrivalLocal?: string | null; checkedAtLocal?: string | null }
 export interface Recommendation { objective: string; transfers: number; arrival: number; legs: Evidence[] }
 export interface Answer { recommendations?: Recommendation[]; resolution: Resolution | null; text: string; sources: Trip[]; provider: string; journey: Journey | null; notices: Notice[] }
 
