@@ -11,7 +11,7 @@ with real users remain separate decisions.
 
 1. Run the three language Quick Starts from a clean checkout. Check local
    documentation with `python3 scripts/check-docs.py` and versions with
-   `python3 scripts/check-version.py --tag v0.4.0`.
+   `python3 scripts/check-version.py --tag v0.5.0`.
 2. Build the API with `mvn -B -ntp verify` in `server/`. Run the web and
    Flutter checks in [contributor guidance](../AGENTS.md).
 3. Run `scripts/test-pilot-recovery.sh` with the absolute candidate JAR path.
@@ -21,7 +21,7 @@ with real users remain separate decisions.
    verifies the account remains disabled after rolling back to v0.3.0. The CI
    server job runs this drill on the candidate. Rollback is tested without
    cancelled trips, which require separate reconciliation.
-   Use [the MySQL recovery drill](../scripts/test-recovery.sh) on a disposable
+   Use [the MySQL recovery drill](../scripts/test-mysql-recovery.sh) on a disposable
    Docker host for database-specific verification.
 4. Review [capacity measurements](operations-metrics.md), CI, security and
    mobile journey checks for the exact candidate commit. Record any skipped
