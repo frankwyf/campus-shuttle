@@ -306,9 +306,128 @@ void main() {
         tester,
         find.textContaining('Your original ticket is invalid.'),
       );
-      await tapVisible(tester, find.text('Book'));
-      await tapVisible(tester, find.text('Reserve'));
+      await tapVisible(tester, find.text('Start replacement'));
+      await tapVisible(tester, find.text('Confirm segment'));
       await waitFor(tester, find.text('CONFIRMED'));
+
+      // Persist a two-leg draft, then recover it after the second leg fills.
+      final dispatch =
+          await api.request(
+                '/login',
+                method: 'POST',
+                body: {'username': 'dispatcher', 'password': demoPassword},
+              )
+              as Map;
+      api.token = dispatch['token'] as String;
+      for (final name in [
+        'Recovery origin',
+        'Recovery transfer',
+        'Recovery destination',
+      ]) {
+        await api.request('/stops', method: 'POST', body: {'name': name});
+      }
+      final recoveryStops = await api.request('/stops') as List;
+      String stopId(String name) =>
+          (recoveryStops.firstWhere((s) => s['name'] == name) as Map)['id']
+              as String;
+      final a = stopId('Recovery origin'),
+          b = stopId('Recovery transfer'),
+          c = stopId('Recovery destination');
+      final start = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
+      for (final entry in [
+        [a, c, 0, 'Recovery original'],
+        [a, b, 900, 'Recovery first'],
+        [b, c, 1800, 'Recovery second'],
+        [b, c, 2700, 'Recovery later'],
+      ]) {
+        final departure = start + (entry[2] as int);
+        await api.request(
+          '/trips',
+          method: 'POST',
+          body: {
+            'originId': entry[0],
+            'destinationId': entry[1],
+            'departure': departure,
+            'arrival': departure + 600,
+            'capacity': 1,
+            'vehicle': entry[3],
+          },
+        );
+      }
+      final recoveryTrips = await api.request('/trips?from=$start') as List;
+      String recoveryTripId(String name) =>
+          (recoveryTrips.firstWhere((t) => t['vehicle'] == name) as Map)['id']
+              as String;
+      final recoveryOriginal = recoveryTripId('Recovery original'),
+          first = recoveryTripId('Recovery first'),
+          second = recoveryTripId('Recovery second'),
+          later = recoveryTripId('Recovery later');
+      final passenger =
+          await api.request(
+                '/login',
+                method: 'POST',
+                body: {'username': 'passenger', 'password': demoPassword},
+              )
+              as Map;
+      api.token = passenger['token'] as String;
+      final recoveryBooking =
+          await api.request(
+                '/bookings',
+                method: 'POST',
+                body: {
+                  'tripId': recoveryOriginal,
+                  'seat': 1,
+                  'requestKey': 'mobile-recovery-original',
+                },
+              )
+              as Map;
+      api.token = dispatch['token'] as String;
+      await api.request(
+        '/trips/$recoveryOriginal/cancel',
+        method: 'POST',
+        body: {'reason': 'Synthetic'},
+      );
+      api.token = passenger['token'] as String;
+      final draft =
+          await api.request(
+                '/bookings/${recoveryBooking['id']}/replacement-drafts',
+                method: 'POST',
+                body: {
+                  'tripIds': [first, second],
+                },
+              )
+              as Map;
+      await api.request(
+        '/replacement-drafts/${draft['id']}/legs/0/confirm',
+        method: 'POST',
+        body: {'tripId': first, 'seat': 1},
+      );
+      await api.request(
+        '/bookings',
+        method: 'POST',
+        body: {
+          'tripId': second,
+          'seat': 1,
+          'requestKey': 'mobile-recovery-race',
+        },
+      );
+      await api.request('/logout', method: 'POST');
+      await tapVisible(tester, find.byTooltip('Sign out'));
+      await signIn(tester, 'passenger');
+      await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Bookings'));
+      await waitFor(tester, find.text('No seats available'));
+      await tapVisible(tester, find.text('Replan remaining'));
+      await tapVisible(tester, find.text('Update remaining'));
+      await tapVisible(tester, find.text('Confirm segment'));
+      await waitFor(tester, find.textContaining('2 · $later'));
+      for (
+        var i = 0;
+        i < 200 && find.text('CONFIRMED · Seat 1').evaluate().length < 2;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('CONFIRMED · Seat 1'), findsNWidgets(2));
     } finally {
       api.close();
     }

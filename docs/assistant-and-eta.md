@@ -49,3 +49,23 @@ The preregistered gate requires MAE no worse than recent delay, P90 within
 unseen route. The synthetic gate currently fails. Observations older than
 120 seconds fall back to the schedule. The model remains experimental and is excluded from live predictions. Synthetic
 performance cannot establish real-world accuracy or data rights.
+
+## Verifiable recommendations
+
+Journey and replacement answers include both planning objectives, arrival,
+transfer counts and ordered legs. Each leg contains the timetable IDs and times,
+a seat state and the available-seat count observed during the response. Walking
+legs have no trip ID or seat count. The Web and mobile clients offer a fresh
+seat check for each shuttle leg. Availability can change before confirmation.
+These recommendations are read-only and never reserve seats.
+
+The frozen `assistant-evidence-holdout.json` adds four synthetic cases per
+language covering a midnight transfer, a shared station alias, an unreachable
+destination and a cancelled booking. Run
+`mvn -Dtest=AssistantEvidenceTest,AssistantFactsTest test` in `server`.
+The evidence test reports case counts, intent/time/fact/reference/clarification
+checks, local response counts and elapsed microseconds by language. The older
+60-case provider-stub comparison separately checks unchanged sources and
+fallback. These small synthetic sets do not establish model quality or
+real-world accuracy. External model selection remains opt-in and bounded to
+public timetable facts. The live ETA stays deterministic.

@@ -26,16 +26,25 @@ The inventory covers packaged Java libraries, npm packages and hosted Dart packa
 
 ## Showcase
 
-Configure GitHub Pages to use Actions and manually run the Publish showcase workflow on `main` after approving the public content. It deploys a static, synthetic planner and a product screenshot. Preview locally with `python3 scripts/build-site.py --output /tmp/campus-showcase` and serve that directory with a local HTTP server.
+Configure GitHub Pages to use Actions. After approving the public content,
+manually run Publish showcase on `main` with the released version, such as
+`0.6.0`. The workflow requires a published, non-prerelease tag at the exact
+dispatched commit. It deploys a static synthetic planner and product screenshots.
+Preview the candidate locally with
+`python3 scripts/build-site.py --output /private/path/to/preview --release-version 0.6.0`
+and serve the directory with a local HTTP server. Candidate previews can link to
+the future tag, which becomes available after release.
 
 The showcase includes a browser-only cancellation scenario, timetable references
 for fixed assistant examples, and screenshots of passenger, operations, import,
 reservation and assistant workflows. Language selection covers English, Chinese
 and Japanese. The showcase makes no API or model requests. Product guides and
-the release link use the `published` value in `project-versions.json`. The
+the release link use the `published` value in `project-versions.json` for the checked-in site. The
 `development` value controls application builds and candidate artifacts. Update
 the published value after the corresponding release exists and Pages has been
-approved. Run `python3 scripts/sync-versions.py` and review the generated changes.
+approved. The deployment can render the approved release directly from its tag
+commit. To synchronize the checked-in site afterward, update the published value,
+run `python3 scripts/sync-versions.py` and review the generated changes.
 
 ## Private candidate review
 
@@ -57,4 +66,4 @@ After the owner approves publication and the public repository exists, run the r
 
 The workflows use standard GitHub-hosted runners and run only for public repositories. GitHub documents the applicable [runner billing](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [ruleset availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository) and [Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Check account limits before enabling additional services. Private checkouts can run the local checks.
 
-Enable private vulnerability reporting, Dependabot alerts and GitHub Actions in repository settings. Configure Pages to use Actions. Review the first successful CI run before requiring its checks. Test a focused pull request and verify the rulesets, release assets and public links after publication.
+Enable private vulnerability reporting, Dependabot alerts and GitHub Actions in repository settings. Configure Pages to use Actions. Review the first successful CI run and verify that browser, Android journey and both CodeQL checks have unique names before requiring them. Test a focused pull request and verify the rulesets, release assets and public links after publication.

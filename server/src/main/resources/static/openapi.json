@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Campus Shuttle API",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "security": [
     {
@@ -662,6 +662,80 @@
           }
         ],
         "description": "Requires the DISPATCHER role."
+      }
+    },
+    "/api/trips/page": {
+      "get": {
+        "operationId": "get_trips_page",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "afterDeparture",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
+          }
+        ]
       }
     },
     "/api/trips": {
@@ -1326,6 +1400,313 @@
                   "items": {
                     "$ref": "#/components/schemas/JourneyOption"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/replacement-drafts": {
+      "get": {
+        "operationId": "get_replacement-drafts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Draft"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/bookings/{id}/replacement-drafts": {
+      "post": {
+        "operationId": "post_bookings_id_replacement-drafts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/replacement-drafts/{id}/legs/{position}/confirm": {
+      "post": {
+        "operationId": "post_replacement-drafts_id_legs_position_confirm",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmLegRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/replacement-drafts/{id}/remaining": {
+      "get": {
+        "operationId": "get_replacement-drafts_id_remaining",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Remaining"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/replacement-drafts/{id}/replan": {
+      "post": {
+        "operationId": "post_replacement-drafts_id_replan",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected"
+          },
+          "401": {
+            "description": "Request rejected"
+          },
+          "403": {
+            "description": "Request rejected"
+          },
+          "404": {
+            "description": "Request rejected"
+          },
+          "409": {
+            "description": "Request rejected"
+          },
+          "429": {
+            "description": "Request rejected"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Requires the PASSENGER role."
+      }
+    },
+    "/api/replacement-drafts/{id}/close": {
+      "post": {
+        "operationId": "post_replacement-drafts_id_close",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
                 }
               }
             }
@@ -2642,6 +3023,49 @@
         ],
         "additionalProperties": false
       },
+      "TripCursor": {
+        "type": "object",
+        "properties": {
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "departure",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "TripPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trip"
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TripCursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "additionalProperties": false
+      },
       "Trip": {
         "type": "object",
         "properties": {
@@ -2780,6 +3204,146 @@
           "category",
           "reason",
           "cancelledAt"
+        ],
+        "additionalProperties": false
+      },
+      "DraftRequest": {
+        "type": "object",
+        "properties": {
+          "tripIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 16
+          }
+        },
+        "required": [
+          "tripIds"
+        ],
+        "additionalProperties": false
+      },
+      "ConfirmLegRequest": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "seat": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "tripId",
+          "seat"
+        ],
+        "additionalProperties": false
+      },
+      "DraftLeg": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tripId": {
+            "type": "string"
+          },
+          "bookingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bookingState": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seat": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "position",
+          "tripId",
+          "bookingId",
+          "bookingState",
+          "seat"
+        ],
+        "additionalProperties": false
+      },
+      "Remaining": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JourneyOption"
+            }
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "Draft": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "originalBookingId": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLeg"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "originalBookingId",
+          "closed",
+          "legs"
         ],
         "additionalProperties": false
       },
@@ -3150,9 +3714,97 @@
         ],
         "additionalProperties": false
       },
+      "Evidence": {
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "availableSeats": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tripId",
+          "origin",
+          "destination",
+          "departure",
+          "arrival",
+          "state",
+          "availableSeats"
+        ],
+        "additionalProperties": false
+      },
+      "Recommendation": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "string"
+          },
+          "transfers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "arrival": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            }
+          }
+        },
+        "required": [
+          "objective",
+          "transfers",
+          "arrival",
+          "legs"
+        ],
+        "additionalProperties": false
+      },
       "Answer": {
         "type": "object",
         "properties": {
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            }
+          },
           "text": {
             "type": "string"
           },
@@ -3193,6 +3845,7 @@
           }
         },
         "required": [
+          "recommendations",
           "text",
           "sources",
           "provider",

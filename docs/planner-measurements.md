@@ -46,8 +46,32 @@ reports successful throughput and successful P50/P95/P99 separately from 429,
 other HTTP errors and connection failures. The output includes query plans,
 container memory, JVM heap information where available and runner details.
 
-CI uploads the aggregate `synthetic-mysql-benchmark` artifact. Compare runs
+The drill also builds v0.5.0 and runs baseline and candidate read-only
+queries sequentially on the same seeded database, fixed departure and runner.
+The before and after dispatcher metric snapshots provide query and solve
+duration totals and histogram bounds. Compare their differences for totals.
+SQL plans use a real cursor from the seeded timetable.
+The separate import runs exercise candidate writes under load. CI uploads the
+aggregate `synthetic-mysql-benchmark` artifact. Compare runs
 with matching hardware and seeds. A high rejection rate signals the configured
 planning budget. These results do not establish production capacity. The
 existing query and scheduling strategy remains in use until a measured change
 also passes freshness checks after imports and cancellations.
+
+## Bounded timetable and M27 measurement
+
+New clients request up to 100 trips per page with a fixed starting time and a
+departure/ID cursor. The legacy list retains its original response. Each page
+excludes currently cancelled trips. Refresh to see changes inserted before the
+cursor. Pages are not a database snapshot. The client offers an explicit load
+and retry action.
+
+The disposable MySQL drill now records the actual planner, available-seat
+planner, legacy list and cursor SQL with EXPLAIN ANALYZE. It adds 50 synthetic
+cancellations and 100 occupied seats, runs 4/8/16 workers twice, and compares
+ordered IDs and response bytes for the legacy and paged lists. Compare the
+first-page size and total transfer separately. Existing search and indexes
+remain unchanged until repeated measurements support a change. The acceptance
+criterion for pagination is identical ordered IDs on a stable timetable and a
+smaller first response when more than 100 trips match. Capacity, latency and
+memory measurements are runner-specific and need repeat runs on target hardware.

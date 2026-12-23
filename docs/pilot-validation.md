@@ -5,36 +5,37 @@
 Use synthetic data and an isolated environment. The candidate covers a
 single-instance self-hosted API, the web workspace and Android/iOS clients.
 Real-device signing, live vehicle feeds, identity federation and deployment
-with real users remain separate decisions.
+with real users require separate decisions.
 
 ## Reproduce
 
-1. Run the three language Quick Starts from a clean checkout. Check local
-   documentation with `python3 scripts/check-docs.py` and versions with
-   `python3 scripts/check-version.py --tag v0.5.0`.
-2. Build the API with `mvn -B -ntp verify` in `server/`. Run the web and
-   Flutter checks in [contributor guidance](../AGENTS.md).
-3. Run `scripts/test-pilot-recovery.sh` with the absolute candidate JAR path.
-   The drill builds v0.3.0 from the tag, backs up an isolated H2 database,
-   restores it, revokes sessions and checks bookings, boarding, grants and audit
-   events after migration. It disables a passenger, revokes sessions again and
-   verifies the account remains disabled after rolling back to v0.3.0. The CI
-   server job runs this drill on the candidate. Rollback is tested without
-   cancelled trips, which require separate reconciliation.
-   Use [the MySQL recovery drill](../scripts/test-mysql-recovery.sh) on a disposable
-   Docker host for database-specific verification.
-4. Review [capacity measurements](operations-metrics.md), CI, security and
-   mobile journey checks for the exact candidate commit. Record any skipped
-   checks and device limitations.
-5. Follow the [release process](release.md). The maintainer approves the exact
-   commit, three release notes and publication scope before a tag or manual
-   Release/Pages workflow is started. Verify checksums and attestations after
-   publication.
+1. Run the three language Quick Starts from a clean checkout. Check
+   `python3 scripts/check-docs.py` and `python3 scripts/check-version.py --tag v0.6.0`
+   for the v0.6.0 candidate.
+2. Run the API, Web and Flutter checks in [contributor guidance](../AGENTS.md).
+3. Run `bash scripts/test-pilot-deployment.sh` on a disposable Docker host.
+   The drill uses a temporary trusted certificate and checks independent
+   client limits, proxy forwarding and network boundaries.
+4. Build the candidate JAR and run
+   `bash scripts/test-mysql-recovery.sh /absolute/path/to/candidate.jar`.
+   The drill upgrades a v0.5.0 synthetic database, restores an isolated copy,
+   checks restricted runtime access and session revocation, then restores
+   V12 draft progress into a second database. Record the reported readiness
+   duration and the backup cutoff. A separate rollback runs against the
+   first recovered copy with the v0.5.0 API.
+5. Run `bash scripts/test-mysql-benchmark.sh /absolute/path/to/candidate.jar /private/output`.
+   Compare query plans, response size, success latency, rejection rate and
+   memory on equivalent machines. See [measurements](planner-measurements.md).
+6. Review CI, security and mobile journey checks for the exact candidate commit.
+   Record physical-device TLS and scanning results separately from simulators.
+7. Follow the [release process](release.md). The owner approves the exact commit,
+   three release notes and publication scope before a tag or manual Release or
+   Pages workflow is started.
 
 ## Rollback
 
-Stop writers, retain the backup and cancellation records, and review all
-confirmed and boarded bookings. Revoke restored sessions before reopening
-traffic. Older APIs do not filter the new cancellation table. Keep them offline
-until cancelled trips have been handled explicitly. Rehearse rollback on a
-copy of the database.
+Stop writers, protect the backup and restore into an isolated database.
+Revoke restored sessions and verify bookings, boarding, grants, cancellations,
+audit events and replacement drafts before reopening. Reconcile writes after
+the backup cutoff. Preserve confirmed bookings when closing drafts. Use the
+v0.5.0 API only with its compatible data and runtime configuration.

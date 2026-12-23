@@ -26,7 +26,7 @@ jobs:
         working-directory: server
       - name: Verify synthetic H2 upgrade, recovery and rollback
         run: bash scripts/test-pilot-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
-      - name: Verify synthetic MySQL recovery from v0.4.0
+      - name: Verify normal-profile MySQL recovery from v0.5.0
         run: bash scripts/test-mysql-recovery.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)"
       - name: Verify single-instance TLS deployment
         run: bash scripts/test-pilot-deployment.sh
@@ -112,9 +112,11 @@ jobs:
   benchmark:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin

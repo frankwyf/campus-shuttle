@@ -12,7 +12,7 @@ case "$output" in /*) ;; *) output="$PWD/$output" ;; esac
   echo "Candidate must match the fetched origin/main commit" >&2; exit 1;
 }
 [ ! -e "$output" ] || { echo "Output already exists" >&2; exit 1; }
-tmp=$(mktemp -d /tmp/campus-candidate.XXXXXX)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/campus-candidate.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/source" "$tmp/artifacts"
 git -C "$repo" archive "$sha" | tar -x -C "$tmp/source"

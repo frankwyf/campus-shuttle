@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import ServiceEditor from './ServiceEditor.vue'
 import { translate, type Language } from './i18n'
-import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus, type Disruption } from './api'
+import { Api, ApiError, StaleSessionError, displayTime, epoch, type Account, type Stop, type Trip, type Booking, type Journey, type JourneyOption, type Notice, type Observation, type Answer, type Grant, type TripStatus, type Disruption, type Draft, type TripCursor, type TripPage } from './api'
 
 const api = new Api()
 const language = ref<Language>('en')
@@ -20,9 +20,15 @@ api.onUnauthorized = () => {
 const tab = ref('Overview')
 const stops = ref<Stop[]>([])
 const trips = ref<Trip[]>([])
+const tripFrom = ref(0)
+const tripCursor = ref<TripCursor | null>(null)
 const bookings = ref<Booking[]>([])
+const drafts = ref<Draft[]>([])
+const draftSeats = ref<Record<string, number[]>>({})
+const draftSelection = ref<Record<string, number>>({})
 const disruptions = ref<Record<string, Disruption>>({})
 const rebooking = ref('')
+const draftReplanning = ref('')
 const rebookMessage = ref('')
 const notices = ref<Notice[]>([])
 const observations = ref<Observation[]>([])
@@ -30,6 +36,7 @@ const journey = ref<Journey | null>(null)
 const journeyOptions = ref<JourneyOption[]>([])
 const selectedObjective = ref('EARLIEST_ARRIVAL')
 const answer = ref<Answer | null>(null)
+const checkedSeats = ref<Record<string, string>>({})
 const ticket = ref('')
 const origin = ref('')
 const destination = ref('')
@@ -147,9 +154,9 @@ function clearSession() {
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
-  bookings.value = []; disruptions.value = {}; rebooking.value = ''; rebookMessage.value = ''; observations.value = []; incidents.value = []; grants.value = []
+  bookings.value = []; drafts.value = []; draftSeats.value = {}; draftSelection.value = {}; draftReplanning.value = ''; disruptions.value = {}; rebooking.value = ''; rebookMessage.value = ''; observations.value = []; incidents.value = []; grants.value = []
   inspectors.value = []; accounts.value = []; resetPassword.value = ''; resetAccount.value = ''
-  tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null
+  tripStatus.value = null; journey.value = null; journeyOptions.value = []; answer.value = null; checkedSeats.value = {}
   selectedTrip.value = ''; origin.value = ''; destination.value = ''; departure.value = ''; seat.value = 1
   rerouteDestination.value = ''; rerouteArrival.value = ''; newPassword.value = ''; cancelReason.value = ''; availability.value = ''
   stopName.value = ''; vehicle.value = ''; newDeparture.value = ''; newArrival.value = ''
@@ -169,16 +176,28 @@ async function run(action: () => Promise<void>) {
   finally { busy.value = false }
 }
 async function refresh() {
-  const [s, t, n] = await Promise.all([
-    api.request<Stop[]>('/stops'), api.request<Trip[]>('/trips?from=' + epoch()), api.request<Notice[]>('/notices')
+  const from = epoch()
+  const [s, page, n] = await Promise.all([
+    api.request<Stop[]>('/stops'), api.request<TripPage>('/trips/page?from=' + from), api.request<Notice[]>('/notices')
   ])
-  stops.value = s; trips.value = t; notices.value = n
+  stops.value = s; trips.value = page.items; notices.value = n
+  tripFrom.value = from; tripCursor.value = page.next
   const cancelled = await api.request<{tripId: string; reason: string}[]>('/trip-cancellations')
   cancellations.value = Object.fromEntries(cancelled.map(c => [c.tripId, c.reason]))
-  origin.value ||= t[0]?.originId ?? s[0]?.id ?? ''
-  destination.value ||= t[0]?.destinationId ?? s[1]?.id ?? ''
+  origin.value ||= page.items[0]?.originId ?? s[0]?.id ?? ''
+  destination.value ||= page.items[0]?.destinationId ?? s[1]?.id ?? ''
   if (account.value?.role === 'PASSENGER') {
     bookings.value = await api.request<Booking[]>('/bookings')
+    drafts.value = await api.request<Draft[]>('/replacement-drafts')
+    draftSeats.value = {}
+    for (const draft of drafts.value) {
+      const leg = draft.legs.find(l => !l.bookingId)
+      if (!leg) continue
+      const key = draft.id + ':' + leg.position
+      const availability = await api.request<{seats: number[]}>('/trips/' + leg.tripId + '/availability')
+      draftSeats.value[key] = availability.seats
+      if (!availability.seats.includes(draftSelection.value[key])) draftSelection.value[key] = availability.seats[0]
+    }
     const interrupted = await api.request<Disruption[]>('/bookings/disruptions')
     disruptions.value = Object.fromEntries(interrupted.map(d => [d.bookingId, d]))
     grants.value = await api.request<Grant[]>('/grants')
@@ -189,6 +208,17 @@ async function refresh() {
     accounts.value = await api.request('/accounts')
   }
   if (account.value?.role === 'OBSERVER') observations.value = await api.request<Observation[]>('/observations')
+}
+async function loadMoreTrips() {
+  const cursor = tripCursor.value
+  if (!cursor) return
+  await run(async () => {
+    const query = new URLSearchParams({ from: String(tripFrom.value), afterDeparture: String(cursor.departure), afterId: cursor.id })
+    const page = await api.request<TripPage>('/trips/page?' + query)
+    const seen = new Set(trips.value.map(t => t.id))
+    trips.value.push(...page.items.filter(t => !seen.has(t.id)))
+    tripCursor.value = page.next
+  })
 }
 async function login() {
   await run(async () => {
@@ -207,6 +237,7 @@ async function logout() {
 }
 async function plan() {
   await run(async () => {
+    rebooking.value = ''; draftReplanning.value = ''; rebookMessage.value = ''
     const time = departure.value ? Math.floor(new Date(departure.value).getTime() / 1000) : epoch()
     journey.value = null
     journeyOptions.value = []
@@ -220,6 +251,7 @@ async function replan(booking: string) {
     const disruption = disruptions.value[booking]
     if (!disruption) return
     rebooking.value = booking
+    draftReplanning.value = ''
     rebookMessage.value = ''
     journey.value = null; journeyOptions.value = []
     origin.value = disruption.originId; destination.value = disruption.destinationId
@@ -229,6 +261,12 @@ async function replan(booking: string) {
     selectedObjective.value = 'EARLIEST_ARRIVAL'
     journey.value = options[0]?.journey ?? null
     if (!options.length) rebookMessage.value = 'No available alternative'
+  })
+}
+async function checkSeats(id: string) {
+  await run(async () => {
+    const result = await api.request<{state: string; availableSeats: number}>('/trips/' + id + '/availability')
+    checkedSeats.value[id] = result.state + ' · ' + result.availableSeats
   })
 }
 async function askRebook(booking: string) {
@@ -245,6 +283,46 @@ function publicCategory(category: string) {
 function selectJourney(option: JourneyOption) {
   selectedObjective.value = option.objective
   journey.value = option.journey
+}
+async function startDraft() {
+  if (!rebooking.value || !journey.value) return
+  const tripIds = journey.value.legs.flatMap(l => l.tripId ? [l.tripId] : [])
+  await run(async () => {
+    const path = draftReplanning.value ? '/replacement-drafts/' + draftReplanning.value + '/replan' :
+      '/bookings/' + encodeURIComponent(rebooking.value) + '/replacement-drafts'
+    await api.request(path, 'POST', { tripIds })
+    rebooking.value = ''; draftReplanning.value = ''; rebookMessage.value = ''
+    await refresh(); tab.value = 'My bookings'
+  })
+}
+async function replanRemaining(draft: Draft) {
+  await run(async () => {
+    const result = await api.request<{origin: string; destination: string; options: JourneyOption[]}>(
+      '/replacement-drafts/' + draft.id + '/remaining')
+    rebooking.value = draft.originalBookingId
+    draftReplanning.value = draft.id
+    origin.value = result.origin; destination.value = result.destination
+    departure.value = ''; journeyOptions.value = result.options
+    selectedObjective.value = 'EARLIEST_ARRIVAL'
+    journey.value = result.options[0]?.journey ?? null
+    rebookMessage.value = result.options.length ? '' : 'No available alternative'
+    tab.value = 'Journey planner'
+  })
+}
+async function confirmDraft(draft: Draft, position: number) {
+  await run(async () => {
+    const key = draft.id + ':' + position
+    try {
+      await api.request('/replacement-drafts/' + draft.id + '/legs/' + position + '/confirm', 'POST', { tripId: draft.legs.find(l => l.position === position)?.tripId, seat: draftSelection.value[key] })
+    } catch (error) {
+      await refresh()
+      throw error
+    }
+    await refresh()
+  })
+}
+async function closeDraft(id: string) {
+  await run(async () => { await api.request('/replacement-drafts/' + id + '/close', 'POST'); await refresh() })
 }
 async function book() {
   await run(async () => {
@@ -359,9 +437,11 @@ onMounted(() => { error.value = '' })
         <div class="eyebrow">Transit workspace</div>
         <h1>{{ t(tab) }}</h1>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <button v-if="tripCursor && ['Overview', 'My bookings', 'Operations'].includes(tab)" class="secondary"
+          :disabled="busy" @click="loadMoreTrips">{{ busy ? t('Loading') : t('Load more trips') }}</button>
         <template v-if="tab === 'Overview'">
           <div class="grid">
-            <section class="card"><span class="metric">{{ trips.length }}</span><h2>Upcoming trips</h2></section>
+            <section class="card"><span class="metric">{{ trips.length }}{{ tripCursor ? ' +' : '' }}</span><h2>Upcoming trips</h2></section>
             <section class="card"><span class="metric">{{ stops.length }}</span><h2>Stops</h2></section>
             <section class="card"><span class="metric">{{ notices.length }}</span><h2>Service notices</h2></section>
           </div>
@@ -429,13 +509,31 @@ onMounted(() => { error.value = '' })
                 <div><strong>{{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }}</strong>
                   <small>{{ leg.tripId ? t('Shuttle') : t('Walk') }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}</small>
                 </div>
-                <button v-if="leg.tripId && account?.role === 'PASSENGER'" class="secondary" type="button"
+                <button v-if="leg.tripId && account?.role === 'PASSENGER' && !rebooking" class="secondary" type="button"
                   @click="selectedTrip = leg.tripId; seat = 1; tab = 'My bookings'">{{ t('Book') }}</button>
               </li>
             </ol>
+            <button v-if="rebooking && journey.legs.some(l => l.tripId)" :disabled="busy" @click="startDraft">{{ t(draftReplanning ? 'Update remaining' : 'Start replacement') }}</button>
           </div>
         </section>
         <template v-if="tab === 'My bookings'">
+          <section v-for="draft in drafts" :key="draft.id" class="card">
+            <h2>{{ t('Replacement progress') }}</h2>
+            <p>{{ t('Closing keeps confirmed reservations.') }}</p>
+            <div v-for="leg in draft.legs" :key="leg.position" class="row">
+              <div><strong>{{ leg.position + 1 }} · {{ leg.tripId }}</strong>
+                <small>{{ leg.bookingId ? leg.bookingState + ' · ' + t('Seat') + ' ' + leg.seat : t('Awaiting confirmation') }}</small></div>
+              <div v-if="!leg.bookingId && draft.legs.find(l => !l.bookingId)?.position === leg.position" class="actions">
+                <label>{{ t('Seat') }}<select v-model.number="draftSelection[draft.id + ':' + leg.position]">
+                  <option v-for="number in draftSeats[draft.id + ':' + leg.position]" :key="number" :value="number">{{ number }}</option>
+                </select></label>
+                <button :disabled="busy || !draftSeats[draft.id + ':' + leg.position]?.length" @click="confirmDraft(draft, leg.position)">{{ t('Confirm segment') }}</button>
+                <small v-if="!draftSeats[draft.id + ':' + leg.position]?.length">{{ t('No seats available') }}</small>
+              </div>
+            </div>
+            <button v-if="draft.legs.some(l => !l.bookingId)" class="secondary" :disabled="busy" @click="replanRemaining(draft)">{{ t('Replan remaining') }}</button>
+            <button class="secondary" :disabled="busy" @click="closeDraft(draft.id)">{{ t('Close replacement') }}</button>
+          </section>
           <section class="card"><h2>{{ t('Reserve a seat') }}</h2>
             <form @submit.prevent="book" class="fields">
               <label>{{ t('Trip') }}<select v-model="selectedTrip" aria-label="Trip" required><option disabled value="">{{ t('Select a trip') }}</option>
@@ -578,7 +676,19 @@ onMounted(() => { error.value = '' })
               · {{ displayTime(answer.resolution.departure) }} · {{ answer.resolution.zone }}
             </p>
             <p v-for="notice in answer.notices" :key="notice.id">{{ notice.body }}</p>
-            <p v-if="answer.journey">Earliest arrival {{ displayTime(answer.journey.arrival) }}</p>
+            <div v-for="option in answer.recommendations ?? []" :key="option.objective" class="card">
+              <h3>{{ t(option.objective === 'EARLIEST_ARRIVAL' ? 'Earliest arrival' : 'Fewest transfers') }}</h3>
+              <p>{{ t('Arrival') }} {{ displayTime(option.arrival) }} · {{ option.transfers }} {{ t('Transfers') }}</p>
+              <ol>
+                <li v-for="(leg, index) in option.legs" :key="index">
+                  {{ stopLabel(leg.origin) }} → {{ stopLabel(leg.destination) }} · {{ displayTime(leg.departure) }} – {{ displayTime(leg.arrival) }}
+                  <small>{{ leg.tripId || t('Walk') }} · {{ leg.state }} {{ leg.availableSeats ?? '' }}</small>
+                  <button v-if="leg.tripId" class="secondary" :disabled="busy" @click="checkSeats(leg.tripId)">{{ t('Check seats') }}</button>
+                  <small v-if="leg.tripId && checkedSeats[leg.tripId]">{{ checkedSeats[leg.tripId] }}</small>
+                </li>
+              </ol>
+            </div>
+            <p v-if="answer.journey && !answer.recommendations?.length">{{ t('Earliest arrival') }} {{ displayTime(answer.journey.arrival) }}</p>
             <div v-for="trip in answer.sources" :key="trip.id" class="row">{{ stopLabel(trip.originId) }} → {{ stopLabel(trip.destinationId) }} · {{ displayTime(trip.departure) }}</div>
           </div>
         </section>

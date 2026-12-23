@@ -24,10 +24,17 @@ schemas = {
     "AccountRequest": obj(username=string, password=string, role={"type": "string", "enum": ["PASSENGER", "OBSERVER", "INSPECTOR"]}),
     "Stop": obj(id=string, name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
     "StopRequest": obj(name=string, latitude=nullable({"type": "number"}), longitude=nullable({"type": "number"})),
+    "TripCursor": obj(departure=integer, id=string),
+    "TripPage": obj(items=array(ref("Trip")), next=nullable(ref("TripCursor"))),
     "Trip": obj(id=string, originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "TripRequest": obj(originId=string, destinationId=string, departure=integer, arrival=integer, capacity=integer, vehicle=string),
     "Booking": obj(id=string, tripId=string, seat=integer, state=string),
     "Disruption": obj(bookingId=string, tripId=string, originId=string, destinationId=string, departure=integer, category=string, reason=string, cancelledAt=integer),
+    "DraftRequest": obj(tripIds={**array(string), "minItems": 1, "maxItems": 16}),
+    "ConfirmLegRequest": obj(tripId=string, seat=integer),
+    "DraftLeg": obj(position=integer, tripId=string, bookingId=nullable(string), bookingState=nullable(string), seat=nullable(integer)),
+    "Remaining": obj(origin=string, destination=string, departure=integer, options=array(ref("JourneyOption"))),
+    "Draft": obj(id=string, originalBookingId=string, closed=boolean, legs=array(ref("DraftLeg"))),
     "BookingRequest": obj(tripId=string, seat=integer, requestKey=string),
     "Ticket": obj(code=string, expiresAt=integer),
     "BoardRequest": obj(tripId=string, code=string),
@@ -43,7 +50,10 @@ schemas = {
                         originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string), bookingId=nullable(string)),
                  "required": ["question", "allowExternal"]},
     "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string)),
-    "Answer": obj(text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
+    "Evidence": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer,
+                    state=string, availableSeats=nullable(integer)),
+    "Recommendation": obj(objective=string, transfers=integer, arrival=integer, legs=array(ref("Evidence"))),
+    "Answer": obj(recommendations=array(ref("Recommendation")), text=string, sources=array(ref("Trip")), provider=string, journey=nullable(ref("Journey")), notices=array(ref("Notice")), resolution=nullable(ref("Resolution"))),
     "TripCancellation": obj(tripId=string, reason=string, createdAt=integer, category=string),
     "TripCancelRequest": {**obj(reason=string, category={"type": "string", "enum": ["VEHICLE", "WEATHER", "OPERATIONS", "OTHER"]}), "required": ["reason"]},
     "Availability": obj(state=string, availableSeats=integer, seats=array(integer)),
@@ -111,6 +121,11 @@ endpoint("/inspectors", "get", array(ref("Account")), role="DISPATCHER")
 endpoint("/stops", "get", array(ref("Stop")))
 endpoint("/stops/{id}/aliases", "post", body="AliasRequest", role="DISPATCHER")
 endpoint("/stops", "post", body="StopRequest", role="DISPATCHER")
+endpoint("/trips/page", "get", ref("TripPage"), query=(("from", integer),))
+paths["/api/trips/page"]["get"]["parameters"] += [
+    {"name": name, "in": "query", "required": False, "schema": schema}
+    for name, schema in [("afterDeparture", integer), ("afterId", string),
+                          ("limit", {"type": "integer", "minimum": 1, "maximum": 200, "default": 100})]]
 endpoint("/trips", "get", array(ref("Trip")), query=(("from", integer),))
 endpoint("/trips", "post", body="TripRequest", role="DISPATCHER")
 endpoint("/trip-cancellations", "get", array(ref("TripCancellation")))
@@ -126,6 +141,12 @@ endpoint("/bookings", "get", array(ref("Booking")), role="PASSENGER")
 endpoint("/bookings", "post", ref("Booking"), "BookingRequest", role="PASSENGER")
 endpoint("/bookings/disruptions", "get", array(ref("Disruption")), role="PASSENGER")
 endpoint("/bookings/{id}/alternatives", "get", array(ref("JourneyOption")), role="PASSENGER")
+endpoint("/replacement-drafts", "get", array(ref("Draft")), role="PASSENGER")
+endpoint("/bookings/{id}/replacement-drafts", "post", ref("Draft"), "DraftRequest", role="PASSENGER")
+endpoint("/replacement-drafts/{id}/legs/{position}/confirm", "post", ref("Draft"), "ConfirmLegRequest", role="PASSENGER")
+endpoint("/replacement-drafts/{id}/remaining", "get", ref("Remaining"), role="PASSENGER")
+endpoint("/replacement-drafts/{id}/replan", "post", ref("Draft"), "DraftRequest", role="PASSENGER")
+endpoint("/replacement-drafts/{id}/close", "post", ref("Draft"), role="PASSENGER")
 endpoint("/bookings/{id}", "delete", role="PASSENGER")
 endpoint("/bookings/{id}/ticket", "post", ref("Ticket"), role="PASSENGER")
 endpoint("/board", "post", body="BoardRequest", role="INSPECTOR")

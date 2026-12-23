@@ -36,6 +36,9 @@ class TransitController {
     record LoginRequest(@NotBlank @Size(max=80) String username, @NotBlank @Size(max=128) String password) {}
     record BookingRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat,
                           @NotBlank @Size(max=100) String requestKey) {}
+    record DraftRequest(@jakarta.validation.constraints.NotEmpty @Size(max=16)
+                        List<@NotBlank @Size(max=36) String> tripIds) {}
+    record ConfirmLegRequest(@NotBlank @Size(max=36) String tripId, @Min(1) @Max(100) int seat) {}
     record AliasRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp="en|zh-CN|ja") String language,
                         @NotBlank @Size(max=100) String alias) {}
     record StopRequest(@NotBlank @Size(max=100) String name, Double latitude, Double longitude) {}
@@ -50,6 +53,8 @@ class TransitController {
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
+    private final RebookingService rebooking;
+    private final ClientAddress clientAddress;
     private final StopNames stopNames;
     private final ScheduleImport imports;
     private final IncidentService incidents;
@@ -61,7 +66,9 @@ class TransitController {
     private final JourneyPlanner planner;
     private final AssistantService assistant;
 
-    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames) {
+    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames, ClientAddress clientAddress, RebookingService rebooking) {
+        this.rebooking = rebooking;
+        this.clientAddress = clientAddress;
         this.stopNames = stopNames;
         this.imports = imports;
         this.incidents = incidents;
@@ -79,7 +86,7 @@ class TransitController {
 
     @PostMapping("/login")
     AuthService.Login login(@Valid @RequestBody LoginRequest input, HttpServletRequest request) {
-        return auth.login(input.username(), input.password(), request.getRemoteAddr());
+        return auth.login(input.username(), input.password(), clientAddress.resolve(request));
     }
 
     @PostMapping("/logout")
@@ -191,6 +198,17 @@ class TransitController {
         return transit.trips(from, from + 172800);
     }
 
+    @GetMapping("/trips/page")
+    TransitService.TripPage tripPage(@RequestParam long from, @RequestParam(required=false) Long afterDeparture,
+            @RequestParam(required=false) String afterId, @RequestParam(defaultValue="100") int limit) {
+        if (from < 0 || from > 4102444800L || limit < 1 || limit > 200 ||
+            (afterDeparture == null) != (afterId == null) ||
+            (afterId != null && (afterId.isBlank() || afterId.length() > 36 ||
+                afterDeparture < from || afterDeparture > from+172800)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return transit.tripPage(from,afterDeparture,afterId,limit);
+    }
+
     @GetMapping("/journeys")
     JourneyPlanner.Journey journey(@RequestParam String origin, @RequestParam String destination, @RequestParam long departure) {
         if (departure < 0 || departure > 4102444800L) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -222,6 +240,39 @@ class TransitController {
     @GetMapping("/bookings/{id}/alternatives") @PreAuthorize("hasRole('PASSENGER')")
     List<JourneyPlanner.JourneyOption> alternatives(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
         return planner.alternatives(transit.disruption(account.id(), id));
+    }
+
+    @GetMapping("/replacement-drafts") @PreAuthorize("hasRole('PASSENGER')")
+    List<RebookingService.Draft> drafts(@AuthenticationPrincipal AuthService.Account account) {
+        return rebooking.list(account.id());
+    }
+
+    @PostMapping("/bookings/{id}/replacement-drafts") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft draft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                 @Valid @RequestBody DraftRequest request) {
+        return rebooking.create(account.id(),id,request.tripIds());
+    }
+
+    @PostMapping("/replacement-drafts/{id}/legs/{position}/confirm") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft confirmLeg(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                     @PathVariable int position, @Valid @RequestBody ConfirmLegRequest request) {
+        return rebooking.confirm(account.id(),id,position,request.tripId(),request.seat());
+    }
+
+    @GetMapping("/replacement-drafts/{id}/remaining") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Remaining remaining(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return rebooking.remaining(account.id(),id);
+    }
+
+    @PostMapping("/replacement-drafts/{id}/replan") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft replanDraft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id,
+                                       @Valid @RequestBody DraftRequest request) {
+        return rebooking.replan(account.id(),id,request.tripIds());
+    }
+
+    @PostMapping("/replacement-drafts/{id}/close") @PreAuthorize("hasRole('PASSENGER')")
+    RebookingService.Draft closeDraft(@AuthenticationPrincipal AuthService.Account account, @PathVariable String id) {
+        return rebooking.close(account.id(),id);
     }
 
     @DeleteMapping("/bookings/{id}")

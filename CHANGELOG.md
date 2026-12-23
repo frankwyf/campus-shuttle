@@ -2,7 +2,14 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
-## 0.5.0 candidate
+## 0.6.0 candidate
+
+- Resume multi-leg replacement confirmations across sessions with account-scoped drafts.
+- Page the timetable and measure actual MySQL planner and list queries.
+- Show verifiable multilingual journey recommendations and current seat checks.
+- Validate trusted proxy addresses and normal-profile recovery in the pilot drill.
+
+## 0.5.0
 
 - Enforce account and sharing revocation, and separate public cancellation categories from dispatch notes.
 - Add a TLS pilot deployment and isolated MySQL recovery and rollback drills.

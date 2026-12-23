@@ -24,8 +24,16 @@ class AssistantService {
             this(question, allowExternal, language, origin, destination, departure, zone, null);
         }
     }
+    record Evidence(String tripId, String origin, String destination, long departure, long arrival,
+                    String state, Integer availableSeats) {}
+    record Recommendation(String objective, int transfers, long arrival, List<Evidence> legs) {}
     record Answer(String text, List<TransitService.Trip> sources, String provider,
-                  JourneyPlanner.Journey journey, List<TransitService.Notice> notices, AssistantIntent.Resolution resolution) {
+                  JourneyPlanner.Journey journey, List<TransitService.Notice> notices, AssistantIntent.Resolution resolution,
+                  List<Recommendation> recommendations) {
+        Answer(String text, List<TransitService.Trip> sources, String provider, JourneyPlanner.Journey journey,
+               List<TransitService.Notice> notices, AssistantIntent.Resolution resolution) {
+            this(text,sources,provider,journey,notices,resolution,List.of());
+        }
         Answer(String text, List<TransitService.Trip> sources, String provider, JourneyPlanner.Journey journey,
                List<TransitService.Notice> notices) { this(text, sources, provider, journey, notices, null); }
     }
@@ -66,6 +74,17 @@ class AssistantService {
         return lang.equals("ja") ? ja : lang.equals("zh-CN") ? zh : en;
     }
 
+    private List<Recommendation> evidence(List<JourneyPlanner.JourneyOption> options) {
+        var availability = new HashMap<String, TransitService.Availability>();
+        return options.stream().map(option -> new Recommendation(option.objective(),option.transfers(),
+            option.journey().arrival(),option.journey().legs().stream().map(leg -> {
+                var seats = leg.tripId() == null ? null :
+                    availability.computeIfAbsent(leg.tripId(),transit::availability);
+                return new Evidence(leg.tripId(),leg.origin(),leg.destination(),leg.departure(),leg.arrival(),
+                    seats == null ? "WALK" : seats.state(),seats == null ? null : seats.availableSeats());
+            }).toList())).toList();
+    }
+
     Answer answer(Question question, String account) {
         String query = question.question().toLowerCase(Locale.ROOT);
         String lang = question.language();
@@ -86,7 +105,7 @@ class AssistantService {
             return new Answer(journey == null ? say(lang, "No replacement is available.", "暂无可预约的替代方案。", "予約可能な代替便がありません。") :
                 say(lang, "Review the replacement and confirm each seat in My bookings.", "请在我的预约中查看改乘方案并逐段确认座位。",
                     "予約一覧で代替経路を確認し、区間ごとに座席を確定してください。"),
-                sources, "planner", journey, List.of(), resolution);
+                sources, "planner", journey, List.of(), resolution, evidence(options));
         }
         var matches = names.match(query, lang);
         var resolution = intents.resolve(question, query, lang, matches);
@@ -111,8 +130,13 @@ class AssistantService {
                 List.of(), "guide", null, List.of(), resolution);
         long now = resolution.departure();
         JourneyPlanner.Journey journey = null;
+        List<Recommendation> recommendations = List.of();
         if (resolution.intent().equals("journey")) {
-            try { journey = planner.plan(resolution.origin(), resolution.destination(), now); }
+            try {
+                var options = planner.options(resolution.origin(), resolution.destination(), now);
+                journey = options.getFirst().journey();
+                recommendations = evidence(options);
+            }
             catch (ResponseStatusException error) {
                 if (error.getStatusCode().value() != 404) throw error;
                 return new Answer(say(lang, "No journey is available in the next 48 hours.",
@@ -128,10 +152,10 @@ class AssistantService {
             say(lang, "The planner found an earliest-arrival journey. Review each leg below.",
                 "已找到最早到达的路线，请查看各段时刻。", "最早到着の経路が見つかりました。各区間をご確認ください。") :
             say(lang, "Here are the next matching timetable entries.", "以下是匹配的近期班次。", "直近の該当便です。");
-        if (!question.allowExternal() || apiKey.isBlank() || model.isBlank() || facts.isEmpty()) return new Answer(fallback, facts, "timetable", journey, List.of(), resolution);
+        if (!question.allowExternal() || apiKey.isBlank() || model.isBlank() || facts.isEmpty()) return new Answer(fallback, facts, "timetable", journey, List.of(), resolution, recommendations);
         if (!allowModel(account) || !budget.acquireModel()) {
             metrics.modelFallback();
-            return new Answer(fallback, facts, "timetable", journey, List.of(), resolution);
+            return new Answer(fallback, facts, "timetable", journey, List.of(), resolution, recommendations);
         }
         try {
             var trips = facts.stream().map(t -> Map.of("id", t.id(), "origin", t.originId(), "destination", t.destinationId(),
@@ -152,13 +176,13 @@ class AssistantService {
                     List.of("concise", "detailed").contains(selection.style()) && expected.equals(selection.tripIds())) {
                     String text = selection.style().equals("detailed") ? fallback + " " +
                         say(lang, "Times and stops are taken from the timetable below.", "下方时刻和站点来自班表。", "以下の時刻と停留所は時刻表に基づきます。") : fallback;
-                    return new Answer(text, facts, "model", journey, List.of(), resolution);
+                    return new Answer(text, facts, "model", journey, List.of(), resolution, recommendations);
                 }
             }
         } catch (Exception unavailable) {
             // Keep the deterministic timetable response.
         } finally { budget.releaseModel(); }
         metrics.modelFallback();
-        return new Answer(fallback, facts, "timetable", journey, List.of(), resolution);
+        return new Answer(fallback, facts, "timetable", journey, List.of(), resolution, recommendations);
     }
 }
