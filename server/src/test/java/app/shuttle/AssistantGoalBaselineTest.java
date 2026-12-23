@@ -40,12 +40,16 @@ class AssistantGoalBaselineTest {
                 from.equals(shared) ? List.of("a", "b") : List.of("a")),
                 new StopNames.Match(query.indexOf(destination), destination, List.of("c")));
             long start = System.nanoTime();
-            var result = parser.resolve(new AssistantService.Question(c.question(), false, c.language()), query, c.language(), matches);
+            var result = parser.resolve(new AssistantService.Question(c.question(), false, c.language(), null, null, null, c.zone()), query, c.language(), matches);
             elapsed.add(System.nanoTime() - start);
             boolean correct = c.expected().equals("clarify") ? result.intent().equals("clarify") :
-                result.intent().equals("journey") && c.epoch().equals(result.departure());
+                result.intent().equals("journey") && c.epoch().equals(
+                    c.expected().equals("arrive") ? result.arriveBy() : result.departure());
             String key = c.language() + "/" + c.split();
             counts.merge(key + "/total", 1, Integer::sum);
+            assertThat(correct).as(c.id() + " " + c.question()).isTrue();
+            if (c.expected().equals("arrive")) assertThat(result.arriveBy()).isEqualTo(c.epoch());
+            if (c.expected().equals("fewest")) assertThat(result.objective()).isEqualTo("FEWEST_TRANSFERS");
             if (correct) counts.merge(key + "/correct", 1, Integer::sum);
             results.add(Map.of("id", c.id(), "intent", result.intent(), "correct", correct,
                 "departure", result.departure() == null ? "unset" : result.departure().toString()));

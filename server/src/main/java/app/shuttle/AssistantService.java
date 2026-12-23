@@ -86,7 +86,7 @@ class AssistantService {
     }
 
     Answer answer(Question question, String account) {
-        String query = question.question().toLowerCase(Locale.ROOT);
+        String query = java.text.Normalizer.normalize(question.question(), java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
         String lang = question.language();
         if (lang == null) {
             boolean kana = query.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HIRAGANA ||
@@ -134,6 +134,12 @@ class AssistantService {
         if (resolution.intent().equals("journey")) {
             try {
                 var options = planner.options(resolution.origin(), resolution.destination(), now);
+                if (resolution.arriveBy() != null)
+                    options = options.stream().filter(o -> o.journey().arrival() <= resolution.arriveBy()).toList();
+                if (options.isEmpty())
+                    return new Answer(say(lang, "No journey meets the arrival deadline.", "没有符合到达期限的路线。",
+                        "到着期限を満たす経路がありません。"), List.of(), "planner", null, List.of(), resolution);
+                if ("FEWEST_TRANSFERS".equals(resolution.objective())) options = options.reversed();
                 journey = options.getFirst().journey();
                 recommendations = evidence(options);
             }

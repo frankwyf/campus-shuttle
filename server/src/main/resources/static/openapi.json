@@ -3703,6 +3703,43 @@
                 "type": "null"
               }
             ]
+          },
+          "arriveBy": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -3710,7 +3747,11 @@
           "origin",
           "destination",
           "departure",
-          "zone"
+          "zone",
+          "arriveBy",
+          "objective",
+          "clarification",
+          "candidates"
         ],
         "additionalProperties": false
       },

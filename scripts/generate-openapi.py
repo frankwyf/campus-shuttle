@@ -49,7 +49,7 @@ schemas = {
     "Question": {**obj(question=string, allowExternal=boolean, language={"type": "string", "enum": ["en", "zh-CN", "ja"]},
                         originId=nullable(string), destinationId=nullable(string), departure=nullable(integer), zone=nullable(string), bookingId=nullable(string)),
                  "required": ["question", "allowExternal"]},
-    "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string)),
+    "Resolution": obj(intent=string, origin=nullable(string), destination=nullable(string), departure=nullable(integer), zone=nullable(string), arriveBy=nullable(integer), objective=nullable(string), clarification=nullable(string), candidates=array(string)),
     "Evidence": obj(tripId=nullable(string), origin=string, destination=string, departure=integer, arrival=integer,
                     state=string, availableSeats=nullable(integer)),
     "Recommendation": obj(objective=string, transfers=integer, arrival=integer, legs=array(ref("Evidence"))),

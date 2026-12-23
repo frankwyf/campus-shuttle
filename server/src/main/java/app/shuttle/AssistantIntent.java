@@ -7,7 +7,16 @@ import org.springframework.stereotype.Component;
 
 @Component
 class AssistantIntent {
-    record Resolution(String intent, String origin, String destination, Long departure, String zone) {}
+    record Resolution(String intent, String origin, String destination, Long departure, String zone,
+                      Long arriveBy, String objective, String clarification, List<String> candidates) {
+        Resolution(String intent, String origin, String destination, Long departure, String zone) {
+            this(intent, origin, destination, departure, zone, null, null, null, List.of());
+        }
+        Resolution(String intent, String origin, String destination, Long departure, String zone,
+                   Long arriveBy, String objective, String clarification) {
+            this(intent, origin, destination, departure, zone, arriveBy, objective, clarification, List.of());
+        }
+    }
     private static final Pattern CLOCK = Pattern.compile("(?<![0-9])[0-2]?[0-9]:[0-5][0-9](?![0-9])");
     private static final Pattern OFFSET = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?(?:Z|[+-][0-9]{2}:[0-9]{2})", Pattern.CASE_INSENSITIVE);
     private final Clock clock;
@@ -18,8 +27,13 @@ class AssistantIntent {
     Resolution resolve(AssistantService.Question input, String query, String lang, List<StopNames.Match> matches) {
         if (input.originId() == null && input.destinationId() == null &&
             (matches.stream().anyMatch(m -> m.ids().size() != 1) || matches.size() > 2))
-            return new Resolution("clarify", null, null, null, null);
-        Long time = input.departure();
+            return new Resolution("clarify", null, null, null, input.zone(), null, null, "stop",
+                matches.stream().filter(m -> m.ids().size() > 1).flatMap(m -> m.ids().stream())
+                    .distinct().limit(8).toList());
+        var goalTime = new GoalTime(clock).resolve(input, query);
+        if (goalTime.clarification() != null)
+            return new Resolution("clarify", null, null, null, input.zone(), null, null, goalTime.clarification());
+        Long time = goalTime.departure() != null ? goalTime.departure() : input.departure();
         String zone = input.zone();
         try {
             if (zone != null) ZoneId.of(zone);
@@ -42,7 +56,7 @@ class AssistantIntent {
         if (origin != null || destination != null) {
             if (origin == null || destination == null || origin.equals(destination))
                 return new Resolution("clarify", null, null, time, zone);
-            return new Resolution("journey", origin, destination, time, zone);
+            return new Resolution("journey", origin, destination, time, zone, goalTime.arriveBy(), goalTime.objective(), null);
         }
         if (matches.size() == 2) {
             var a = matches.getFirst(); var b = matches.getLast();
@@ -56,7 +70,7 @@ class AssistantIntent {
                 (between.equals("発") && suffix.startsWith("行き"));
             if (!forward && !reverse) return new Resolution("clarify", null, null, time, zone);
             return new Resolution("journey", (reverse ? b : a).ids().getFirst(),
-                (reverse ? a : b).ids().getFirst(), time, zone);
+                (reverse ? a : b).ids().getFirst(), time, zone, goalTime.arriveBy(), goalTime.objective(), null);
         }
         if (matches.size() == 1) {
             var m = matches.getFirst();
