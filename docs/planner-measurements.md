@@ -46,7 +46,10 @@ reports successful throughput and successful P50/P95/P99 separately from 429,
 other HTTP errors and connection failures. The output includes query plans,
 container memory, JVM heap information where available and runner details.
 
-CI uploads the aggregate `synthetic-mysql-benchmark` artifact. Compare runs
+The drill also builds v0.5.0 and runs baseline and candidate read-only
+queries sequentially on the same seeded database, fixed departure and runner.
+The separate import runs exercise candidate writes under load. CI uploads the
+aggregate `synthetic-mysql-benchmark` artifact. Compare runs
 with matching hardware and seeds. A high rejection rate signals the configured
 planning budget. These results do not establish production capacity. The
 existing query and scheduling strategy remains in use until a measured change

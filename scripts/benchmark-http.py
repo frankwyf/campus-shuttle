@@ -21,6 +21,7 @@ p.add_argument("--workers", type=int, default=4)
 p.add_argument("--seed", type=int, default=42)
 p.add_argument("--passes", type=int, default=2, help="First pass and repeated queries")
 p.add_argument("--departure-offset", type=int, default=0, help="Seconds after now")
+p.add_argument("--departure-epoch", type=int, help="Fixed departure for paired baseline comparisons")
 p.add_argument("--import-csv", type=Path, help="Optional synthetic CSV to confirm concurrently")
 args = p.parse_args()
 if not 1 <= args.workers <= 32 or not 1 <= args.queries <= 10000 or not 1 <= args.passes <= 5 or not 0 <= args.departure_offset <= 172800:
@@ -31,7 +32,7 @@ with urlopen(Request(args.base + "/login", data=data, headers={"Content-Type": "
     token = json.load(r)["token"]
 rng = random.Random(args.seed)
 destinations = [rng.randrange(1, 100) for _ in range(args.queries)]
-departure = int(time.time()) + args.departure_offset
+departure = args.departure_epoch if args.departure_epoch is not None else int(time.time()) + args.departure_offset
 import_payload = None
 if args.import_csv:
     def post(path, body, bearer=None):
@@ -78,7 +79,7 @@ for mode in ("journeys", "journeys/options"):
                 results = list(pool.map(query, destinations))
         elapsed = time.perf_counter() - start
         print(json.dumps({"mode": mode, "seed": args.seed, "pass": run + 1,
-            "workers": args.workers, "queries": args.queries, "departureOffset": args.departure_offset,
+            "workers": args.workers, "queries": args.queries, "departureOffset": args.departure_offset, "departureEpoch": departure,
             "concurrentImport": bool(import_payload and mode == "journeys" and run == 0),
             "importResults": overlap,
             **summarize(results, elapsed),

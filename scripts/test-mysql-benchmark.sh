@@ -30,17 +30,34 @@ export SHUTTLE_DB_USER=shuttle SHUTTLE_DB_PASSWORD="$MYSQL_PASSWORD" SPRING_PROF
 export SHUTTLE_DB_URL="jdbc:mysql://127.0.0.1:$dbport/shuttle?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
 export SHUTTLE_DEMO_PASSWORD=synthetic-benchmark-password SHUTTLE_BENCH_PASSWORD=synthetic-benchmark-password
 export BENCH_BASE="http://127.0.0.1:$port/api"
-java -jar "$jar" --server.address=127.0.0.1 "--server.port=$port" > "$tmp/api.log" 2>&1 & pid=$!
-ready=false
-for i in $(seq 1 90); do
-  if curl -fsS "$BENCH_BASE/ready" >/dev/null 2>&1; then ready=true; break; fi
-  kill -0 "$pid" 2>/dev/null || { tail -15 "$tmp/api.log"; exit 1; }
-  sleep 1
-done
-[ "$ready" = true ] || exit 1
+# Build the published baseline from its immutable tag on the same runner.
+mkdir "$tmp/baseline"
+git -C "$repo" archive v0.5.0 server | tar -x -C "$tmp/baseline"
+(cd "$tmp/baseline/server" && bash "$repo/scripts/retry-maven.sh" -B -ntp -DskipTests package > "$tmp/baseline-build.log" 2>&1) ||
+  { tail -20 "$tmp/baseline-build.log"; exit 1; }
+baseline="$tmp/baseline/server/target/campus-shuttle-api-0.5.0.jar"
+start_api() {
+  local artifact=$1
+  if [ "$artifact" = "$baseline" ]; then
+    SPRING_FLYWAY_ENABLED=false java -Xms512m -Xmx1024m -jar "$artifact" --server.address=127.0.0.1 "--server.port=$port" > "$tmp/api.log" 2>&1 &
+  else
+    java -Xms512m -Xmx1024m -jar "$artifact" --server.address=127.0.0.1 "--server.port=$port" > "$tmp/api.log" 2>&1 &
+  fi
+  pid=$!
+  local ready=false
+  for i in $(seq 1 90); do
+    if curl -fsS "$BENCH_BASE/ready" >/dev/null 2>&1; then ready=true; break; fi
+    kill -0 "$pid" 2>/dev/null || { tail -15 "$tmp/api.log"; return 1; }
+    sleep 1
+  done
+  [ "$ready" = true ]
+}
+stop_api() { kill "$pid"; wait "$pid" || true; pid=; }
+start_api "$jar"
 sql() { docker exec "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot shuttle -N -e "$1"' sh "$1"; }
 {
   echo "Synthetic seed 42, MySQL 8.4, single JVM, 4/8/16 workers, two passes"
+  echo "JVM heap: -Xms512m -Xmx1024m; warmup: 16 queries, 4 workers per version"
   uname -smr
   java -version 2>&1
   sql "SELECT VERSION()"
@@ -56,6 +73,20 @@ for scenario in dense cross-day; do
        INSERT INTO seat_claims(trip_id,seat_number,booking_id) SELECT trip_id,seat_number,id FROM bookings WHERE id LIKE 'bench-b%';"
   docker exec -i "$name" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot shuttle -N' < "$repo/scripts/benchmark-planner-plans.sql" > "$output/$scenario-explain.txt"
   python3 "$repo/scripts/benchmark-list.py" > "$output/$scenario-list.json"
+  # Compare read-only queries against the same seeded database and departure.
+  # Restart each version sequentially to keep the JVM resource budget equal.
+  departure=$(date +%s)
+  stop_api
+  for version in baseline candidate; do
+    if [ "$version" = baseline ]; then start_api "$baseline"; else start_api "$jar"; fi
+    python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers 4 --queries 16 \
+      --passes 1 --departure-epoch "$departure" > /dev/null
+    for workers in 4 8 16; do
+      python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 \
+        --passes 2 --departure-epoch "$departure" > "$output/$scenario-$version-$workers.jsonl"
+    done
+    if [ "$version" = baseline ]; then stop_api; fi
+  done
   for workers in 4 8 16; do
     python3 "$repo/scripts/benchmark-import-fixture.py" "$scenario-$workers" > "$tmp/import.csv"
     python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 --passes 2 \
