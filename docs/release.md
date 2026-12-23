@@ -26,16 +26,25 @@ The inventory covers packaged Java libraries, npm packages and hosted Dart packa
 
 ## Showcase
 
-Configure GitHub Pages to use Actions and manually run the Publish showcase workflow on `main` after approving the public content. It deploys a static, synthetic planner and a product screenshot. Preview locally with `python3 scripts/build-site.py --output /tmp/campus-showcase` and serve that directory with a local HTTP server.
+Configure GitHub Pages to use Actions. After approving the public content,
+manually run Publish showcase on `main` with the released version, such as
+`0.6.0`. The workflow requires a published, non-prerelease tag at the exact
+dispatched commit. It deploys a static synthetic planner and product screenshots.
+Preview the candidate locally with
+`python3 scripts/build-site.py --output /private/path/to/preview --release-version 0.6.0`
+and serve the directory with a local HTTP server. Candidate previews can link to
+the future tag, which becomes available after release.
 
 The showcase includes a browser-only cancellation scenario, timetable references
 for fixed assistant examples, and screenshots of passenger, operations, import,
 reservation and assistant workflows. Language selection covers English, Chinese
 and Japanese. The showcase makes no API or model requests. Product guides and
-the release link use the `published` value in `project-versions.json`. The
+the release link use the `published` value in `project-versions.json` for the checked-in site. The
 `development` value controls application builds and candidate artifacts. Update
 the published value after the corresponding release exists and Pages has been
-approved. Run `python3 scripts/sync-versions.py` and review the generated changes.
+approved. The deployment can render the approved release directly from its tag
+commit. To synchronize the checked-in site afterward, update the published value,
+run `python3 scripts/sync-versions.py` and review the generated changes.
 
 ## Private candidate review
 
