@@ -17,11 +17,14 @@ class AssistantService {
     record Question(@NotBlank @Size(max=500) String question, boolean allowExternal,
                     @Pattern(regexp="en|zh-CN|ja") String language,
                     @Size(max=36) String originId, @Size(max=36) String destinationId,
-                    Long departure, @Size(max=80) String zone, @Size(max=36) String bookingId) {
+                    Long departure, @Size(max=80) String zone, @Size(max=36) String bookingId, Long arriveBy) {
         Question(String question, boolean allowExternal) { this(question, allowExternal, null, null, null, null, null, null); }
         Question(String question, boolean allowExternal, String language) { this(question, allowExternal, language, null, null, null, null, null); }
         Question(String question, boolean allowExternal, String language, String origin, String destination, Long departure, String zone) {
-            this(question, allowExternal, language, origin, destination, departure, zone, null);
+            this(question, allowExternal, language, origin, destination, departure, zone, null, null);
+        }
+        Question(String question, boolean allowExternal, String language, String origin, String destination, Long departure, String zone, String bookingId) {
+            this(question, allowExternal, language, origin, destination, departure, zone, bookingId, null);
         }
     }
     record Evidence(String tripId, String origin, String destination, long departure, long arrival,
@@ -167,8 +170,8 @@ class AssistantService {
                 .filter(java.util.Objects::nonNull).toList());
         String fallback = facts.isEmpty() ? say(lang, "No upcoming shuttle trips match this request.",
             "没有找到匹配的班次。", "該当する便がありません。") : journey != null ?
-            say(lang, "The planner found an earliest-arrival journey. Review each leg below.",
-                "已找到最早到达的路线，请查看各段时刻。", "最早到着の経路が見つかりました。各区間をご確認ください。") :
+            say(lang, "The planner found a journey. Review each leg below.",
+                "已找到行程，请查看各段时刻。", "経路が見つかりました。各区間をご確認ください。") :
             say(lang, "Here are the next matching timetable entries.", "以下是匹配的近期班次。", "直近の該当便です。");
         if (!question.allowExternal() || apiKey.isBlank() || model.isBlank() || facts.isEmpty()) return new Answer(fallback, facts, "timetable", journey, List.of(), resolution, recommendations);
         if (!allowModel(account) || !budget.acquireModel()) {

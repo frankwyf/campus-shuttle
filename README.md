@@ -75,6 +75,8 @@ For a complete synthetic timetable import and booking walkthrough, see [Schedule
 
 [v0.3.0 release notes](docs/releases/v0.3.0-en.md)
 
+[v0.7.0 candidate notes](docs/releases/v0.7.0-en.md) · [Goal and evidence guide](docs/guides/en/ai.md#time-aware-goals-and-evidence)
+
 [v0.6.0 release notes](docs/releases/v0.6.0-en.md) · [v0.4.0 pilot candidate notes](docs/releases/v0.4.0-en.md)
 
 [Disruption and rebooking](docs/guides/en/flows.md#cancellation-and-rebooking)

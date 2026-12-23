@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "http://127.0.0.1:11439"
+MODEL_DIGEST = "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7"
 KINDS = ["depart", "arrive", "fewest", "clarify"]
 SCHEMA = {"type": "object", "properties": {"kind": {"type": "string", "enum": KINDS}},
           "required": ["kind"], "additionalProperties": False}
@@ -35,6 +36,8 @@ def main():
     rules = {r["id"]: r for r in json.loads((ROOT / "evals/v070-goal-rules.json").read_text())["cases"]}
     tags = request("/api/tags")["models"]
     model = next(m for m in tags if m["name"] == args.model)
+    if args.model != "qwen3:1.7b" or model["digest"] != MODEL_DIGEST:
+        raise SystemExit("Model does not match the reviewed license and digest")
     rows = []
     cold = None
     latencies = {"full": [], "minimal": []}

@@ -33,6 +33,8 @@ Campus Shuttle 面向运营定时校园接驳服务的组织。系统将班表�
 
 [v0.6.0 发布说明](../../releases/v0.6.0-zh-CN.md)
 
+[v0.7.0 候选说明](../../releases/v0.7.0-zh-CN.md)
+
 ---
 
 [English](../en/index.md) · [简体中文](../zh-CN/index.md) · [日本語](../ja/index.md)

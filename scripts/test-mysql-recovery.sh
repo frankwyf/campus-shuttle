@@ -24,10 +24,10 @@ done
 [ "$ready" = true ] || { echo "MySQL did not become ready" >&2; exit 1; }
 dbport=$(docker port "$name" 3306/tcp | sed 's/.*://')
 mkdir "$tmp/old"
-git -C "$repo" archive v0.5.0 server | tar -x -C "$tmp/old"
+git -C "$repo" archive v0.6.0 server | tar -x -C "$tmp/old"
 (cd "$tmp/old/server" && bash "$repo/scripts/retry-maven.sh" -B -ntp -DskipTests package > "$tmp/build.log" 2>&1) ||
   { tail -15 "$tmp/build.log"; exit 1; }
-old="$tmp/old/server/target/campus-shuttle-api-0.5.0.jar"
+old="$tmp/old/server/target/campus-shuttle-api-0.6.0.jar"
 export RECOVERY_DIR="$tmp" SHUTTLE_DRILL_PASSWORD=synthetic-recovery-password
 export SHUTTLE_RUNTIME_PASSWORD=$(openssl rand -hex 24)
 export SHUTTLE_DB_USER=shuttle_migrate SHUTTLE_DB_PASSWORD="$MYSQL_PASSWORD"
@@ -94,7 +94,7 @@ start_api "$candidate"
 python3 "$repo/scripts/recovery-scenario.py" draft-restart
 stop_api
 set_database recovered
-# v0.5.0 already separates public categories from restricted notes.
+# v0.6.0 already separates public categories from restricted notes.
 sql "DELETE FROM recovered.sessions;"
 start_api "$old"
 python3 "$repo/scripts/recovery-scenario.py" rollback

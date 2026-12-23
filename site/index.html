@@ -89,12 +89,14 @@
       <p class="muted" data-i18n="assistantText">Try a fixed example of the local assistant. Facts come from the same synthetic timetable. This demo makes no model or API calls.</p>
       <div class="panel">
         <div class="tabs" aria-label="Example questions" data-i18n-aria="questionsLabel">
+          <button type="button" data-question="goal" data-i18n="goalQuestion">Plan for tomorrow morning?</button>
           <button type="button" data-question="journey" data-i18n="questionJourney">How do I reach South Hall?</button>
           <button type="button" data-question="next" data-i18n="questionNext">Next service from North Gate?</button>
           <button type="button" data-question="replacement" data-i18n="questionReplacement">Replacement for the cancelled booking?</button>
           <button type="button" data-question="none" data-i18n="questionNone">Any service after 11:40?</button>
         </div>
         <div id="answer" class="answer" aria-live="polite"></div>
+        <button id="confirm-goal" class="secondary" type="button" data-i18n="goalConfirm" hidden>Confirm 09:00</button>
       </div>
       <p class="fine" data-i18n="modelLimit">The product can optionally use a model to select known references and display styles. External explanation requires a separate opt-in.</p>
     </section>

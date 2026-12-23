@@ -19,10 +19,27 @@ final class GoalTime {
         String text = java.text.Normalizer.normalize(query, java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
         boolean tomorrow = text.contains("tomorrow") || text.contains("明天") || text.contains("明早") || text.contains("明日");
         boolean today = text.contains("today") || text.contains("今天") || text.contains("今日");
+        boolean unsupportedDate = Pattern.compile("\\b(?:yesterday|tonight|next (?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this (?:week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\\b").matcher(text).find()
+            || text.contains("下周") || text.contains("下星期") || text.contains("昨天") || text.contains("今晚")
+            || text.contains("来週") || text.contains("昨日") || text.contains("今夜") || text.contains("再来週")
+            || Pattern.compile("星期[一二三四五六日天]|周[一二三四五六日天]|[月火水木金土日]曜日").matcher(text).find();
         boolean latest = text.contains("latest departure") || text.contains("最晚") || text.contains("最遅") || text.contains("最終出発") || text.contains("何時が最終");
         boolean fewest = text.contains("fewest transfers") || text.contains("少换乘") || text.contains("最少换乘") || text.contains("乗換最少");
         String objective = fewest ? "FEWEST_TRANSFERS" : "EARLIEST_ARRIVAL";
-        if (latest || (today && tomorrow)) return new Result(null, null, objective, "time");
+        boolean arrival = text.contains("arrive by") || text.contains("arrival before") ||
+            text.contains("前到达") || text.contains("前从") || text.contains("到达") ||
+            text.contains("までに") || text.contains("着");
+        if (latest) return new Result(null, null, objective, "time");
+        if (input.arriveBy() != null && input.originId() != null && input.destinationId() != null) {
+            long now = clock.instant().getEpochSecond();
+            long start = input.departure() == null ? now : input.departure();
+            if (input.zone() == null || start < now || input.arriveBy() < start || input.arriveBy() > 4102444800L)
+                return new Result(null, null, objective, "time");
+            return new Result(start, input.arriveBy(), objective, null);
+        }
+        if (input.departure() != null && input.originId() != null && input.destinationId() != null && !arrival)
+            return new Result(input.departure(), null, objective, null);
+        if (unsupportedDate || (today && tomorrow)) return new Result(null, null, objective, "time");
         if (!today && !tomorrow) return new Result(null, null, objective, null);
         if (input.departure() != null || input.zone() == null) return new Result(null, null, objective, "zoneAndTime");
         var matcher = CLOCK.matcher(text);
@@ -37,10 +54,9 @@ final class GoalTime {
             if (offsets.size() != 1) return new Result(null, null, objective, "offset");
             long instant = local.toEpochSecond(offsets.getFirst());
             long now = clock.instant().getEpochSecond();
-            boolean arrival = text.contains("arrive by") || text.contains("arrival before") ||
-                text.contains("前到达") || text.contains("前从") || text.contains("到达") || text.contains("までに") || text.contains("着");
             if (instant < now) return new Result(null, null, objective, "time");
-            return arrival ? new Result(now, instant, objective, null) : new Result(instant, null, objective, null);
+            long start = tomorrow ? date.atStartOfDay(zone).toEpochSecond() : now;
+            return arrival ? new Result(start, instant, objective, null) : new Result(instant, null, objective, null);
         } catch (DateTimeException invalid) {
             return new Result(null, null, objective, "zoneAndTime");
         }

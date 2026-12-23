@@ -33,6 +33,8 @@ Use the local demo to evaluate the workflow. A real deployment needs an identity
 
 [v0.6.0 release notes](../../releases/v0.6.0-en.md)
 
+[v0.7.0 candidate notes](../../releases/v0.7.0-en.md)
+
 ---
 
 [English](../en/index.md) · [简体中文](../zh-CN/index.md) · [日本語](../ja/index.md)

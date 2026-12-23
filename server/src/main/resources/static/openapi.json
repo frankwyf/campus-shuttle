@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Campus Shuttle API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "security": [
     {
@@ -3690,6 +3690,17 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arriveBy": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
               },
               {
                 "type": "null"

@@ -1,6 +1,7 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Cancelled trip ID': '已取消班次 ID', 'Local service date': '本地服务日期', 'Seats': '座位数',
     'Preview disruption': '预演中断',
     'Disruption preview': '中断预演',
     'Read-only capacity estimate for trips on the selected local date.': '按所选本地日期只读估算运力。',
@@ -12,6 +13,7 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Current capacity': '现有运力',
     'Remaining': '剩余',
     'With extra trip': '增加班次后',
+    'Arrival deadline in device time': '到达期限（设备时间）',
     'Time zone': '时区',
     'Continue to booking': '继续预约',
     'Transfer at risk': '接续有风险',
@@ -44,6 +46,12 @@ const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
     'Username': '用户名', 'Password': '密码', 'Continue': '继续', 'Sign out': '退出登录'
   },
   ja: {
+    'Arrival deadline in device time': '到着期限（端末時刻）',
+    'Cancelled trip ID': '取消便 ID', 'Local service date': '現地の運行日', 'Seats': '座席数',
+    'Preview disruption': '中断を試算', 'Disruption preview': '運行中断の試算',
+    'Read-only capacity estimate for trips on the selected local date.': '選択した現地運行日の輸送力を読み取り専用で試算します。',
+    'Candidate trip IDs, comma separated': '候補便 ID（カンマ区切り）', 'Extra trip ID': '追加便 ID',
+    'Affected': '影響件数', 'Current capacity': '現行の輸送力', 'Remaining': '残り', 'With extra trip': '追加便あり',
     'Replan remaining': '残りの経路を再検索',
     'Update remaining': '残りの経路を更新',
     'Check seats': '空席を確認', 'Transfers': '乗り換え',

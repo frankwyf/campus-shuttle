@@ -1,5 +1,7 @@
 const translations = <String, Map<String, String>>{
   'zh-CN': {
+    'Choose arrival deadline': '选择到达期限',
+    'Clear arrival deadline': '清除到达期限',
     'Time zone': '时区',
     'Continue to booking': '继续预约',
     'Transfer at risk': '接续有风险',
@@ -59,6 +61,8 @@ const translations = <String, Map<String, String>>{
     'Cancel': '取消',
   },
   'ja': {
+    'Choose arrival deadline': '到着期限を選択',
+    'Clear arrival deadline': '到着期限を解除',
     'Time zone': 'タイムゾーン',
     'Continue to booking': '予約に進む',
     'Transfer at risk': '乗り継ぎにリスク',

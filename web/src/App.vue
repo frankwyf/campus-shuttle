@@ -46,6 +46,7 @@ const confirmJourney = ref(false)
 const assistantOrigin = ref('')
 const assistantDestination = ref('')
 const assistantDeparture = ref('')
+const assistantArriveBy = ref('')
 const assistantZone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone)
 const assistantBooking = ref('')
 const external = ref(false)
@@ -84,9 +85,11 @@ const stopLongitude = ref<number | null>(null)
 const rerouteDestination = ref('')
 const rerouteArrival = ref('')
 const previewOriginal = ref('')
+const previewDate = ref(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))
 const previewCandidates = ref('')
 const previewExtra = ref('')
-const previewResult = ref<{affected: number; current: {covered: number; remaining: number}; withExtra: {covered: number; remaining: number}} | null>(null)
+type PreviewScenario = { covered: number; remaining: number; allocations: { tripId: string; seats: number }[] }
+const previewResult = ref<{ affected: number; current: PreviewScenario; withExtra: PreviewScenario } | null>(null)
 const cancelReason = ref('')
 const cancelCategory = ref('OTHER')
 const availability = ref('')
@@ -156,7 +159,7 @@ const stopLabel = (id: string) => stops.value.find(stop => stop.id === id)?.name
 function clearSession() {
   api.token = ''; account.value = null; tab.value = 'Overview'; ticket.value = ''
   username.value = ''; password.value = ''; question.value = ''; external.value = false
-  assistantBooking.value = ''; confirmJourney.value = false; assistantOrigin.value = ''; assistantDestination.value = ''; assistantDeparture.value = ''
+  assistantBooking.value = ''; confirmJourney.value = false; assistantOrigin.value = ''; assistantDestination.value = ''; assistantDeparture.value = ''; assistantArriveBy.value = ''
   code.value = ''; boardSuccess.value = false; newPassword.value = ''; newUsername.value = ''
   observerName.value = ''; observerId.value = ''; noticeBody.value = ''; incidentTrip.value = ''
   incidentKey = ''; incidentSignature = ''; pendingBooking = null
@@ -396,10 +399,11 @@ async function ask() {
   assistantBooking.value = ''
   external.value = false
   await run(async () => { answer.value = await api.request<Answer>('/assistant', 'POST', {
-    question: question.value, allowExternal, language: language.value, zone: assistantZone.value,
+    question: question.value, allowExternal, language: language.value,
+    zone: confirmJourney.value && (assistantDeparture.value || assistantArriveBy.value) ? Intl.DateTimeFormat().resolvedOptions().timeZone : assistantZone.value,
     ...(confirmJourney.value ? { originId: assistantOrigin.value, destinationId: assistantDestination.value,
-      ...(assistantDeparture.value ? { departure: Math.floor(new Date(assistantDeparture.value).getTime()/1000),
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}) } : {})
+      ...(assistantDeparture.value ? { departure: Math.floor(new Date(assistantDeparture.value).getTime()/1000) } : {}),
+      ...(assistantArriveBy.value ? { arriveBy: Math.floor(new Date(assistantArriveBy.value).getTime()/1000) } : {}) } : {})
   }) })
 }
 async function continueRecommendation(option: { legs: { tripId: string | null; origin: string; destination: string; departure: number; arrival: number }[]; arrival: number }) {
@@ -420,16 +424,14 @@ async function continueRecommendation(option: { legs: { tripId: string | null; o
   })
 }
 async function previewDisruption() {
-  const trip = trips.value.find(t => t.id === previewOriginal.value)
-  if (!trip) return
-  const start = new Date(trip.departure * 1000)
-  start.setHours(0, 0, 0, 0)
+  const start = new Date(previewDate.value + 'T00:00:00')
+  if (!previewOriginal.value.trim() || !Number.isFinite(start.getTime())) return
   const end = new Date(start)
   end.setDate(end.getDate() + 1)
   previewResult.value = null
   await run(async () => {
     previewResult.value = await api.request('/insights/disruption-preview', 'POST', {
-      cancelledTripId: trip.id, serviceStart: Math.floor(start.getTime() / 1000),
+      cancelledTripId: previewOriginal.value.trim(), serviceStart: Math.floor(start.getTime() / 1000),
       serviceEnd: Math.floor(end.getTime() / 1000),
       candidateTripIds: previewCandidates.value.split(',').map(s => s.trim()).filter(Boolean),
       extraTripId: previewExtra.value.trim() || null
@@ -623,10 +625,8 @@ onMounted(() => { error.value = '' })
           <section class="card"><h2>{{ t('Disruption preview') }}</h2>
             <p>{{ t('Read-only capacity estimate for trips on the selected local date.') }}</p>
             <form @submit.prevent="previewDisruption" class="fields">
-              <label>{{ t('Cancelled trip') }}<select v-model="previewOriginal" required>
-                <option disabled value="">{{ t('Select a trip') }}</option>
-                <option v-for="trip in trips" :key="trip.id" :value="trip.id">{{ trip.id }} · {{ displayTime(trip.departure) }}</option>
-              </select></label>
+              <label>{{ t('Cancelled trip ID') }}<input v-model="previewOriginal" maxlength="36" required></label>
+              <label>{{ t('Local service date') }}<input v-model="previewDate" type="date" required></label>
               <label>{{ t('Candidate trip IDs, comma separated') }}<input v-model="previewCandidates" maxlength="600"></label>
               <label>{{ t('Extra trip ID') }}<input v-model="previewExtra" maxlength="36"></label>
               <button :disabled="busy">{{ t('Preview disruption') }}</button>
@@ -635,6 +635,7 @@ onMounted(() => { error.value = '' })
               <p>{{ t('Affected') }} {{ previewResult.affected }}</p>
               <p>{{ t('Current capacity') }} {{ previewResult.current.covered }} · {{ t('Remaining') }} {{ previewResult.current.remaining }}</p>
               <p>{{ t('With extra trip') }} {{ previewResult.withExtra.covered }} · {{ t('Remaining') }} {{ previewResult.withExtra.remaining }}</p>
+              <ul><li v-for="allocation in previewResult.withExtra.allocations" :key="allocation.tripId">{{ allocation.tripId }} · {{ t('Seats') }} {{ allocation.seats }}</li></ul>
             </div>
           </section>
           <ServiceEditor :api="api" :stops="stops" :trips="trips" @changed="run(refresh)" />
@@ -725,6 +726,7 @@ onMounted(() => { error.value = '' })
               <label>{{ t('Origin') }}<select v-model="assistantOrigin" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
               <label>{{ t('Destination') }}<select v-model="assistantDestination" required><option disabled value="">Select</option><option v-for="s in stops" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
               <label>{{ t('Departure in local time') }}<input v-model="assistantDeparture" type="datetime-local"></label>
+              <label>{{ t('Arrival deadline in device time') }}<input v-model="assistantArriveBy" type="datetime-local"></label>
             </template>
             <label>{{ t('Time zone') }}<input v-model="assistantZone" required maxlength="80"></label>
             <label class="check"><input type="checkbox" v-model="external"> Allow external model for public timetable facts</label>

@@ -71,7 +71,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
   String? origin, destination, selectedTrip, ticket, error;
   int page = 0, seat = 1;
   String language = 'en';
-  DateTime? planDeparture, assistantDeparture;
+  DateTime? planDeparture, assistantDeparture, assistantArriveBy;
   bool confirmJourney = false;
   String? assistantOrigin, assistantDestination, assistantBooking;
   String assistantZone = 'UTC';
@@ -320,6 +320,7 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     tripStatusText = null;
     planDeparture = null;
     assistantDeparture = null;
+    assistantArriveBy = null;
     confirmJourney = false;
     assistantOrigin = null;
     assistantDestination = null;
@@ -339,8 +340,9 @@ class _ShuttleHomeState extends State<ShuttleHome> {
     return '${minutes < 0 ? '-' : '+'}${(absolute ~/ 60).toString().padLeft(2, '0')}:${(absolute % 60).toString().padLeft(2, '0')}';
   }
 
-  Future<void> chooseAssistantDeparture() async {
-    final current = assistantDeparture ?? DateTime.now();
+  Future<void> chooseAssistantDeparture({bool deadline = false}) async {
+    final current =
+        (deadline ? assistantArriveBy : assistantDeparture) ?? DateTime.now();
     final date = await showDatePicker(
       context: context,
       initialDate: current,
@@ -353,15 +355,20 @@ class _ShuttleHomeState extends State<ShuttleHome> {
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (clock == null || !mounted) return;
-    setState(
-      () => assistantDeparture = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        clock.hour,
-        clock.minute,
-      ),
+    final selected = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      clock.hour,
+      clock.minute,
     );
+    setState(() {
+      if (deadline) {
+        assistantArriveBy = selected;
+      } else {
+        assistantDeparture = selected;
+      }
+    });
   }
 
   Future<void> chooseDeparture() async {
@@ -955,6 +962,20 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                             : '${assistantDeparture!.toLocal()} (${assistantDeparture!.timeZoneName})',
                       ),
                     ),
+                    OutlinedButton(
+                      onPressed: () => chooseAssistantDeparture(deadline: true),
+                      child: Text(
+                        assistantArriveBy == null
+                            ? t('Choose arrival deadline')
+                            : '${assistantArriveBy!.toLocal()}',
+                      ),
+                    ),
+                    if (assistantArriveBy != null)
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => assistantArriveBy = null),
+                        child: Text(t('Clear arrival deadline')),
+                      ),
                     if (assistantDeparture != null)
                       TextButton(
                         onPressed: () =>
@@ -1020,9 +1041,17 @@ class _ShuttleHomeState extends State<ShuttleHome> {
                                                   .millisecondsSinceEpoch ~/
                                               1000,
                                         if (confirmJourney &&
-                                            assistantDeparture != null)
+                                            assistantArriveBy != null)
+                                          'arriveBy':
+                                              assistantArriveBy!
+                                                  .millisecondsSinceEpoch ~/
+                                              1000,
+                                        if (confirmJourney &&
+                                            (assistantDeparture != null ||
+                                                assistantArriveBy != null))
                                           'zone': _offsetZone(
-                                            assistantDeparture!,
+                                            assistantDeparture ??
+                                                assistantArriveBy!,
                                           ),
                                       },
                                     )
