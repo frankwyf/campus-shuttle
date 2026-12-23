@@ -83,6 +83,10 @@ const stopLatitude = ref<number | null>(null)
 const stopLongitude = ref<number | null>(null)
 const rerouteDestination = ref('')
 const rerouteArrival = ref('')
+const previewOriginal = ref('')
+const previewCandidates = ref('')
+const previewExtra = ref('')
+const previewResult = ref<{affected: number; current: {covered: number; remaining: number}; withExtra: {covered: number; remaining: number}} | null>(null)
 const cancelReason = ref('')
 const cancelCategory = ref('OTHER')
 const availability = ref('')
@@ -415,6 +419,23 @@ async function continueRecommendation(option: { legs: { tripId: string | null; o
     }
   })
 }
+async function previewDisruption() {
+  const trip = trips.value.find(t => t.id === previewOriginal.value)
+  if (!trip) return
+  const start = new Date(trip.departure * 1000)
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  previewResult.value = null
+  await run(async () => {
+    previewResult.value = await api.request('/insights/disruption-preview', 'POST', {
+      cancelledTripId: trip.id, serviceStart: Math.floor(start.getTime() / 1000),
+      serviceEnd: Math.floor(end.getTime() / 1000),
+      candidateTripIds: previewCandidates.value.split(',').map(s => s.trim()).filter(Boolean),
+      extraTripId: previewExtra.value.trim() || null
+    })
+  })
+}
 async function post(path: string, body: unknown) {
   await run(async () => { await api.request(path, 'POST', body); await refresh() })
 }
@@ -599,6 +620,23 @@ onMounted(() => { error.value = '' })
           </section>
         </template>
         <template v-if="tab === 'Operations'">
+          <section class="card"><h2>{{ t('Disruption preview') }}</h2>
+            <p>{{ t('Read-only capacity estimate for trips on the selected local date.') }}</p>
+            <form @submit.prevent="previewDisruption" class="fields">
+              <label>{{ t('Cancelled trip') }}<select v-model="previewOriginal" required>
+                <option disabled value="">{{ t('Select a trip') }}</option>
+                <option v-for="trip in trips" :key="trip.id" :value="trip.id">{{ trip.id }} · {{ displayTime(trip.departure) }}</option>
+              </select></label>
+              <label>{{ t('Candidate trip IDs, comma separated') }}<input v-model="previewCandidates" maxlength="600"></label>
+              <label>{{ t('Extra trip ID') }}<input v-model="previewExtra" maxlength="36"></label>
+              <button :disabled="busy">{{ t('Preview') }}</button>
+            </form>
+            <div v-if="previewResult" role="status">
+              <p>{{ t('Affected') }} {{ previewResult.affected }}</p>
+              <p>{{ t('Current capacity') }} {{ previewResult.current.covered }} · {{ t('Remaining') }} {{ previewResult.current.remaining }}</p>
+              <p>{{ t('With extra trip') }} {{ previewResult.withExtra.covered }} · {{ t('Remaining') }} {{ previewResult.withExtra.remaining }}</p>
+            </div>
+          </section>
           <ServiceEditor :api="api" :stops="stops" :trips="trips" @changed="run(refresh)" />
           <section class="card"><h2>Stops and service</h2>
             <form @submit.prevent="post('/stops', { name: stopName, latitude: stopLatitude, longitude: stopLongitude })"><label>Stop name<input v-model="stopName" required maxlength="100"></label>

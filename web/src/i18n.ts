@@ -1,6 +1,16 @@
 export type Language = 'en' | 'zh-CN' | 'ja'
 const messages: Record<Exclude<Language, 'en'>, Record<string, string>> = {
   'zh-CN': {
+    'Disruption preview': '中断预演',
+    'Read-only capacity estimate for trips on the selected local date.': '按所选本地日期只读估算运力。',
+    'Cancelled trip': '已取消班次',
+    'Candidate trip IDs, comma separated': '候选班次 ID（逗号分隔）',
+    'Extra trip ID': '额外班次 ID',
+    'Preview': '预演',
+    'Affected': '受影响',
+    'Current capacity': '现有运力',
+    'Remaining': '剩余',
+    'With extra trip': '增加班次后',
     'Time zone': '时区',
     'Continue to booking': '继续预约',
     'Transfer at risk': '接续有风险',

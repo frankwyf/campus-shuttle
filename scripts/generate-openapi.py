@@ -84,6 +84,14 @@ schemas.update({
     "ImportResult": obj(digest=string, rows=integer, created=integer),
     "FootpathRequest": obj(originId=string, destinationId=string, seconds=integer),
 })
+schemas.update({
+    "PreviewRequest": obj(cancelledTripId=string, serviceStart=integer, serviceEnd=integer,
+                          candidateTripIds=array(string), extraTripId=nullable(string)),
+    "Allocation": obj(tripId=string, seats=integer),
+    "Scenario": obj(covered=integer, remaining=integer, allocations=array(ref("Allocation"))),
+    "DisruptionPreview": obj(cancelledTripId=string, serviceStart=integer, serviceEnd=integer,
+                             affected=integer, current=ref("Scenario"), withExtra=ref("Scenario")),
+})
 schemas["Question"]["required"] = ["question", "allowExternal"]
 schemas["AliasRequest"] = obj(language={"type": "string", "enum": ["en", "zh-CN", "ja"]}, alias=string)
 schemas["StopRequest"]["required"] = ["name"]
@@ -162,6 +170,7 @@ endpoint("/assistant", "post", ref("Answer"), "Question")
 endpoint("/incidents", "get", array(ref("Incident")))
 endpoint("/incidents", "post", ref("Incident"), "IncidentRequest", role="PASSENGER")
 endpoint("/incidents/{id}/acknowledge", "post", role="DISPATCHER")
+endpoint("/insights/disruption-preview", "post", ref("DisruptionPreview"), "PreviewRequest", role="DISPATCHER")
 endpoint("/insights/capacity", "get", array(ref("CapacitySignal")), role="DISPATCHER")
 for path, name in [("/routes", "Route"), ("/vehicles", "Vehicle"), ("/calendars", "Calendar"), ("/templates", "Template")]:
     endpoint(path, "get", array(ref(name)), role="DISPATCHER")

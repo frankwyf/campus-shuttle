@@ -110,6 +110,10 @@ class TransitController {
 
     @GetMapping("/insights/capacity") @PreAuthorize("hasRole('DISPATCHER')")
     List<OperationsInsights.CapacitySignal> capacity() { return insights.capacity(); }
+    @PostMapping("/insights/disruption-preview") @PreAuthorize("hasRole('DISPATCHER')")
+    OperationsInsights.Preview preview(@RequestBody OperationsInsights.PreviewRequest request) {
+        return insights.preview(request);
+    }
 
     @GetMapping("/routes") @PreAuthorize("hasRole('DISPATCHER')")
     List<ServicePlanning.Route> routes() { return planning.routes(); }
