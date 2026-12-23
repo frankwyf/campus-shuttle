@@ -50,7 +50,7 @@ make openapi
 
 The OpenAPI contract is generated from `scripts/generate-openapi.py` and served as a static JSON file. Update it when changing endpoints. CI builds the API, web, Android and iOS clients and runs the synthetic experiments.
 
-The iOS CI job applies the [upstream Flutter simulator log-stream fix](https://github.com/flutter/flutter/pull/193142) to its disposable Flutter 3.50.3 installation. The patch verifies the original and resulting source hashes and rebuilds the tool snapshot. It addresses a race that can hide the Dart VM service URL during integration tests. The job disables Flutter caching for that installation. Remove the workaround when the pinned stable SDK includes the fix. The [Flutter license](../licenses/Flutter-BSD-3-Clause.txt) covers the patch.
+The iOS CI job uses the standard Apple Silicon runner and applies the [upstream Flutter simulator log-stream fix](https://github.com/flutter/flutter/pull/193142) to its disposable Flutter 3.50.3 installation. The patch verifies the original and resulting source hashes and rebuilds the tool snapshot. It addresses a race that can hide the Dart VM service URL during integration tests. The job disables Flutter caching for that installation. Simulator journeys have a bounded timeout and retry with a fresh device. Remove the workaround when the pinned stable SDK includes the fix. The [Flutter license](../licenses/Flutter-BSD-3-Clause.txt) covers the patch.
 
 ## Documentation visuals
 
