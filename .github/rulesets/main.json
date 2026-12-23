@@ -17,7 +17,9 @@
       "strict_required_status_checks_policy": true,
       "required_status_checks": [
         {"context": "server"}, {"context": "mysql"}, {"context": "web"},
-        {"context": "mobile"}, {"context": "ios"}, {"context": "experiments"}, {"context": "osv"}
+        {"context": "mobile"}, {"context": "ios"}, {"context": "experiments"}, {"context": "osv"},
+        {"context": "browser"}, {"context": "android-journey"},
+        {"context": "codeql (java-kotlin)"}, {"context": "codeql (javascript-typescript)"}
       ]
     }}
   ]
