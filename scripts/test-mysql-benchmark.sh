@@ -81,10 +81,12 @@ for scenario in dense cross-day; do
     if [ "$version" = baseline ]; then start_api "$baseline"; else start_api "$jar"; fi
     python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers 4 --queries 16 \
       --passes 1 --departure-epoch "$departure" > /dev/null
+    python3 "$repo/scripts/benchmark-metrics.py" > "$output/$scenario-$version-metrics-before.json"
     for workers in 4 8 16; do
       python3 "$repo/scripts/benchmark-http.py" --base "$BENCH_BASE" --workers "$workers" --queries 64 \
         --passes 2 --departure-epoch "$departure" > "$output/$scenario-$version-$workers.jsonl"
     done
+    python3 "$repo/scripts/benchmark-metrics.py" > "$output/$scenario-$version-metrics-after.json"
     if [ "$version" = baseline ]; then stop_api; fi
   done
   for workers in 4 8 16; do

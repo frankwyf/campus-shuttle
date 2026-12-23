@@ -48,6 +48,9 @@ container memory, JVM heap information where available and runner details.
 
 The drill also builds v0.5.0 and runs baseline and candidate read-only
 queries sequentially on the same seeded database, fixed departure and runner.
+The before and after dispatcher metric snapshots provide query and solve
+duration totals and histogram bounds. Compare their differences for totals.
+SQL plans use a real cursor from the seeded timetable.
 The separate import runs exercise candidate writes under load. CI uploads the
 aggregate `synthetic-mysql-benchmark` artifact. Compare runs
 with matching hardware and seeds. A high rejection rate signals the configured
