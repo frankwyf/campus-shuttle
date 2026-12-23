@@ -83,3 +83,19 @@ When rolling back to a server older than v0.3.0, stop all API instances
 first, revoke all sessions in the database, and verify disabled accounts have
 invalid password hashes before accepting traffic. Older servers do not enforce
 the enabled flag. Retain the upgraded database and its migration history.
+
+
+### Trusted proxy in the pilot
+
+The pilot edge overwrites the incoming client-address header. The web proxy
+accepts that header only from the edge address, and the API accepts one address
+only from the configured web proxy. Direct API requests use the socket address.
+Keep the API and web service off public networks.
+
+The pilot service network defaults to `172.30.91.0/24` with edge, web and API
+addresses `.2`, `.3` and `.4`. If this subnet conflicts with your network, set
+`SHUTTLE_PILOT_SUBNET`, `SHUTTLE_PILOT_EDGE_IP`, `SHUTTLE_PILOT_WEB_IP` and
+`SHUTTLE_PILOT_API_IP` consistently before creating the network. Addresses
+behind the same NAT share a login allowance. The process also limits concurrent
+logins. A different proxy topology needs its own trusted-address configuration
+and verification.

@@ -50,6 +50,7 @@ class TransitController {
     record RerouteRequest(@NotBlank @Size(max=36) String destinationId, long arrival) {}
     record AssignmentRequest(@NotBlank @Size(max=36) String inspectorId, @NotBlank @Size(max=36) String tripId) {}
 
+    private final ClientAddress clientAddress;
     private final StopNames stopNames;
     private final ScheduleImport imports;
     private final IncidentService incidents;
@@ -61,7 +62,8 @@ class TransitController {
     private final JourneyPlanner planner;
     private final AssistantService assistant;
 
-    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames) {
+    TransitController(AuthService auth, TransitService transit, JourneyPlanner planner, AssistantService assistant, AccountService accounts, ServicePlanning planning, OperationsInsights insights, IncidentService incidents, ScheduleImport imports, StopNames stopNames, ClientAddress clientAddress) {
+        this.clientAddress = clientAddress;
         this.stopNames = stopNames;
         this.imports = imports;
         this.incidents = incidents;
@@ -79,7 +81,7 @@ class TransitController {
 
     @PostMapping("/login")
     AuthService.Login login(@Valid @RequestBody LoginRequest input, HttpServletRequest request) {
-        return auth.login(input.username(), input.password(), request.getRemoteAddr());
+        return auth.login(input.username(), input.password(), clientAddress.resolve(request));
     }
 
     @PostMapping("/logout")

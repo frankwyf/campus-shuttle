@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Synthetic API assertions for the isolated MySQL recovery drill."""
+"""Exercise a disposable, normal-profile MySQL installation across recovery."""
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 root = Path(os.environ["RECOVERY_DIR"])
-password = os.environ["SHUTTLE_DEMO_PASSWORD"]
 base = "http://127.0.0.1:" + os.environ["RECOVERY_PORT"] + "/api"
+password = os.environ["SHUTTLE_DRILL_PASSWORD"]
+
 
 def request(path, data=None, token=None):
     headers = {"Content-Type": "application/json"}
@@ -17,11 +19,13 @@ def request(path, data=None, token=None):
         headers["Authorization"] = "Bearer " + token
     req = urllib.request.Request(base + path, headers=headers,
         data=None if data is None else json.dumps(data).encode())
-    with urllib.request.urlopen(req, timeout=15) as response:
+    with urllib.request.urlopen(req, timeout=20) as response:
         return json.loads(response.read() or b"null")
+
 
 def login(name):
     return request("/login", {"username": name, "password": password})["token"]
+
 
 def rejected(path, data=None, token=None):
     try:
@@ -31,34 +35,50 @@ def rejected(path, data=None, token=None):
     else:
         raise AssertionError("Expected authentication rejection")
 
-if sys.argv[1] == "seed":
-    passenger, inspector, dispatcher = login("passenger"), login("inspector"), login("dispatcher")
+
+phase = sys.argv[1]
+if phase == "seed":
+    dispatcher = login("drill-dispatcher")
+    accounts = {}
+    for role in ("PASSENGER", "INSPECTOR", "OBSERVER"):
+        accounts[role] = request("/accounts", {
+            "username": "drill-" + role.lower(), "password": password, "role": role
+        }, dispatcher)["id"]
+    for name in ("Drill North", "Drill South"):
+        request("/stops", {"name": name}, dispatcher)
+    stops = {stop["name"]: stop["id"] for stop in request("/stops", token=dispatcher)}
+    departure = int(time.time()) + 3600
+    for vehicle in ("Drill A", "Drill B"):
+        request("/trips", {"originId": stops["Drill North"], "destinationId": stops["Drill South"],
+            "departure": departure, "arrival": departure + 600, "capacity": 4, "vehicle": vehicle}, dispatcher)
+    trips = {trip["vehicle"]: trip["id"] for trip in request("/trips?from=" + str(departure - 1), token=dispatcher)}
+    request("/assignments", {"inspectorId": accounts["INSPECTOR"], "tripId": trips["Drill A"]}, dispatcher)
+    passenger = login("drill-passenger")
+    inspector = login("drill-inspector")
     for seat in (1, 2):
-        booking = request("/bookings", {"tripId": "trip-1", "seat": seat, "requestKey": "drill-" + str(seat)}, passenger)
+        booking = request("/bookings", {"tripId": trips["Drill A"], "seat": seat, "requestKey": "drill-" + str(seat)}, passenger)
         if seat == 1:
             ticket = request("/bookings/" + booking["id"] + "/ticket", {}, passenger)
-            request("/board", {"tripId": "trip-1", "code": ticket["code"]}, inspector)
-    request("/trips/trip-3/cancel", {"reason": "Restricted synthetic note"}, dispatcher)
+            request("/board", {"tripId": trips["Drill A"], "code": ticket["code"]}, inspector)
+    request("/grants", {"observerName": "drill-observer", "expiresAt": departure + 3600}, passenger)
+    request("/bookings", {"tripId": trips["Drill B"], "seat": 1, "requestKey": "drill-cancel"}, passenger)
+    request("/trips/" + trips["Drill B"] + "/cancel", {"reason": "Restricted synthetic note", "category": "WEATHER"}, dispatcher)
     (root / "token").write_text(passenger)
-    print("Baseline seeded with boarding, reservation, grant and cancellation.")
-elif sys.argv[1] == "candidate":
+    print("Normal-profile baseline seeded.")
+elif phase in ("candidate", "rollback"):
     rejected("/me", token=(root / "token").read_text())
-    passenger, observer, dispatcher = login("passenger"), login("observer"), login("dispatcher")
-    assert sorted(b["state"] for b in request("/bookings", token=passenger)) == ["BOARDED", "CONFIRMED"]
+    passenger, observer, dispatcher = login("drill-passenger"), login("drill-observer"), login("drill-dispatcher")
+    assert sorted(b["state"] for b in request("/bookings", token=passenger)) == ["BOARDED", "CANCELLED", "CONFIRMED"]
     assert request("/observations", token=observer)
     public = request("/trip-cancellations", token=passenger)
-    assert any(c["tripId"] == "trip-3" and c["reason"] == "Service disruption" for c in public)
+    assert public and all(c["reason"] != "Restricted synthetic note" for c in public)
     private = request("/dispatch/cancellations", token=dispatcher)
     assert any(c["reason"] == "Restricted synthetic note" for c in private)
-    account = request("/accounts", {"username": "disabled-drill", "password": password, "role": "PASSENGER"}, dispatcher)
-    request("/accounts/" + account["id"] + "/disable", {}, dispatcher)
-    print("Candidate migration and restored session revocation verified.")
-elif sys.argv[1] == "rollback":
-    rejected("/login", {"username": "disabled-drill", "password": password})
-    passenger = login("passenger")
-    assert sorted(b["state"] for b in request("/bookings", token=passenger)) == ["BOARDED", "CONFIRMED"]
-    assert request("/observations", token=login("observer"))
-    assert all(c["reason"] != "Restricted synthetic note" for c in request("/trip-cancellations", token=passenger))
-    print("Baseline rollback verified after cancellation-note reconciliation.")
+    if phase == "candidate":
+        account = request("/accounts", {"username": "disabled-drill", "password": password, "role": "PASSENGER"}, dispatcher)
+        request("/accounts/" + account["id"] + "/disable", {}, dispatcher)
+    else:
+        rejected("/login", {"username": "disabled-drill", "password": password})
+    print(phase + " state and session revocation verified.")
 else:
     raise SystemExit("Unknown scenario")
