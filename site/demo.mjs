@@ -5,7 +5,8 @@ export const trips = [
   { id: 'DEMO-102', from: 1, to: 2, departure: 565, arrival: 575 },
   { id: 'DEMO-103', from: 0, to: 2, departure: 555, arrival: 585 },
   { id: 'DEMO-104', from: 2, to: 0, departure: 600, arrival: 625 },
-  { id: 'DEMO-105', from: 1, to: 0, departure: 590, arrival: 600 }
+  { id: 'DEMO-105', from: 1, to: 0, departure: 590, arrival: 600 },
+  { id: 'DEMO-106', from: 1, to: 2, departure: 580, arrival: 595 }
 ]
 
 // Fixed, browser-only sample network. Transfers require two minutes.
@@ -39,6 +40,11 @@ export function plan(origin, destination, departure, cancelled = new Set()) {
   return null
 }
 
+// The replacement begins at the cancelled reservation's origin.
+export function replacementPlan(cancelled = new Set()) {
+  return cancelled.has('DEMO-102') ? plan(1, 2, 565, cancelled) : null
+}
+
 export function nextService(origin, departure, cancelled = new Set()) {
   if (!Number.isInteger(origin) || !stops[origin] ||
       !Number.isInteger(departure) || departure < 0 || departure >= 1440) return null
@@ -61,7 +67,8 @@ export const translations = {
     interactive: 'Interactive demo', planner: 'Journey planner', synthetic: 'Synthetic data',
     plannerText: 'Explore a fixed sample timetable in your browser. No account or live service is connected.',
     from: 'From', to: 'To', departure: 'Departure', find: 'Find earliest arrival',
-    scenario: 'Service cancellation', scenarioText: 'Try cancelling the Library to South Hall sample trip. The planner will recalculate and the sample reservation will be cancelled.',
+    scenario: 'Service cancellation', scenarioText: 'Cancel the Library to South Hall sample trip, find a replacement and confirm a sample seat. The assistant can show the replacement reference.',
+    findReplacement: 'Find replacement', confirmReplacement: 'Confirm sample seat', replacementConfirmed: 'Replacement seat confirmed', cancelFirst: 'Cancel the sample trip to find a replacement.', questionReplacement: 'Replacement for the cancelled booking?',
     cancelTrip: 'Cancel sample trip', reset: 'Reset scenario', confirmed: 'Sample trip active · reservation confirmed',
     cancelled: 'Sample trip cancelled · reservation cancelled', product: 'Product tour', workspace: 'Inside the workspace',
     workspaceText: 'Explore the actual web interface with synthetic records. The Flutter client supports Android and iOS passenger journeys.',
@@ -93,7 +100,8 @@ export const translations = {
     interactive: '互动演示', planner: '行程规划器', synthetic: '合成数据',
     plannerText: '在浏览器中体验固定的示例班表。演示未连接账号或实时服务。',
     from: '出发站', to: '到达站', departure: '出发时间', find: '查找最早到达',
-    scenario: '班次取消', scenarioText: '尝试取消图书馆至南楼的示例班次。规划器将重新计算，示例预约也会取消。',
+    scenario: '班次取消', scenarioText: '取消图书馆至南楼的示例班次，查找替代行程并确认示例座位。助手可展示替代班次引用。',
+    findReplacement: '查找替代行程', confirmReplacement: '确认示例座位', replacementConfirmed: '替代座位已确认', cancelFirst: '请先取消示例班次，再查找替代行程。', questionReplacement: '取消的预约如何改乘？',
     cancelTrip: '取消示例班次', reset: '重置场景', confirmed: '示例班次运行中 · 预约已确认',
     cancelled: '示例班次已取消 · 预约已取消', product: '产品导览', workspace: '探索工作台',
     workspaceText: '查看使用合成记录的真实 Web 界面。Flutter 客户端支持 Android 和 iOS 乘客流程。',
@@ -123,7 +131,8 @@ export const translations = {
     interactive: '操作デモ', planner: '行程プランナー', synthetic: '合成データ',
     plannerText: 'ブラウザーで固定のサンプル時刻表を試せます。アカウントや実運行には接続しません。',
     from: '出発地', to: '目的地', departure: '出発時刻', find: '最早到着を検索',
-    scenario: '運行取消', scenarioText: '図書館から南館へのサンプル便を取り消します。経路を再計算し、サンプル予約も取り消します。',
+    scenario: '運行取消', scenarioText: '図書館から南館へのサンプル便を取り消し、代替経路を検索して座席を確定します。アシスタントで代替便の参照を確認できます。',
+    findReplacement: '代替経路を検索', confirmReplacement: 'サンプル座席を確定', replacementConfirmed: '代替座席を確定しました', cancelFirst: '代替経路を検索するにはサンプル便を取り消してください。', questionReplacement: '取消された予約の代替便は？',
     cancelTrip: 'サンプル便を取消', reset: 'シナリオをリセット', confirmed: 'サンプル便は運行中 · 予約確定',
     cancelled: 'サンプル便を取消済み · 予約取消済み', product: '製品ツアー', workspace: 'ワークスペースを見る',
     workspaceText: '合成データを使った実際の Web 画面を紹介します。Flutter クライアントは Android と iOS の乗客操作に対応します。',
@@ -157,7 +166,7 @@ const localizedStops = {
 
 if (typeof document !== 'undefined') {
   const origin = document.querySelector('#origin'), destination = document.querySelector('#destination')
-  let language = 'en', view = 'passenger', question = 'journey', cancelled = false, lastQuery = null
+  let language = 'en', view = 'passenger', question = 'journey', cancelled = false, replacement = 'none', lastQuery = null
   const cancelledIds = () => new Set(cancelled ? ['DEMO-102'] : [])
   const time = formatTime
   function renderLegs(container, route, t) {
@@ -188,6 +197,10 @@ if (typeof document !== 'undefined') {
       const route = plan(0, 2, 540, cancelledIds())
       renderLegs(output, route, t)
       refs = route?.legs.map(leg => leg.id) ?? []
+    } else if (question === 'replacement') {
+      const route = replacementPlan(cancelledIds())
+      if (route) { renderLegs(output, route, t); refs = route.legs.map(leg => leg.id) }
+      else output.textContent = t.cancelFirst
     } else if (question === 'next') {
       const trip = nextService(0, 540, cancelledIds())
       output.textContent = trip ? t.next + ' · ' + time(trip.departure) + ' · ' + localizedStops[language][trip.to] : t.noRoute
@@ -219,6 +232,20 @@ if (typeof document !== 'undefined') {
     const t = translations[language], button = document.querySelector('#cancel-trip')
     button.textContent = cancelled ? t.reset : t.cancelTrip
     document.querySelector('#scenario-status').textContent = cancelled ? t.cancelled : t.confirmed
+    const find = document.querySelector('#find-replacement')
+    const confirm = document.querySelector('#confirm-replacement')
+    const result = document.querySelector('#replacement-status')
+    find.hidden = !cancelled || replacement !== 'none'
+    confirm.hidden = replacement !== 'suggested'
+    result.replaceChildren()
+    if (replacement === 'suggested' || replacement === 'confirmed') {
+      renderLegs(result, replacementPlan(cancelledIds()), t)
+      if (replacement === 'confirmed') {
+        const status = document.createElement('p')
+        status.textContent = t.replacementConfirmed
+        result.append(status)
+      }
+    }
   }
   function selectLanguage(lang) {
     language = lang
@@ -247,7 +274,16 @@ if (typeof document !== 'undefined') {
     button.addEventListener('click', () => { question = button.dataset.question; renderAnswer() })
   document.querySelector('#cancel-trip').addEventListener('click', () => {
     cancelled = !cancelled
+    replacement = 'none'
     renderScenario(); renderPlanner(); renderAnswer()
+  })
+  document.querySelector('#find-replacement').addEventListener('click', () => {
+    if (replacementPlan(cancelledIds())) replacement = 'suggested'
+    renderScenario()
+  })
+  document.querySelector('#confirm-replacement').addEventListener('click', () => {
+    if (replacement === 'suggested') replacement = 'confirmed'
+    renderScenario()
   })
   document.querySelector('#planner').addEventListener('submit', event => {
     event.preventDefault()
