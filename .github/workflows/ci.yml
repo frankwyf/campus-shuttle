@@ -187,7 +187,7 @@ jobs:
       - name: Download synthetic artifact
         id: download
         continue-on-error: true
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: synthetic-roundtrip
           path: ${{ runner.temp }}/downloaded
@@ -196,7 +196,7 @@ jobs:
         run: sleep 10
       - name: Retry synthetic artifact download
         if: steps.download.outcome == 'failure'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: synthetic-roundtrip
           path: ${{ runner.temp }}/downloaded
