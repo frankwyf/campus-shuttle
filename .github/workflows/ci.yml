@@ -128,7 +128,7 @@ jobs:
         working-directory: server
       - name: Measure isolated MySQL planning and overlapping imports
         run: bash scripts/test-mysql-benchmark.sh "$(find "$PWD/server/target" -maxdepth 1 -name 'campus-shuttle-api-*.jar' -print -quit)" "$RUNNER_TEMP/benchmark"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: synthetic-mysql-benchmark
           path: ${{ runner.temp }}/benchmark/*
@@ -178,7 +178,7 @@ jobs:
           printf 'synthetic artifact\n' > "$RUNNER_TEMP/roundtrip/example.txt"
           cd "$RUNNER_TEMP/roundtrip"
           sha256sum example.txt > SHA256SUMS
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: synthetic-roundtrip
           path: ${{ runner.temp }}/roundtrip/*

@@ -63,7 +63,7 @@ jobs:
           python3 scripts/audit-osv.py artifacts/sbom.cdx.json --output artifacts/osv.json --fail-on-findings
           python3 scripts/check-artifacts.py artifacts
           (cd artifacts && shasum -a 256 api.jar web.tar.gz source.tar.gz sbom.cdx.json android-native-inventory.json osv.json > SHA256SUMS)
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-candidate
           path: artifacts/*
